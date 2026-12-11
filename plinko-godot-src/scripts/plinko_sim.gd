@@ -54,6 +54,8 @@ const FOX_FIRE_AT:= 3.3
 const FOX_FIRE_END:= 5.0
 const FOX_SIZE:= 190.0
 const FOX_PULL_TIME:= 1.3
+const FOX_WARP_TIME:= 1.6
+const FOX_WARP_DROP:= Vector2(CX, 840.0)
 const FOX_BEAM_HALF:= 10.0
 const FOX_BEAM_TILT:= 0.62
 const GIANT_UFO_INTERVAL:= 10.0
@@ -944,16 +946,48 @@ func fox_step() -> void:
 	var b:= fox_beam_end()
 	for ball in balls:
 		if ball.landed or ball.recorded or ball.zone != "horizontal": continue
-		if float(ball.get("ufo_pull", 0.0)) > 0.0: continue
+		if float(ball.get("warp_t", -1.0)) >= 0.0: continue
 		var p:= Vector2(ball.x, ball.y)
 		var closest:= Geometry2D.get_closest_point_to_segment(p, a, b)
 		if p.distance_to(closest) <= ball.r + FOX_BEAM_HALF:
-			ball.ufo_pull = FOX_PULL_TIME
-			ball.vx = minf(ball.vx, 0.0) - 60.0
+			ball.ufo_hit_at = state.elapsed
+			ball.warp_t = 0.0
+			ball.warp_from_x = ball.x
+			ball.warp_from_y = ball.y
+			ball.vx = 0.0
+			ball.vy = 0.0
+			ball.omega = 0.0
+			shake = maxf(shake, 7.0)
+			globalFlash = maxf(globalFlash, 0.5)
 			damage(ball)
-			chip_ball(ball, (closest - p).normalized() if closest != p else Vector2.DOWN, 260.0)
-			burst(ball.x, ball.y, "230,140,255", 14)
-			announce("%s 레이저 맞음 · UFO로 끌려가요!" % ball.name)
+			burst(ball.x, ball.y, "255,170,255", 26)
+			burst(ball.x, ball.y, "255,255,255", 10)
+			announce("✨ %s 레이저 직격! 분해되어 UFO로 전송" % ball.name)
+
+func warp_progress(ball: Dictionary) -> float:
+	var w: float = float(ball.get("warp_t", -1.0))
+	return -1.0 if w < 0.0 else clampf(w / FOX_WARP_TIME, 0.0, 1.0)
+
+func _warp_step(ball: Dictionary, dt: float) -> void:
+	# the ball's pieces travel to the UFO; its logical position rides along the path
+	ball.warp_t = float(ball.warp_t) + dt
+	var k: float = clampf(float(ball.warp_t) / FOX_WARP_TIME, 0.0, 1.0)
+	var from:= Vector2(ball.warp_from_x, ball.warp_from_y)
+	var e: float = k * k * (3.0 - 2.0 * k)
+	var pos:= from.lerp(FOX_WARP_DROP, e) + Vector2(0, -260.0 * sin(PI * e))
+	ball.x = pos.x
+	ball.y = pos.y
+	ball.vx = 0.0
+	ball.vy = 0.0
+	if k >= 1.0:
+		ball.warp_t = -1.0
+		ball.warp_done_at = state.elapsed
+		ball.x = FOX_WARP_DROP.x + _deformation_rng.randf_range(-20.0, 20.0)
+		ball.y = FOX_WARP_DROP.y
+		ball.zone = "vertical"
+		ball.vx = _deformation_rng.randf_range(-40.0, 40.0)
+		ball.vy = 60.0
+		burst(ball.x, ball.y, "200,255,240", 18)
 
 func ball_by_id(id: int):
 	for ball in balls:
@@ -1250,6 +1284,9 @@ func physics(ball: Dictionary, dt: float, magnet_sources = null) -> void:
 	ball.hitGuard = maxf(0.0, ball.hitGuard - dt)
 	if ball.landed:
 		return
+	if float(ball.get("warp_t", -1.0)) >= 0.0:
+		_warp_step(ball, dt)
+		return
 	if ball.freeze > 0.0:
 		ball.freeze = maxf(0.0, ball.freeze - dt)
 		ball.vx = 0.0
@@ -1379,7 +1416,7 @@ func resolve_balls() -> void:
 		_collision_grid[cell].clear()
 	_collision_used_cells.clear()
 	for ball in balls:
-		if ball.landed:
+		if ball.landed or float(ball.get("warp_t", -1.0)) >= 0.0:
 			continue
 		var cell = Vector2i(floori(ball.x / 70.0), floori(ball.y / 70.0))
 		if not _collision_grid.has(cell):
@@ -1389,7 +1426,7 @@ func resolve_balls() -> void:
 		_collision_grid[cell].append(ball)
 	_collision_seen.clear()
 	for ball in balls:
-		if ball.landed:
+		if ball.landed or float(ball.get("warp_t", -1.0)) >= 0.0:
 			continue
 		var cell = Vector2i(floori(ball.x / 70.0), floori(ball.y / 70.0))
 		for ox in range(-1, 2):
@@ -1461,7 +1498,7 @@ func resolve_balls() -> void:
 func _confine_track_envelope(ball: Dictionary) -> void:
 
 
-	if ball.landed:
+	if ball.landed or float(ball.get("warp_t", -1.0)) >= 0.0:
 		return
 	var center:= Vector2(ball.x, ball.y)
 	if ball.zone == "vertical":

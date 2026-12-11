@@ -658,11 +658,30 @@ func _process(dt: float) -> void:
 		if render_timeline != null and sim.state.mode == "RACING":
 			visual_elapsed = maxf(0.0, visual_elapsed - render_timeline.lag_seconds(sim))
 		skill_fx.update(sim, dt, quality_level, visual_elapsed)
+	if sim != null and sim.state.mode == "RACING":
+		# laser-fox hit: swing the camera to the hit ball so the effect is actually seen
+		for b in sim.balls:
+			var hit_at: float = float(b.get("ufo_hit_at", -1.0))
+			if hit_at > _last_fox_hit:
+				_last_fox_hit = hit_at
+				_peek_follow_id = int(b.id)
+				_peek_time = float(sim.FOX_WARP_TIME) + 0.9
+	elif sim != null and sim.state.elapsed < _last_fox_hit:
+		_last_fox_hit = -1.0
+	if _peek_follow_id >= 0 and sim != null:
+		var followed = sim.ball_by_id(_peek_follow_id)
+		if followed != null:
+			# keep the fox in frame too: aim between the ball and the fox's mouth
+			var bp:= get_ball_position(followed)
+			if float(followed.get("warp_t", -1.0)) >= 0.0:
+				bp = Vector2(followed.x, followed.y)
+			_peek_target = bp
 	if _peek_time > 0.0:
 		_peek_time = maxf(0.0, _peek_time - dt)
 		_peek_weight = minf(1.0, _peek_weight + dt / 0.25)
 	elif _peek_weight > 0.0:
 		_peek_weight = maxf(0.0, _peek_weight - dt / 0.45)
+		if _peek_weight <= 0.0: _peek_follow_id = -1
 	if is_visible_in_tree():
 		queue_redraw()
 	board_process_cpu_ms = lerpf(board_process_cpu_ms, float(Time.get_ticks_usec() - process_started) / 1000.0, 0.1)
@@ -1447,6 +1466,7 @@ func _chip_fragment_mesh() -> ArrayMesh:
 	return _chip_mesh
 
 func _draw_ball(b: Dictionary, t: float) -> void:
+	if float(b.get("warp_t", -1.0)) >= 0.0: return
 	var p:= get_ball_position(b)
 	if not _visible(p): return
 	var c: Color = b.color
@@ -1527,16 +1547,69 @@ func _draw_fox_beam(t: float) -> void:
 	if not Rect2(a, Vector2.ZERO).expand(b).grow(60).intersects(_world_view): return
 	if phase >= sim.FOX_CHARGE_AT and phase < sim.FOX_FIRE_END:
 		_beam(a, b, phase >= sim.FOX_FIRE_AT, t, 14)
-	# balls being dragged back toward the UFO
+	_draw_warps(t)
+
+const WARP_SHARDS:= 16
+
+func _warp_path(from: Vector2, k: float) -> Vector2:
+	var e:= k * k * (3.0 - 2.0 * k)
+	return from.lerp(sim.FOX_WARP_DROP, e) + Vector2(0, -260.0 * sin(PI * e))
+
+func _draw_warps(t: float) -> void:
+	var drop: Vector2 = sim.FOX_WARP_DROP
 	for ball in sim.balls:
-		var pull: float = float(ball.get("ufo_pull", 0.0))
-		if pull <= 0.0: continue
-		var p:= get_ball_position(ball)
-		var k: float = pull / sim.FOX_PULL_TIME
-		draw_arc(p, ball.r + 6.0 + sin(t * 18.0) * 2.0, 0, TAU, 24, Color(0.85, 0.55, 1.0, 0.85 * k), 2.0, true)
-		for i in range(3):
-			var x:= p.x - 16.0 - i * 13.0 - fposmod(t * 60.0, 13.0)
-			draw_polyline(PackedVector2Array([Vector2(x + 6, p.y - 6), Vector2(x, p.y), Vector2(x + 6, p.y + 6)]), Color(0.9, 0.7, 1.0, 0.8 * k), 2.0, true)
+		var k: float = sim.warp_progress(ball)
+		var done_since: float = float(sim.state.elapsed) - float(ball.get("warp_done_at", -10.0))
+		var c: Color = ball.color
+		if k < 0.0:
+			# reassembly flash under the UFO
+			if done_since >= 0.0 and done_since < 0.6:
+				var p:= get_ball_position(ball)
+				var f:= done_since / 0.6
+				_glow(p, ball.r * (6.0 - f * 3.0), Color(0.6, 1.0, 0.95, 0.9 * (1.0 - f)))
+				draw_arc(p, ball.r + 40.0 * (1.0 - f), 0, TAU, 36, Color(0.8, 1.0, 0.97, 1.0 - f), 3.0, true)
+				_label("재조립!", p + Vector2(0, - ball.r - 30.0), 15, Color(0.75, 1.0, 0.95, 1.0 - f))
+			continue
+		var from:= Vector2(ball.warp_from_x, ball.warp_from_y)
+		var r: float = ball.r
+		# 1) impact: white core, shock rings, radial spikes
+		if k < 0.3:
+			var f:= k / 0.3
+			_glow(from, r * (9.0 - f * 4.0), Color(1.0, 0.55, 1.0, 0.95 * (1.0 - f)))
+			draw_circle(from, r * (2.2 - f * 1.4), Color(1, 1, 1, 0.95 * (1.0 - f)))
+			draw_arc(from, r + 8.0 + f * 90.0, 0, TAU, 48, Color(1.0, 0.7, 1.0, 1.0 - f), 5.0 * (1.0 - f) + 1.0, true)
+			draw_arc(from, r + 4.0 + f * 55.0, 0, TAU, 40, Color(1, 1, 1, 0.9 * (1.0 - f)), 2.5, true)
+			for i in range(12):
+				var ang:= TAU * i / 12.0 + 0.3
+				var len:= (20.0 + 70.0 * f) * (1.0 if i % 2 == 0 else 0.6)
+				draw_line(from + Vector2.from_angle(ang) * r, from + Vector2.from_angle(ang) * (r + len), Color(1.0, 0.85, 1.0, 1.0 - f), 2.5, true)
+		# 2) shards: the ball's outline breaks into pieces that spiral along the path to the UFO
+		for i in range(WARP_SHARDS):
+			var delay:= float(i) / WARP_SHARDS * 0.28
+			var ks:= clampf((k - delay) / (1.0 - 0.28), 0.0, 1.0)
+			var a0:= TAU * i / WARP_SHARDS
+			var scatter:= sin(ks * PI) * (34.0 + 18.0 * sin(i * 1.7))
+			var spin:= a0 + ks * 7.0 + t * 2.0
+			var at:= _warp_path(from, ks) + Vector2.from_angle(spin) * scatter
+			if ks <= 0.0: at = from + Vector2.from_angle(a0) * r * 0.6
+			var size:= r * (0.55 - 0.3 * ks)
+			var rot:= a0 + ks * 12.0
+			var tri:= PackedVector2Array([at + Vector2.from_angle(rot) * size, at + Vector2.from_angle(rot + 2.3) * size * 0.8, at + Vector2.from_angle(rot + 4.1) * size * 0.9])
+			var shard_col:= c.lerp(Color(1.0, 0.8, 1.0), 0.35 + 0.4 * ks)
+			draw_colored_polygon(tri, shard_col)
+			var back:= _warp_path(from, maxf(0.0, ks - 0.06)) + Vector2.from_angle(spin - 0.4) * scatter
+			draw_line(back, at, Color(1.0, 0.75, 1.0, 0.55 * (1.0 - ks * 0.5)), 2.0, true)
+			if quality_level < 2 and i % 3 == 0: _glow(at, 10.0, Color(1.0, 0.6, 1.0, 0.5))
+		# 3) UFO tractor beam catches the pieces
+		if k > 0.55:
+			var f:= (k - 0.55) / 0.45
+			var top:= Vector2(sim.GIANT_UFO_POSITION.x, sim.GIANT_UFO_POSITION.y + 20.0)
+			var cone:= PackedVector2Array([top + Vector2(-18, 0), top + Vector2(18, 0), drop + Vector2(46, 20), drop + Vector2(-46, 20)])
+			draw_colored_polygon(cone, Color(0.55, 1.0, 0.95, 0.22 * f))
+			draw_line(top, drop, Color(0.8, 1.0, 0.98, 0.6 * f), 3.0, true)
+			_glow(drop, 40.0 * f, Color(0.6, 1.0, 0.95, 0.6 * f))
+		var label_at:= _warp_path(from, k) + Vector2(0, -60.0)
+		_label("%s 분해 → UFO 전송!" % str(ball.name), label_at, 16, Color(1.0, 0.85, 1.0, minf(1.0, (1.0 - k) * 3.0 + 0.3)))
 
 const PLAYER_TAG_SIZE:= 17
 
@@ -1891,6 +1964,8 @@ const MINIMAP_PEEK_SECONDS:= 2.0
 var _peek_time:= 0.0
 var _peek_weight:= 0.0
 var _peek_target:= Vector2.ZERO
+var _peek_follow_id:= -1
+var _last_fox_hit:= -1.0
 
 func _start_minimap_peek(view_point: Vector2) -> void:
 	# tap on the minimap: look at that spot for 2 seconds, then glide back to the automatic camera
@@ -1900,6 +1975,7 @@ func _start_minimap_peek(view_point: Vector2) -> void:
 	world.x = clampf(world.x, 0.0, float(sim.WORLD_W))
 	world.y = clampf(world.y, 0.0, float(sim.WORLD_H))
 	_peek_target = world
+	_peek_follow_id = -1
 	_peek_time = MINIMAP_PEEK_SECONDS
 
 func is_minimap_peeking() -> bool:
