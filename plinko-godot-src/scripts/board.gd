@@ -665,9 +665,6 @@ func _process(dt: float) -> void:
 	if sim != null and sim.state.mode == "RACING" and float(sim.extend_at) > _last_extend_seen:
 		# goal moved: show the new goal for a moment
 		_last_extend_seen = float(sim.extend_at)
-		_peek_follow_id = -1
-		_peek_target = sim.ext_end() - sim.ext_end_dir() * 60.0
-		_peek_time = 1.8
 	elif sim != null and float(sim.extend_at) < _last_extend_seen:
 		_last_extend_seen = float(sim.extend_at)
 	if sim != null and sim.state.mode == "RACING":

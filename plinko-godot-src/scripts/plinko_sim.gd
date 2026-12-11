@@ -515,7 +515,7 @@ func _surface_impulse(ball: Dictionary, normal: Vector2, surface_velocity: Vecto
 	if tilt != 0.0 and approaching < - REST_SPEED:
 		normal = normal.rotated(tilt)
 		approaching = minf(relative.dot(normal), -0.001)
-	restitution *= 1.0 - clampf(float(ball.get("shape_damage", 0.0)) * 2.2, 0.0, 0.55)
+	restitution *= 1.0 - clampf(float(ball.get("shape_damage", 0.0)) * 1.0, 0.0, 0.25)
 	var cross_n:= arm.cross(normal)
 	var effective_mass: float = ball.inv_mass + cross_n * cross_n * ball.inv_inertia
 	var bounce: float = clampf(restitution + ball.get("trait_restitution", 0.0), 0.0, 0.95) if approaching < - REST_SPEED and restitution > 0.0 else 0.0
@@ -782,7 +782,7 @@ func _local_slope_tilt(ball: Dictionary, normal: Vector2) -> float:
 	var local: Vector2 = (- normal).rotated(- ball.get("rot", 0.0))
 	var index: int = posmod(roundi(local.angle() * BALL_SHAPE_VERTICES / TAU), BALL_SHAPE_VERTICES)
 	var slope: float = shape[posmod(index + 1, BALL_SHAPE_VERTICES)] - shape[posmod(index - 1, BALL_SHAPE_VERTICES)]
-	return clampf(slope * 2.4, -0.4, 0.4)
+	return clampf(slope * 1.8, -0.3, 0.3)
 
 func _deformation_burst(at: Vector2, color: Color, count: int) -> void:
 	if not deformation_fx_enabled:
@@ -1506,15 +1506,18 @@ func physics(ball: Dictionary, dt: float, magnet_sources = null) -> void:
 		return
 	_sync_body(ball)
 	var lumpy: float = float(ball.get("irregularity", 0.0))
-	ball.omega = clampf(ball.omega, - MAX_ANGULAR_SPEED, MAX_ANGULAR_SPEED) * exp(- (ANGULAR_DRAG + lumpy * 3.5) * dt)
+	ball.omega = clampf(ball.omega, - MAX_ANGULAR_SPEED, MAX_ANGULAR_SPEED) * exp(- (ANGULAR_DRAG + lumpy * 0.9) * dt)
 	if lumpy > 0.0 and state.elapsed - float(ball.get("last_touch", - INF)) < 0.06:
 		# rolling on a dented edge: flat spots bleed speed and make the ball hop and wobble
-		var roll_loss: float = exp(- lumpy * 1.6 * dt)
+		var roll_loss: float = exp(- lumpy * 0.35 * dt)
 		ball.vx *= roll_loss
 		if absf(ball.omega) > 1.0:
-			var bump: float = sin(ball.rot * 3.0 + ball.id) * lumpy * absf(ball.omega) * 2.2
+			var bump: float = sin(ball.rot * 3.0 + ball.id) * lumpy * absf(ball.omega) * 1.4
 			ball.vy -= absf(bump) * dt * 6.0
 			ball.vx += bump * dt * 2.0
+		# a damaged ball still rocks forward: flat spots tip over instead of stalling
+		if ball.zone == "horizontal" and ball.vx < 90.0:
+			ball.vx += lumpy * 120.0 * dt
 	ball.rot += ball.omega * dt
 	if ball.get("shape_revision", 0) > 0 and absf(ball.omega) > 0.001: _confinement_ids[ball.id] = true
 	var giant_pulling:= giant_ufo_targets(ball)
