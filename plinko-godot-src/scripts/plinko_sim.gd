@@ -34,10 +34,12 @@ const ANGULAR_DRAG:= 0.18
 const MAX_ANGULAR_SPEED:= 120.0
 
 
-const BALL_SHAPE_VERTICES:= 16
+const BALL_SHAPE_VERTICES:= 32
 const BALL_SHAPE_POINTS:= BALL_SHAPE_VERTICES
-const BALL_SHAPE_MIN:= 0.68
-const BALL_SHAPE_MEAN_MIN:= 0.8
+const BALL_SHAPE_MIN:= 0.56
+const BALL_SHAPE_MEAN_MIN:= 0.74
+const SURFACE_CHIP_IMPACT:= 150.0
+const SURFACE_CHIP_COOLDOWN:= 0.18
 const BALL_CHIP_IMPACT:= 65.0
 const BALL_CHIP_COOLDOWN:= 0.22
 const WALL_DENT_IMPACT:= 180.0
@@ -457,7 +459,7 @@ func ball_contact_offset(ball: Dictionary, direction: Vector2) -> Vector2:
 	var support:= - INF
 	var point:= Vector2.ZERO
 	var ties:= 0
-	for offset in range(-2, 3):
+	for offset in range(-4, 5):
 		var index:= posmod(nearest + offset, BALL_SHAPE_VERTICES)
 		var vertex: Vector2 = _shape_directions[index] * ball.shape[index] * ball.r
 		var projection:= vertex.dot(local)
@@ -481,6 +483,11 @@ func _surface_impulse(ball: Dictionary, normal: Vector2, surface_velocity: Vecto
 	var relative:= _contact_velocity(ball, arm) - surface_velocity
 	var approaching:= relative.dot(normal)
 	if approaching >= 0.0: return 0.0
+	var tilt: float = _local_slope_tilt(ball, normal)
+	if tilt != 0.0 and approaching < - REST_SPEED:
+		normal = normal.rotated(tilt)
+		approaching = minf(relative.dot(normal), -0.001)
+	restitution *= 1.0 - clampf(float(ball.get("shape_damage", 0.0)) * 2.2, 0.0, 0.55)
 	var cross_n:= arm.cross(normal)
 	var effective_mass: float = ball.inv_mass + cross_n * cross_n * ball.inv_inertia
 	var bounce: float = clampf(restitution + ball.get("trait_restitution", 0.0), 0.0, 0.95) if approaching < - REST_SPEED and restitution > 0.0 else 0.0
@@ -497,14 +504,18 @@ func _wall_response(ball: Dictionary, normal: Vector2, penetration: float, wall_
 	_confinement_ids[ball.id] = true
 	ball.x += normal.x * penetration
 	ball.y += normal.y * penetration
-	_surface_impulse(ball, normal, wall_velocity, WALL_REST, WALL_FRICTION)
+	ball.last_touch = state.elapsed
+	var wall_hit: float = _surface_impulse(ball, normal, wall_velocity, WALL_REST, WALL_FRICTION)
+	_surface_chip(ball, normal, wall_hit)
 
 func _peg_response(ball: Dictionary, collision: Dictionary) -> void:
 	_confinement_ids[ball.id] = true
 	var normal:= Vector2(collision.nx, collision.ny)
 	ball.x += normal.x * collision.pen
 	ball.y += normal.y * collision.pen
-	_surface_impulse(ball, normal)
+	ball.last_touch = state.elapsed
+	var peg_hit: float = _surface_impulse(ball, normal)
+	_surface_chip(ball, normal, peg_hit)
 
 func funnel_rest_half(y: float) -> float:
 	if y >= ELBOW_START_Y:
@@ -665,7 +676,7 @@ func ball_collision_radius(ball: Dictionary, world_normal: Vector2) -> float:
 	var nearest: int = roundi(local.angle() * BALL_SHAPE_VERTICES / TAU)
 
 
-	for offset in range(-2, 3):
+	for offset in range(-4, 5):
 		var index: int = posmod(nearest + offset, BALL_SHAPE_VERTICES)
 		support = maxf(support, _shape_directions[index].dot(local) * shape[index])
 	return support * ball.r
@@ -674,31 +685,37 @@ func ball_shape_radius(ball: Dictionary, world_angle: float) -> float:
 	return ball_collision_radius(ball, Vector2.from_angle(world_angle))
 
 func chip_ball(ball: Dictionary, world_contact_normal: Vector2, impact: float) -> bool:
+	# v26: each hit leaves a local, jagged dent. Repeated hits stack, so the ball gets
+	# gradually more irregular instead of being shaved by flat cuts.
 	if impact <= BALL_CHIP_IMPACT:
 		return false
 	var shape: PackedFloat32Array = ball.shape if ball.has("shape") else _new_ball_shape()
-	var local: Vector2 = world_contact_normal.rotated(- ball.get("rot", 0.0)).normalized()
-	var support: float = 0.0
 	var sum: float = 0.0
-	for i in range(BALL_SHAPE_VERTICES):
-		support = maxf(support, _shape_directions[i].dot(local) * shape[i])
-		sum += shape[i]
+	for radius in shape: sum += radius
 	var budget: float = sum - BALL_SHAPE_VERTICES * BALL_SHAPE_MEAN_MIN
 	if budget <= 0.0001:
 		return false
-	var depth: float = clampf(0.022 + (impact - BALL_CHIP_IMPACT) / 7000.0, 0.022, 0.075)
-
-	var cut: float = maxf(BALL_SHAPE_MIN, support - depth)
+	var local: Vector2 = world_contact_normal.rotated(- ball.get("rot", 0.0)).normalized()
+	var center: float = local.angle() + _deformation_rng.randf_range(-0.18, 0.18)
+	var strength: float = clampf((impact - BALL_CHIP_IMPACT) / 260.0, 0.0, 1.0)
+	var depth: float = lerpf(0.018, 0.085, strength) * _deformation_rng.randf_range(0.75, 1.25)
+	var spread: float = lerpf(0.22, 0.55, strength) * _deformation_rng.randf_range(0.8, 1.2)
 	var changed:= false
 	for i in range(BALL_SHAPE_VERTICES):
-		var facing: float = _shape_directions[i].dot(local)
-		if facing <= 0.0: continue
-		var target: float = maxf(BALL_SHAPE_MIN, minf(shape[i], cut / facing))
-		var loss: float = minf(shape[i] - target, budget)
+		var d: float = absf(angle_difference(center, TAU * i / BALL_SHAPE_VERTICES))
+		if d > spread * 2.2: continue
+		var falloff: float = exp(- (d * d) / (2.0 * spread * spread * 0.45))
+		var jag: float = _deformation_rng.randf_range(0.55, 1.35)
+		var loss: float = minf(depth * falloff * jag, budget)
+		loss = minf(loss, shape[i] - BALL_SHAPE_MIN)
 		if loss > 1e-05:
 			shape[i] -= loss
 			budget -= loss
 			changed = true
+	# a hard knock can also push the opposite side out a little (squash), keeping it lumpy
+	if changed and strength > 0.45:
+		var opposite: int = posmod(roundi((center + PI) * BALL_SHAPE_VERTICES / TAU), BALL_SHAPE_VERTICES)
+		shape[opposite] = minf(1.04, shape[opposite] + depth * 0.25)
 	if not changed:
 		return false
 	ball.shape = shape
@@ -707,8 +724,37 @@ func chip_ball(ball: Dictionary, world_contact_normal: Vector2, impact: float) -
 	var remaining: float = 0.0
 	for radius in shape: remaining += radius
 	ball.shape_damage = clampf(1.0 - remaining / BALL_SHAPE_VERTICES, 0.0, 1.0)
-	_deformation_burst(Vector2(ball.x, ball.y) + world_contact_normal * ball.r * support, ball.color, 3)
+	ball.irregularity = shape_irregularity(shape)
+	_deformation_burst(Vector2(ball.x, ball.y) + world_contact_normal * ball.r, ball.color, 3 + int(strength * 3.0))
 	return true
+
+func shape_irregularity(shape: PackedFloat32Array) -> float:
+	# average step between neighbouring radii plus spread around the mean: 0 = perfect circle
+	var mean: float = 0.0
+	for radius in shape: mean += radius
+	mean /= float(shape.size())
+	var spread: float = 0.0
+	var steps: float = 0.0
+	for i in range(shape.size()):
+		spread += absf(shape[i] - mean)
+		steps += absf(shape[i] - shape[(i + 1) % shape.size()])
+	return clampf((spread / shape.size()) * 6.0 + (steps / shape.size()) * 4.0, 0.0, 1.0)
+
+func _surface_chip(ball: Dictionary, normal: Vector2, impact: float) -> void:
+	# walls, pegs and windmills chip the ball too when the hit is hard enough
+	if impact <= SURFACE_CHIP_IMPACT: return
+	if state.elapsed < ball.get("last_surface_chip", - INF) + SURFACE_CHIP_COOLDOWN: return
+	ball.last_surface_chip = state.elapsed
+	chip_ball(ball, - normal, BALL_CHIP_IMPACT + (impact - SURFACE_CHIP_IMPACT) * 0.8)
+
+func _local_slope_tilt(ball: Dictionary, normal: Vector2) -> float:
+	# a dented, lumpy spot touching the surface deflects the bounce sideways
+	if ball.get("shape_revision", 0) == 0: return 0.0
+	var shape: PackedFloat32Array = ball.shape
+	var local: Vector2 = (- normal).rotated(- ball.get("rot", 0.0))
+	var index: int = posmod(roundi(local.angle() * BALL_SHAPE_VERTICES / TAU), BALL_SHAPE_VERTICES)
+	var slope: float = shape[posmod(index + 1, BALL_SHAPE_VERTICES)] - shape[posmod(index - 1, BALL_SHAPE_VERTICES)]
+	return clampf(slope * 2.4, -0.4, 0.4)
 
 func _deformation_burst(at: Vector2, color: Color, count: int) -> void:
 	if not deformation_fx_enabled:
@@ -1161,7 +1207,16 @@ func physics(ball: Dictionary, dt: float, magnet_sources = null) -> void:
 		ball.omega = 0.0
 		return
 	_sync_body(ball)
-	ball.omega = clampf(ball.omega, - MAX_ANGULAR_SPEED, MAX_ANGULAR_SPEED) * exp(- ANGULAR_DRAG * dt)
+	var lumpy: float = float(ball.get("irregularity", 0.0))
+	ball.omega = clampf(ball.omega, - MAX_ANGULAR_SPEED, MAX_ANGULAR_SPEED) * exp(- (ANGULAR_DRAG + lumpy * 3.5) * dt)
+	if lumpy > 0.0 and state.elapsed - float(ball.get("last_touch", - INF)) < 0.06:
+		# rolling on a dented edge: flat spots bleed speed and make the ball hop and wobble
+		var roll_loss: float = exp(- lumpy * 1.6 * dt)
+		ball.vx *= roll_loss
+		if absf(ball.omega) > 1.0:
+			var bump: float = sin(ball.rot * 3.0 + ball.id) * lumpy * absf(ball.omega) * 2.2
+			ball.vy -= absf(bump) * dt * 6.0
+			ball.vx += bump * dt * 2.0
 	ball.rot += ball.omega * dt
 	if ball.get("shape_revision", 0) > 0 and absf(ball.omega) > 0.001: _confinement_ids[ball.id] = true
 	var giant_pulling:= giant_ufo_targets(ball)

@@ -704,11 +704,9 @@ func _draw() -> void:
 	_draw_particles(true)
 	_draw_overtake(t)
 	_draw_boss_counter(t)
-	_draw_shortcut_sign(t)
 	draw_set_transform(view_origin, 0, Vector2.ONE * view_scale)
 	_draw_navigation(t)
 	_draw_race_legend(t)
-	_draw_shortcut_cue()
 	if sim.globalFlash > 0.01:
 		draw_rect(Rect2(Vector2.ZERO, world_view_size), Color(0.75, 0.38, 1, minf(0.16, sim.globalFlash * 0.14)))
 	draw_set_transform(Vector2.ZERO)
@@ -2054,15 +2052,6 @@ func _draw_shortcut(t: float) -> void:
 	draw_mesh(_ensure_shortcut_mesh(), null)
 	var tint:= Color("79ffdd")
 
-	for index in range(3):
-		var y: float = gate.gate_y + 34.0 + index * 24.0 + fmod(t * 16.0, 24.0)
-		draw_polyline(PackedVector2Array([Vector2(gate.center_x - 12, y - 7), Vector2(gate.center_x, y), Vector2(gate.center_x + 12, y - 7)]), Color(tint, 0.9), 3.0, true)
-	draw_line(p + Vector2(0, -49), p + Vector2(0, -16), tint, 2.8, true)
-	draw_polyline(PackedVector2Array([p + Vector2(-7, -24), p + Vector2(0, -16), p + Vector2(7, -24)]), tint, 2.8, true)
-	for side in [-1.0, 1.0]:
-		var at:= p + Vector2(side * 88, 46)
-		_label("우회", at, 13, Color("edc18c"))
-		draw_polyline(PackedVector2Array([at + Vector2(-7, 11), at + Vector2(0, 18), at + Vector2(7, 11)]), Color("edc18c"), 2, true)
 
 func shortcut_sign_layout() -> Dictionary:
 	var gate: Dictionary = _shortcut_geometry()
