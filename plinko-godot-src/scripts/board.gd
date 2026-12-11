@@ -1758,7 +1758,7 @@ func _draw_navigation(t: float) -> void:
 
 
 # ---- v22 minimap -------------------------------------------------------
-const MINIMAP_W:= 104.0
+const MINIMAP_W:= 132.0
 const MINIMAP_PAD:= 6.0
 var _minimap_world:= Rect2()
 var _minimap_course:= -1
@@ -1819,12 +1819,13 @@ func _draw_minimap(t: float) -> void:
 	if _minimap_course != sim.course_index or _minimap_outline.is_empty():
 		_build_minimap()
 	var rect:= minimap_rect()
-	_round(rect, Color(0.02, 0.035, 0.09, 0.78), 10, Color(0.55, 0.72, 0.95, 0.45), 1)
+	_round(rect, Color(0.02, 0.035, 0.09, 0.88), 10, Color("67e6ee"), 2)
+	_label("MAP", rect.position + Vector2(MINIMAP_W - 22.0, 16.0), 10, Color("67e6ee"))
 	var origin:= rect.position + Vector2(MINIMAP_PAD, MINIMAP_PAD)
 	var pts:= PackedVector2Array()
 	for v in _minimap_outline: pts.append(_minimap_point(origin, v))
-	draw_colored_polygon(pts, Color("2c2546"))
-	draw_polyline(pts, Color("9a759f"), 1.0, true)
+	draw_colored_polygon(pts, Color("3a3160"))
+	draw_polyline(pts, Color("d7a3e8"), 1.4, true)
 	# finish line
 	var f0:= _minimap_point(origin, Vector2(sim.FINISH_X, sim.HORIZ_CY - sim.TUBE_HALF))
 	var f1:= _minimap_point(origin, Vector2(sim.FINISH_X, sim.HORIZ_CY + sim.TUBE_HALF))
@@ -1853,8 +1854,8 @@ func _draw_minimap(t: float) -> void:
 		p = p.clamp(rect.position + Vector2(3, 3), rect.end - Vector2(3, 3))
 		var c: Color = b.color
 		if b.recorded: c = Color(c, 0.35)
-		draw_circle(p, 3.2, Color(0.02, 0.03, 0.08, 0.9))
-		draw_circle(p, 2.3, c)
+		draw_circle(p, 4.0, Color(0.02, 0.03, 0.08, 0.9))
+		draw_circle(p, 3.0, c)
 	if not leader.is_empty():
 		var lp:= _minimap_point(origin, get_ball_position(leader))
 		lp = lp.clamp(rect.position + Vector2(4, 4), rect.end - Vector2(4, 4))
