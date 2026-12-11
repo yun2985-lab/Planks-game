@@ -1606,15 +1606,53 @@ func _belcat(p: Vector2, s: float, t: float, anim: float, actor_slot: int = 0) -
 		draw_arc(p + aim * 23 * s, (5 + charge * 12) * s, 0, TAU, 36, Color(1, 0.62, 1, charge), 2 * s, true)
 
 func _beam(a: Vector2, b: Vector2, active: bool, t: float, width: float = 12) -> void:
-	var c:= Color("ff91eb")
-	draw_line(a, b, Color(c, 0.1 if active else 0.06), width * 2, true)
-	draw_line(a, b, Color(c, 0.6 if active else 0.25), width if active else 2, true)
-	if active: draw_line(a, b, Color("fff0fc"), 3.5, true)
-	else: draw_dashed_line(a, b, Color(1, 0.81, 0.96, 0.6), 1, 7, true)
+	# v23 laser effect: charge swirl -> layered flickering beam with energy waves, sparks and impact flare
+	var hot:= Color("ff6fe0")
+	var core:= Color("fff3fd")
+	var dir:= (b - a).normalized()
+	var side:= Vector2(- dir.y, dir.x)
+	var length:= a.distance_to(b)
+	if not active:
+		# aiming line + energy gathering at the source
+		draw_line(a, b, Color(hot, 0.07), width * 1.6, true)
+		draw_dashed_line(a, b, Color(1, 0.75, 0.97, 0.55), 1.4, 9, true)
+		var gather:= fposmod(t * 1.8, 1.0)
+		for i in range(10):
+			var ang:= TAU * i / 10.0 + t * 5.0
+			var r:= (1.0 - fposmod(gather + i * 0.1, 1.0)) * width * 3.2
+			draw_circle(a + Vector2(cos(ang), sin(ang)) * r, 2.0, Color(core, 0.85))
+		draw_arc(a, width * (0.9 + 0.35 * sin(t * 20.0)), 0, TAU, 28, Color(hot, 0.9), 2.0, true)
+		_glow(a, width * 2.6, Color(hot, 0.7))
+		return
+	var flick:= 1.0 + 0.16 * sin(t * 47.0) + 0.08 * sin(t * 83.0)
+	draw_line(a, b, Color(hot, 0.10), width * 3.2 * flick, true)
+	draw_line(a, b, Color(hot, 0.28), width * 1.9 * flick, true)
+	draw_line(a, b, Color(hot, 0.85), width * flick, true)
+	draw_line(a, b, core, maxf(3.0, width * 0.38) * flick, true)
+	# two twisting energy strands around the core
+	var steps:= clampi(int(length / 14.0), 6, 60)
+	for strand in range(2):
+		var pts:= PackedVector2Array()
+		var phase:= t * 14.0 + strand * PI
+		for i in range(steps + 1):
+			var k:= float(i) / steps
+			var wobble:= sin(k * length * 0.045 - phase) * width * 0.55
+			pts.append(a.lerp(b, k) + side * wobble)
+		draw_polyline(pts, Color(1, 0.86, 0.99, 0.75), 1.6, true)
+	# sparks flying off the beam
+	for i in range(10):
+		var k:= fposmod(t * 1.7 + i * 0.137, 1.0)
+		var off:= sin(i * 12.9898 + floor(t * 9.0)) * width * 0.9
+		var sp:= a.lerp(b, k) + side * off
+		draw_line(sp, sp + dir * 7.0 + side * off * 0.25, Color(core, 0.9), 1.6, true)
+	# muzzle and impact flares
+	var pulse:= 0.75 + 0.25 * sin(t * 31.0)
+	_glow(a, width * 3.4 * pulse, Color(hot, 0.95))
+	draw_circle(a, width * 0.75 * pulse, core)
+	_glow(b, width * 2.6 * pulse, Color(hot, 0.8))
 	for i in range(6):
-		var p:= a.lerp(b, fposmod(t * 1.5 + i / 6.0, 1))
-		draw_circle(p, 2.2, Color("ffe2f8"))
-	_glow(a, 32, Color(c, 0.8))
+		var ang:= TAU * i / 6.0 + t * 3.0
+		draw_line(b, b + Vector2(cos(ang), sin(ang)) * width * 1.4 * pulse, Color(core, 0.7), 1.5, true)
 
 func _draw_projectiles(t: float) -> void:
 	var e = sim.events
