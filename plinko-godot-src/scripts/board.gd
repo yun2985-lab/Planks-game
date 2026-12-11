@@ -690,6 +690,7 @@ func _draw() -> void:
 	_draw_pegs()
 	_draw_obstacles(t)
 	_draw_giant_ufo(t)
+	_draw_fox(t)
 
 
 	_draw_shortcut(t)
@@ -697,6 +698,7 @@ func _draw() -> void:
 	_draw_finish(t)
 	_draw_belcats(t)
 	_draw_projectiles(t)
+	_draw_fox_beam(t)
 	_draw_particles(false)
 	_draw_skills(t)
 	for b in sim.balls: _draw_ball(b, t)
@@ -1471,6 +1473,70 @@ func _draw_ball(b: Dictionary, t: float) -> void:
 	_draw_player_tag(str(b.name), p + Vector2(0, - b.r - 5), c, str(b.get("trait", "")), b.recorded)
 	if b.recorded:
 		draw_arc(p, b.r + 4, - PI, 0, 24, GOLD, 1.4, true)
+
+# ---- v27 laser fox (sprite from the user's video) ------------------------------
+const FOX_ATLAS_PATH:= "res://assets/fox_atlas.webp"
+const FOX_CELL:= 192
+const FOX_COLS:= 6
+const FOX_FRAMES:= 36
+var _fox_texture: Texture2D = null
+var _fox_texture_failed:= false
+
+func _ensure_fox_texture() -> bool:
+	if _fox_texture != null: return true
+	if _fox_texture_failed: return false
+	var bytes:= FileAccess.get_file_as_bytes(FOX_ATLAS_PATH)
+	var image:= Image.new()
+	if bytes.is_empty() or image.load_webp_from_buffer(bytes) != OK:
+		_fox_texture_failed = true
+		return false
+	_fox_texture = ImageTexture.create_from_image(image)
+	return true
+
+func _fox_frame(phase: float) -> int:
+	# idle (0-17) ping-pong, charge (18-29), fire (30-35) ping-pong, then back down
+	if phase < sim.FOX_CHARGE_AT:
+		var k:= int(phase * 12.0) % 34
+		return k if k < 18 else 34 - k
+	if phase < sim.FOX_FIRE_AT:
+		return 18 + clampi(int((phase - sim.FOX_CHARGE_AT) / (sim.FOX_FIRE_AT - sim.FOX_CHARGE_AT) * 12.0), 0, 11)
+	if phase < sim.FOX_FIRE_END:
+		var k:= int((phase - sim.FOX_FIRE_AT) * 10.0) % 10
+		return 30 + (k if k < 6 else 10 - k)
+	var back:= clampf((phase - sim.FOX_FIRE_END) / (sim.FOX_CYCLE - sim.FOX_FIRE_END), 0.0, 1.0)
+	return clampi(29 - int(back * 29.0), 0, 29)
+
+func _draw_fox(t: float) -> void:
+	if sim == null or not sim.has_method("fox_position"): return
+	var feet: Vector2 = sim.fox_position()
+	var size: float = float(sim.FOX_SIZE)
+	var rect:= Rect2(feet - Vector2(size * 0.5, size), Vector2(size, size))
+	if not rect.grow(40).intersects(_world_view): return
+	if not _ensure_fox_texture(): return
+	var phase: float = sim.fox_phase() if sim.state.mode == "RACING" else 0.0
+	var frame:= _fox_frame(phase)
+	var src:= Rect2((frame % FOX_COLS) * FOX_CELL, (frame / FOX_COLS) * FOX_CELL, FOX_CELL, FOX_CELL)
+	_glow(feet + Vector2(0, -size * 0.35), size * 0.55, Color(0.75, 0.45, 1.0, 0.22))
+	draw_texture_rect_region(_fox_texture, rect, src)
+
+func _draw_fox_beam(t: float) -> void:
+	if sim == null or not sim.has_method("fox_position") or sim.state.mode != "RACING": return
+	var phase: float = sim.fox_phase()
+	var a: Vector2 = sim.fox_mouth()
+	var b: Vector2 = sim.fox_beam_end()
+	if not Rect2(a, Vector2.ZERO).expand(b).grow(60).intersects(_world_view): return
+	if phase >= sim.FOX_CHARGE_AT and phase < sim.FOX_FIRE_END:
+		_beam(a, b, phase >= sim.FOX_FIRE_AT, t, 14)
+	# balls being dragged back toward the UFO
+	for ball in sim.balls:
+		var pull: float = float(ball.get("ufo_pull", 0.0))
+		if pull <= 0.0: continue
+		var p:= get_ball_position(ball)
+		var k: float = pull / sim.FOX_PULL_TIME
+		draw_arc(p, ball.r + 6.0 + sin(t * 18.0) * 2.0, 0, TAU, 24, Color(0.85, 0.55, 1.0, 0.85 * k), 2.0, true)
+		for i in range(3):
+			var x:= p.x - 16.0 - i * 13.0 - fposmod(t * 60.0, 13.0)
+			draw_polyline(PackedVector2Array([Vector2(x + 6, p.y - 6), Vector2(x, p.y), Vector2(x + 6, p.y + 6)]), Color(0.9, 0.7, 1.0, 0.8 * k), 2.0, true)
 
 const PLAYER_TAG_SIZE:= 17
 

@@ -47,6 +47,15 @@ const WALL_DENT_COOLDOWN:= 0.24
 const DEFORMATION_PARTICLE_LIMIT:= 96
 const WALL_PROFILE_REACH:= 3.0
 
+# v27: laser fox under the horizontal track. Hit balls get dragged back toward the UFO.
+const FOX_CYCLE:= 6.0
+const FOX_CHARGE_AT:= 2.5
+const FOX_FIRE_AT:= 3.3
+const FOX_FIRE_END:= 5.0
+const FOX_SIZE:= 190.0
+const FOX_PULL_TIME:= 1.3
+const FOX_BEAM_HALF:= 10.0
+const FOX_BEAM_TILT:= 0.62
 const GIANT_UFO_INTERVAL:= 10.0
 const GIANT_UFO_DURATION:= 2.0
 const GIANT_UFO_ACCELERATION:= 900.0
@@ -885,6 +894,9 @@ func giant_ufo_targets(ball: Dictionary) -> bool:
 func apply_giant_ufo(ball: Dictionary, dt: float) -> void:
 	if not giant_ufo_targets(ball):
 		return
+	_pull_toward_ufo(ball, dt)
+
+func _pull_toward_ufo(ball: Dictionary, dt: float) -> void:
 	var direction:= Vector2.ZERO
 	if ball.zone == "horizontal":
 
@@ -904,6 +916,44 @@ func apply_giant_ufo(ball: Dictionary, dt: float) -> void:
 	elif impulse.x > 0.0: ball.vx = minf(GIANT_UFO_MAX_PULL_SPEED, ball.vx + impulse.x) if ball.vx < GIANT_UFO_MAX_PULL_SPEED else ball.vx
 	if impulse.y < 0.0: ball.vy = maxf(- GIANT_UFO_MAX_PULL_SPEED, ball.vy + impulse.y) if ball.vy > - GIANT_UFO_MAX_PULL_SPEED else ball.vy
 	elif impulse.y > 0.0: ball.vy = minf(GIANT_UFO_MAX_PULL_SPEED, ball.vy + impulse.y) if ball.vy < GIANT_UFO_MAX_PULL_SPEED else ball.vy
+
+func fox_position() -> Vector2:
+	# feet of the fox, sitting in space just below the middle of the horizontal tube
+	return Vector2(HORIZ_START_X + HORIZ_LEN * 0.47, HORIZ_CY + TUBE_HALF + FOX_SIZE * 0.97)
+
+func fox_phase() -> float:
+	return fposmod(state.elapsed, FOX_CYCLE)
+
+func fox_firing() -> bool:
+	var ph:= fox_phase()
+	return state.mode == "RACING" and ph >= FOX_FIRE_AT and ph < FOX_FIRE_END
+
+func fox_mouth() -> Vector2:
+	var feet:= fox_position()
+	return feet + Vector2((0.4375 - 0.5) * FOX_SIZE, - FOX_SIZE + 0.25 * FOX_SIZE)
+
+func fox_beam_end() -> Vector2:
+	var m:= fox_mouth()
+	var dir:= Vector2(sin(FOX_BEAM_TILT), - cos(FOX_BEAM_TILT))
+	var top: float = HORIZ_CY - TUBE_HALF - 30.0
+	return m + dir * ((m.y - top) / cos(FOX_BEAM_TILT))
+
+func fox_step() -> void:
+	if not fox_firing(): return
+	var a:= fox_mouth()
+	var b:= fox_beam_end()
+	for ball in balls:
+		if ball.landed or ball.recorded or ball.zone != "horizontal": continue
+		if float(ball.get("ufo_pull", 0.0)) > 0.0: continue
+		var p:= Vector2(ball.x, ball.y)
+		var closest:= Geometry2D.get_closest_point_to_segment(p, a, b)
+		if p.distance_to(closest) <= ball.r + FOX_BEAM_HALF:
+			ball.ufo_pull = FOX_PULL_TIME
+			ball.vx = minf(ball.vx, 0.0) - 60.0
+			damage(ball)
+			chip_ball(ball, (closest - p).normalized() if closest != p else Vector2.DOWN, 260.0)
+			burst(ball.x, ball.y, "230,140,255", 14)
+			announce("%s 레이저 맞음 · UFO로 끌려가요!" % ball.name)
 
 func ball_by_id(id: int):
 	for ball in balls:
@@ -1220,7 +1270,10 @@ func physics(ball: Dictionary, dt: float, magnet_sources = null) -> void:
 	ball.rot += ball.omega * dt
 	if ball.get("shape_revision", 0) > 0 and absf(ball.omega) > 0.001: _confinement_ids[ball.id] = true
 	var giant_pulling:= giant_ufo_targets(ball)
-	if giant_pulling:
+	if float(ball.get("ufo_pull", 0.0)) > 0.0 and not ball.recorded:
+		ball.ufo_pull = maxf(0.0, float(ball.ufo_pull) - dt)
+		_pull_toward_ufo(ball, dt)
+	elif giant_pulling:
 		apply_giant_ufo(ball, dt)
 	else:
 		apply_magnet(ball, dt, magnet_sources)
@@ -1642,6 +1695,7 @@ func step(dt: float) -> void:
 	update_player_skills(dt)
 	events.goal_step(dt)
 	events.left_step(dt)
+	fox_step()
 	for ufo in ufos:
 		if ufo.get("pull", 0.0) > 0.0:
 			ufo.pull -= dt
