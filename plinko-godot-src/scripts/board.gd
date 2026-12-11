@@ -607,8 +607,8 @@ func _update_view() -> void:
 		view_camera.x += (460.0 - view_width) * 0.5
 		if _peek_weight > 0.001:
 			var peek_cam:= _peek_target - world_view_size * 0.5
-			peek_cam.x = clampf(peek_cam.x, -60.0, float(sim.WORLD_W) - world_view_size.x + 60.0)
-			peek_cam.y = clampf(peek_cam.y, -40.0, float(sim.WORLD_H) - world_view_size.y + 40.0)
+			peek_cam.x = clampf(peek_cam.x, -60.0, float(sim.world_w()) - world_view_size.x + 60.0)
+			peek_cam.y = clampf(peek_cam.y, -40.0, float(sim.world_h()) - world_view_size.y + 40.0)
 			var w:= smoothstep(0.0, 1.0, _peek_weight)
 			view_camera = view_camera.lerp(peek_cam, w)
 			return
@@ -658,6 +658,18 @@ func _process(dt: float) -> void:
 		if render_timeline != null and sim.state.mode == "RACING":
 			visual_elapsed = maxf(0.0, visual_elapsed - render_timeline.lag_seconds(sim))
 		skill_fx.update(sim, dt, quality_level, visual_elapsed)
+	if sim != null:
+		var target_extra: float = float(sim.finish_extra)
+		if target_extra < _goal_render - 1.0: _goal_render = target_extra
+		else: _goal_render = move_toward(_goal_render, target_extra, dt * 260.0)
+	if sim != null and sim.state.mode == "RACING" and float(sim.extend_at) > _last_extend_seen:
+		# goal moved: show the new goal for a moment
+		_last_extend_seen = float(sim.extend_at)
+		_peek_follow_id = -1
+		_peek_target = sim.ext_end() - sim.ext_end_dir() * 60.0
+		_peek_time = 1.8
+	elif sim != null and float(sim.extend_at) < _last_extend_seen:
+		_last_extend_seen = float(sim.extend_at)
 	if sim != null and sim.state.mode == "RACING":
 		# laser-fox hit: swing the camera to the hit ball so the effect is actually seen
 		for b in sim.balls:
@@ -1513,17 +1525,18 @@ func _ensure_fox_texture() -> bool:
 	_fox_texture = ImageTexture.create_from_image(image)
 	return true
 
-func _fox_frame(phase: float) -> int:
+func _fox_frame(f: Dictionary) -> int:
 	# idle (0-17) ping-pong, charge (18-29), fire (30-35) ping-pong, then back down
-	if phase < sim.FOX_CHARGE_AT:
+	var phase: float = f.phase
+	if phase < f.charge:
 		var k:= int(phase * 12.0) % 34
 		return k if k < 18 else 34 - k
-	if phase < sim.FOX_FIRE_AT:
-		return 18 + clampi(int((phase - sim.FOX_CHARGE_AT) / (sim.FOX_FIRE_AT - sim.FOX_CHARGE_AT) * 12.0), 0, 11)
-	if phase < sim.FOX_FIRE_END:
-		var k:= int((phase - sim.FOX_FIRE_AT) * 10.0) % 10
+	if phase < f.fire:
+		return 18 + clampi(int((phase - f.charge) / (f.fire - f.charge) * 12.0), 0, 11)
+	if phase < f.end:
+		var k:= int((phase - f.fire) * 10.0) % 10
 		return 30 + (k if k < 6 else 10 - k)
-	var back:= clampf((phase - sim.FOX_FIRE_END) / (sim.FOX_CYCLE - sim.FOX_FIRE_END), 0.0, 1.0)
+	var back:= clampf((phase - f.end) / (f.cycle - f.end), 0.0, 1.0)
 	return clampi(29 - int(back * 29.0), 0, 29)
 
 func _draw_fox(t: float) -> void:
@@ -1533,23 +1546,43 @@ func _draw_fox(t: float) -> void:
 	var rect:= Rect2(feet - Vector2(size * 0.5, size), Vector2(size, size))
 	if not rect.grow(40).intersects(_world_view): return
 	if not _ensure_fox_texture(): return
-	var phase: float = sim.fox_phase() if sim.state.mode == "RACING" else 0.0
-	var frame:= _fox_frame(phase)
+	var timing: Dictionary = sim.fox_timing()
+	if sim.state.mode != "RACING": timing.phase = 0.0
+	var frame:= _fox_frame(timing)
 	var src:= Rect2((frame % FOX_COLS) * FOX_CELL, (frame / FOX_COLS) * FOX_CELL, FOX_CELL, FOX_CELL)
 	_glow(feet + Vector2(0, -size * 0.35), size * 0.55, Color(0.75, 0.45, 1.0, 0.22))
 	draw_texture_rect_region(_fox_texture, rect, src)
 
 func _draw_fox_beam(t: float) -> void:
 	if sim == null or not sim.has_method("fox_position") or sim.state.mode != "RACING": return
-	var phase: float = sim.fox_phase()
+	var timing: Dictionary = sim.fox_timing()
+	var phase: float = timing.phase
 	var a: Vector2 = sim.fox_mouth()
 	var b: Vector2 = sim.fox_beam_end()
 	if not Rect2(a, Vector2.ZERO).expand(b).grow(60).intersects(_world_view): return
-	if phase >= sim.FOX_CHARGE_AT and phase < sim.FOX_FIRE_END:
-		_beam(a, b, phase >= sim.FOX_FIRE_AT, t, 14)
+	if phase >= timing.charge and phase < timing.end:
+		_beam(a, b, phase >= timing.fire, t, 14)
+	_draw_shrinks(t)
 	_draw_warps(t)
 
 const WARP_SHARDS:= 16
+
+func _draw_shrinks(t: float) -> void:
+	# after 90s the fox shrinks balls: cyan implosion rings collapsing into the ball
+	for ball in sim.balls:
+		var since: float = float(sim.state.elapsed) - float(ball.get("shrink_hit_at", -10.0))
+		if since < 0.0 or since > 0.9: continue
+		var p:= get_ball_position(ball)
+		var f:= since / 0.9
+		_glow(p, ball.r * (8.0 - f * 5.0), Color(0.5, 0.95, 1.0, 0.8 * (1.0 - f)))
+		for i in range(3):
+			var rr:= maxf(ball.r + 2.0, (70.0 - i * 18.0) * (1.0 - f))
+			draw_arc(p, rr, 0, TAU, 40, Color(0.75, 1.0, 1.0, (1.0 - f) * (0.9 - i * 0.2)), 3.0, true)
+		for i in range(8):
+			var ang:= TAU * i / 8.0 + t * 4.0
+			var d: float = 60.0 * (1.0 - f) + float(ball.r)
+			draw_line(p + Vector2.from_angle(ang) * d, p + Vector2.from_angle(ang) * (d - 14.0), Color(1, 1, 1, 1.0 - f), 2.5, true)
+		_label("작아져라!", p + Vector2(0, - ball.r - 36.0), 17, Color(0.7, 1.0, 1.0, 1.0 - f * 0.7))
 
 func _warp_path(from: Vector2, k: float) -> Vector2:
 	var e:= k * k * (3.0 - 2.0 * k)
@@ -1884,24 +1917,118 @@ func _draw_particles(top: bool) -> void:
 			_particles_drawn += 1
 			if selection == 1: _particle_cues_drawn += 1
 
-func _draw_finish(t: float) -> void:
-	if not _visible(Vector2(1840, 1530), 150): return
-	var b:= _draw_horizontal_bounds(1840, get_render_time_ms())
+var _goal_render:= 0.0
+const EXT_FILL:= Color("4d4d6b")
+const EXT_RAIL:= Color("d9b6ee")
+
+func _ext_partial(length: float) -> PackedVector2Array:
+	# the extension path cut at `length` (for the growing animation)
+	var path: PackedVector2Array = sim.ext_centerline()
+	var out:= PackedVector2Array()
+	if path.size() < 2: return out
+	out.append(path[0])
+	var left:= length
+	for i in range(path.size() - 1):
+		var seg:= path[i].distance_to(path[i + 1])
+		if left >= seg:
+			out.append(path[i + 1]); left -= seg
+		else:
+			out.append(path[i].lerp(path[i + 1], maxf(0.0, left) / seg)); break
+	return out
+
+func _draw_ext_tube(line: PackedVector2Array, t: float) -> void:
+	# same look as the main tube, so the new piece reads as the track being extruded
+	var half: float = sim.TUBE_HALF
+	var render_ms:= get_render_time_ms()
+	var count:= line.size()
+	var top:= PackedVector2Array(); top.resize(count)
+	var bot:= PackedVector2Array(); bot.resize(count)
+	for i in range(count):
+		var a:= line[maxi(0, i - 1)]
+		var b:= line[mini(count - 1, i + 1)]
+		var tan:= (b - a).normalized()
+		var n:= Vector2(- tan.y, tan.x)
+		var c:= line[i]
+		# blend into the old tube's moving walls where they meet
+		var blend:= clampf((sim.GOAL_X + 40.0 - c.x) / 160.0, 0.0, 1.0) if absf(c.y - sim.HORIZ_CY) < 2.0 else 0.0
+		var wave: float = (sim.tube_wave(c.x, render_ms) + sim.horizontal_shake_offset(c.x, render_ms)) * blend
+		top[i] = c + Vector2(0, wave) + n * half
+		bot[i] = c + Vector2(0, wave) - n * half
+	var poly:= PackedVector2Array(top)
+	for i in range(count - 1, -1, -1): poly.append(bot[i])
+	var tris:= Geometry2D.triangulate_polygon(poly)
+	if tris.is_empty():
+		for i in range(count - 1):
+			draw_colored_polygon(PackedVector2Array([top[i], top[i + 1], bot[i + 1], bot[i]]), EXT_FILL)
+	else:
+		draw_colored_polygon(poly, EXT_FILL)
+	for edge in [top, bot]:
+		draw_polyline(edge, Color(0.8, 0.6, 1.0, 0.22), 9.0, true)
+		draw_polyline(edge, EXT_RAIL, 3.0, true)
+	# rail markers like the main tube
+	var acc:= 0.0
+	for i in range(count - 1):
+		var seg:= line[i].distance_to(line[i + 1])
+		var k:= fposmod(-acc, 70.0)
+		while k < seg:
+			var u:= k / seg
+			var dir:= (line[i + 1] - line[i]).normalized()
+			for e in [top, bot]:
+				var at: Vector2 = e[i].lerp(e[i + 1], u)
+				var col:= Color("f3c46b") if int((acc + k) / 70.0) % 2 == 0 else Color("7fe3ff")
+				draw_line(at - dir * 6.0, at + dir * 6.0, col, 3.0)
+			k += 70.0
+		acc += seg
+
+func _draw_finish_gate(at: Vector2, dir: Vector2, t: float) -> void:
+	var side:= Vector2(- dir.y, dir.x)
+	var half: float = sim.TUBE_HALF
 	for i in range(10):
 		for j in range(2):
-			draw_rect(Rect2(1832 + j * 8, b.x + i * (b.y - b.x) / 10, 8, (b.y - b.x) / 10 + 0.3), WHITE if (i + j) % 2 else Color("241b37"))
-	draw_rect(Rect2(1848, b.x, 92, b.y - b.x), Color(1, 0.78, 0.38, 0.09))
-	_glow(Vector2(1890, 1530), 70, Color(1, 0.75, 0.3, 0.2))
-	_label("FINISH", Vector2(1840, b.x - 14), 15, GOLD)
+			var a:= at - side * half + side * (2.0 * half) * (i / 10.0) + dir * (j * 8.0 - 8.0)
+			var quad:= PackedVector2Array([a, a + dir * 8.0, a + dir * 8.0 + side * (2.0 * half / 10.0 + 0.3), a + side * (2.0 * half / 10.0 + 0.3)])
+			draw_colored_polygon(quad, WHITE if (i + j) % 2 else Color("241b37"))
+	_glow(at + dir * 30.0, 70, Color(1, 0.75, 0.3, 0.25))
+	_label("FINISH", at - side * (half + 16.0) * (1.0 if absf(dir.x) > 0.5 else 0.0) + Vector2(0, -half - 14.0 if absf(dir.x) > 0.5 else 0.0) + (Vector2(half + 40.0, 0) if absf(dir.y) > 0.5 else Vector2.ZERO), 15, GOLD)
 
-	var p:= Vector2(1890, 1530)
-	_round(Rect2(p + Vector2(-11, -12), Vector2(22, 23)), GOLD, 5)
-	draw_arc(p + Vector2(11, -3), 8, - PI / 2, PI / 2, 20, GOLD, 4, true)
-	draw_line(p + Vector2(-13, 15), p + Vector2(16, 15), GOLD, 3, true)
-	for i in range(2):
-		var pts:= PackedVector2Array()
-		for j in range(12): pts.append(p + Vector2(-5 + i * 9 + sin(t * 2 + j * 0.6) * 2, -17 - j))
-		draw_polyline(pts, Color(1, 0.89, 0.67, 0.55), 1.5, true)
+func _draw_finish(t: float) -> void:
+	if not sim.has_extension():
+		var fx:= float(sim.FINISH_X)
+		if not _visible(Vector2(fx, 1530), 150): return
+		var b:= _draw_horizontal_bounds(fx, get_render_time_ms())
+		for i in range(10):
+			for j in range(2):
+				draw_rect(Rect2(fx - 8 + j * 8, b.x + i * (b.y - b.x) / 10, 8, (b.y - b.x) / 10 + 0.3), WHITE if (i + j) % 2 else Color("241b37"))
+		draw_rect(Rect2(fx + 8, b.x, 92, b.y - b.x), Color(1, 0.78, 0.38, 0.09))
+		_glow(Vector2(fx + 50, 1530), 70, Color(1, 0.75, 0.3, 0.2))
+		_label("FINISH", Vector2(fx, b.x - 14), 15, GOLD)
+		return
+	var shown:= _ext_partial(_goal_render)
+	if shown.size() < 2: return
+	_draw_ext_tube(shown, t)
+	var half: float = sim.TUBE_HALF
+	var end:= shown[shown.size() - 1]
+	var dir:= (end - shown[shown.size() - 2]).normalized()
+	var growing: bool = float(sim.finish_extra) - _goal_render > 1.0
+	var since: float = float(sim.state.elapsed) - float(sim.extend_at)
+	if growing or since < 1.8:
+		var fade:= 1.0 if growing else clampf(1.0 - (since - 0.9) / 0.9, 0.0, 1.0)
+		var seg_start:= shown[maxi(0, shown.size() - 4)]
+		var tip_side:= Vector2(- dir.y, dir.x)
+		# glowing extrude face at the growing tip
+		draw_line(end + tip_side * (half + 6.0), end - tip_side * (half + 6.0), Color(1.0, 0.9, 0.55, 0.95 * fade), 6.0, true)
+		for i in range(6):
+			var sp:= end + tip_side * (half * (i / 2.5 - 1.0)) + dir * fposmod(t * 140.0 + i * 13.0, 40.0)
+			draw_circle(sp, 2.2, Color(1.0, 0.95, 0.7, fade))
+		for i in range(4):
+			var k:= fposmod(t * 1.6 + i * 0.25, 1.0)
+			var at:= seg_start.lerp(end, k)
+			var side:= Vector2(- dir.y, dir.x)
+			draw_polyline(PackedVector2Array([at - dir * 8.0 + side * 14.0, at + dir * 8.0, at - dir * 8.0 - side * 14.0]), Color(1.0, 0.92, 0.55, 0.95 * fade), 4.0, true)
+		_glow(end, 150, Color(1.0, 0.75, 0.3, 0.5 * fade))
+		draw_arc(end, 30.0 + fposmod(t * 90.0, 70.0), 0, TAU, 40, Color(1.0, 0.85, 0.45, fade * 0.8), 3.0, true)
+		_label("골 지점 연장! +%dm" % int(float(sim.EXTEND_STEP) / 10.0), end + Vector2(0, - half - 50.0), 20, Color(1.0, 0.88, 0.5, fade))
+	_draw_finish_gate(end - dir * 40.0, dir, t)
 
 func _draw_navigation(t: float) -> void:
 	if sim.state.mode == "PLACEMENT" and sim.state.selected != null:
@@ -1915,6 +2042,7 @@ func _draw_navigation(t: float) -> void:
 const MINIMAP_W:= 132.0
 const MINIMAP_PAD:= 6.0
 var _minimap_world:= Rect2()
+var _minimap_extra:= -1.0
 var _minimap_course:= -1
 var _minimap_scale:= 1.0
 var _minimap_outline:= PackedVector2Array()
@@ -1923,8 +2051,11 @@ var _minimap_center:= PackedVector2Array()
 func _build_minimap() -> void:
 	_minimap_course = sim.course_index
 	var inner_w:= MINIMAP_W - MINIMAP_PAD * 2.0
-	_minimap_world = Rect2(sim.PLAY_L - 24.0, 0.0, sim.GOAL_X + 30.0 - (sim.PLAY_L - 24.0), sim.HORIZ_CY + sim.TUBE_HALF + 24.0)
-	_minimap_scale = inner_w / _minimap_world.size.x
+	_minimap_extra = float(sim.finish_extra)
+	var world_rect:= Rect2(sim.PLAY_L - 24.0, 0.0, sim.GOAL_X + 30.0 - (sim.PLAY_L - 24.0), sim.HORIZ_CY + sim.TUBE_HALF + 24.0)
+	for v in sim.ext_path: world_rect = world_rect.expand(v + Vector2(70, 70)).expand(v - Vector2(0, 70))
+	_minimap_world = world_rect
+	_minimap_scale = minf(inner_w / _minimap_world.size.x, 150.0 / _minimap_world.size.y)
 	var left:= PackedVector2Array()
 	var right:= PackedVector2Array()
 	var y:= 0.0
@@ -1966,14 +2097,15 @@ var _peek_weight:= 0.0
 var _peek_target:= Vector2.ZERO
 var _peek_follow_id:= -1
 var _last_fox_hit:= -1.0
+var _last_extend_seen:= -100.0
 
 func _start_minimap_peek(view_point: Vector2) -> void:
 	# tap on the minimap: look at that spot for 2 seconds, then glide back to the automatic camera
 	var rect:= minimap_rect()
 	var origin:= rect.position + Vector2(MINIMAP_PAD, MINIMAP_PAD)
 	var world:= _minimap_world.position + (view_point - origin) / _minimap_scale
-	world.x = clampf(world.x, 0.0, float(sim.WORLD_W))
-	world.y = clampf(world.y, 0.0, float(sim.WORLD_H))
+	world.x = clampf(world.x, 0.0, float(sim.world_w()))
+	world.y = clampf(world.y, 0.0, float(sim.world_h()))
 	_peek_target = world
 	_peek_follow_id = -1
 	_peek_time = MINIMAP_PEEK_SECONDS
@@ -1991,7 +2123,7 @@ func minimap_rect() -> Rect2:
 	return Rect2(world_view_size.x - MINIMAP_W - 8.0, top, MINIMAP_W, h)
 
 func _draw_minimap(t: float) -> void:
-	if _minimap_course != sim.course_index or _minimap_outline.is_empty():
+	if _minimap_course != sim.course_index or _minimap_outline.is_empty() or _minimap_extra != float(sim.finish_extra):
 		_build_minimap()
 	var rect:= minimap_rect()
 	_round(rect, Color(0.02, 0.035, 0.09, 0.88), 10, Color("67e6ee"), 2)
@@ -2002,8 +2134,19 @@ func _draw_minimap(t: float) -> void:
 	draw_colored_polygon(pts, Color("3a3160"))
 	draw_polyline(pts, Color("d7a3e8"), 1.4, true)
 	# finish line
-	var f0:= _minimap_point(origin, Vector2(sim.FINISH_X, sim.HORIZ_CY - sim.TUBE_HALF))
-	var f1:= _minimap_point(origin, Vector2(sim.FINISH_X, sim.HORIZ_CY + sim.TUBE_HALF))
+	var fdir: Vector2 = sim.ext_end_dir()
+	var fside:= Vector2(- fdir.y, fdir.x)
+	var fend: Vector2 = sim.ext_end()
+	if sim.has_extension():
+		var mp:= PackedVector2Array()
+		for v in sim.ext_path: mp.append(_minimap_point(origin, v))
+		draw_polyline(mp, Color("d7a3e8"), maxf(2.0, sim.TUBE_HALF * 2.0 * _minimap_scale + 1.4), true)
+		draw_polyline(mp, Color("3a3160"), maxf(1.0, sim.TUBE_HALF * 2.0 * _minimap_scale - 0.6), true)
+	var f0:= _minimap_point(origin, fend - fside * sim.TUBE_HALF)
+	var f1:= _minimap_point(origin, fend + fside * sim.TUBE_HALF)
+	if float(sim.state.elapsed) - float(sim.extend_at) < 1.8:
+		var pulse:= 0.5 + 0.5 * sin(t * 20.0)
+		draw_circle((f0 + f1) * 0.5, 5.0 + pulse * 3.0, Color(1.0, 0.85, 0.4, 0.85))
 	draw_line(f0 + Vector2(0, -3), f1 + Vector2(0, 3), Color.WHITE, 2.0)
 	# current camera view
 	var cam:= Rect2(view_camera, world_view_size)
@@ -2048,6 +2191,8 @@ func _draw_minimap(t: float) -> void:
 func minimap_progress(b: Dictionary) -> float:
 	# distance travelled along the L-shaped course
 	var vertical:= float(sim.ELBOW_START_Y)
+	if b.zone == "ext":
+		return vertical + sim.ELBOW_R * PI * 0.5 + (sim.FINISH_X - sim.HORIZ_START_X) + float(sim.ext_project(Vector2(b.x, b.y)).along)
 	if b.zone == "horizontal" or float(b.x) > sim.HORIZ_START_X + 2.0 and float(b.y) > sim.ELBOW_START_Y:
 		return vertical + sim.ELBOW_R * PI * 0.5 + (float(b.x) - sim.HORIZ_START_X)
 	if b.zone == "elbow":

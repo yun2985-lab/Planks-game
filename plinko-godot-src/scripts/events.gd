@@ -171,7 +171,7 @@ func trigger_fire() -> void:
 	sim.announce("💜 벨켓 Q · 플라즈마 분열 → %s" % target.name)
 
 func apply_laser_hit(b: Dictionary, dx: float, dy: float) -> void:
-	sim.skill_knockback(b, dx, dy, 800.0)
+	sim.skill_knockback(b, dx, dy, 800.0, true)
 
 	if sim.rand(0.0, 1.0) < 0.3:
 		b.r = minf(34.0, b.r * 1.35)
@@ -607,7 +607,7 @@ func _apply_boss_beam(boss: Dictionary, beam: Dictionary, exposure_dt: float) ->
 			var distance = Vector2(dx, dy).length()
 			if distance == 0.0:
 				distance = 1.0
-			sim.apply_center_impulse(b, Vector2(dx, dy) / distance * 2400.0)
+			sim.apply_center_impulse(b, Vector2(dx, dy) / distance * 2400.0, 820.0, true)
 			b.knockTime = 1.35
 			b.hitGuard = 0.35
 			sim.deform_wall("h", b.x, -1 if dy < 0.0 else 1, 10.0)

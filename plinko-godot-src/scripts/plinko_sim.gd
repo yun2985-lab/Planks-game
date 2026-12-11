@@ -58,6 +58,23 @@ const FOX_WARP_TIME:= 1.6
 const FOX_WARP_DROP:= Vector2(CX, 840.0)
 const FOX_BEAM_HALF:= 10.0
 const FOX_BEAM_TILT:= 0.62
+# v29: after 30s the goal moves farther away every 7s
+const EXTEND_START:= 30.0
+const EXTEND_EVERY:= 7.0
+const EXTEND_STEP:= 220.0
+const EXTEND_MAX:= 2200.0
+const EXT_MIN_Y:= 760.0
+const EXT_MAX_Y:= 2500.0
+const EXT_FLOW:= 240.0
+var finish_extra:= 0.0
+var ext_path:= PackedVector2Array()
+var _ext_rng:= RandomNumberGenerator.new()
+const EXT_FILLET:= 85.0
+var _ext_line:= PackedVector2Array()
+var _ext_line_count:= -1
+var _ext_line_len:= 0.0
+var extend_count:= 0
+var extend_at:= -100.0
 const GIANT_UFO_INTERVAL:= 10.0
 const GIANT_UFO_DURATION:= 2.0
 const GIANT_UFO_ACCELERATION:= 900.0
@@ -845,6 +862,12 @@ func start_race() -> bool:
 	return true
 
 func _reset_giant_ufo() -> void:
+	finish_extra = 0.0
+	ext_path = PackedVector2Array()
+	_ext_line_count = -1
+	_ext_rng.seed = initial_seed ^ 77123
+	extend_count = 0
+	extend_at = -100.0
 
 
 	_giant_ufo_rng.seed = initial_seed ^ 306171694676
@@ -900,7 +923,9 @@ func apply_giant_ufo(ball: Dictionary, dt: float) -> void:
 
 func _pull_toward_ufo(ball: Dictionary, dt: float) -> void:
 	var direction:= Vector2.ZERO
-	if ball.zone == "horizontal":
+	if ball.zone == "ext" and has_extension():
+		direction = - Vector2(ext_project(Vector2(ball.x, ball.y)).tangent)
+	elif ball.zone == "horizontal":
 
 
 		direction = Vector2.LEFT
@@ -919,16 +944,185 @@ func _pull_toward_ufo(ball: Dictionary, dt: float) -> void:
 	if impulse.y < 0.0: ball.vy = maxf(- GIANT_UFO_MAX_PULL_SPEED, ball.vy + impulse.y) if ball.vy > - GIANT_UFO_MAX_PULL_SPEED else ball.vy
 	elif impulse.y > 0.0: ball.vy = minf(GIANT_UFO_MAX_PULL_SPEED, ball.vy + impulse.y) if ball.vy < GIANT_UFO_MAX_PULL_SPEED else ball.vy
 
+func has_extension() -> bool:
+	return ext_path.size() >= 2
+
+func finish_x() -> float:
+	return ext_path[ext_path.size() - 1].x if has_extension() else FINISH_X
+
+func goal_x() -> float:
+	return GOAL_X
+
+func ext_end() -> Vector2:
+	return ext_path[ext_path.size() - 1] if has_extension() else Vector2(FINISH_X, HORIZ_CY)
+
+func ext_end_dir() -> Vector2:
+	if not has_extension(): return Vector2.RIGHT
+	return (ext_path[ext_path.size() - 1] - ext_path[ext_path.size() - 2]).normalized()
+
+func world_w() -> float:
+	var w:= WORLD_W
+	for p in ext_path: w = maxf(w, p.x + 220.0)
+	return w
+
+func world_h() -> float:
+	var h:= WORLD_H
+	for p in ext_path: h = maxf(h, p.y + 260.0)
+	return h
+
+func _segment_clear(a: Vector2, b: Vector2) -> bool:
+	# the new piece must stay inside the play space and away from every older piece
+	if b.y < EXT_MIN_Y or b.y > EXT_MAX_Y: return false
+	var gap:= TUBE_HALF * 2.0 + 46.0
+	# keep clear of the original horizontal tube (except where we start from it)
+	if b.y < HORIZ_CY + gap and b.y > HORIZ_CY - gap and b.x < FINISH_X + 40.0: return false
+	for i in range(ext_path.size() - 2):
+		var c:= ext_path[i]
+		var d:= ext_path[i + 1]
+		for k in range(1, 5):
+			var q:= a.lerp(b, k / 4.0)
+			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, c, d)) < gap: return false
+	return true
+
+func update_extension() -> void:
+	if state.elapsed < EXTEND_START: return
+	var steps:= floori((state.elapsed - EXTEND_START) / EXTEND_EVERY) + 1
+	while extend_count < steps and finish_extra < EXTEND_MAX - 0.5:
+		_add_extension()
+
+func _add_extension() -> void:
+	if ext_path.is_empty(): ext_path.append(Vector2(FINISH_X, HORIZ_CY))
+	var last:= ext_path[ext_path.size() - 1]
+	var prev_dir:= ext_end_dir() if ext_path.size() >= 2 else Vector2.ZERO
+	var options:= []
+	if ext_path.size() >= 2:
+		for d in [Vector2.UP, Vector2.DOWN, Vector2.RIGHT]:
+			if d == - prev_dir: continue
+			if d == prev_dir and _ext_rng.randf() < 0.5: continue  # prefer turning
+			if _segment_clear(last, last + d * EXTEND_STEP): options.append(d)
+	var dir:= Vector2.RIGHT
+	if not options.is_empty(): dir = options[_ext_rng.randi_range(0, options.size() - 1)]
+	ext_path.append(last + dir * EXTEND_STEP)
+	finish_extra += EXTEND_STEP
+	extend_count += 1
+	extend_at = state.elapsed
+	shake = maxf(shake, 6.0)
+	var names:= {Vector2.UP: "위쪽", Vector2.DOWN: "아래쪽", Vector2.RIGHT: "오른쪽"}
+	announce("🏁 골 지점이 %s으로 멀어졌어요! (+%dm)" % [names.get(dir, "앞"), int(EXTEND_STEP / 10.0)])
+
+func ext_centerline() -> PackedVector2Array:
+	# the extension's centre line with rounded corners (cached until the path grows)
+	if _ext_line_count == ext_path.size(): return _ext_line
+	_ext_line_count = ext_path.size()
+	var line:= PackedVector2Array()
+	if ext_path.size() >= 2:
+		line.append(ext_path[0])
+		for i in range(1, ext_path.size() - 1):
+			var a:= ext_path[i - 1]
+			var c:= ext_path[i]
+			var b:= ext_path[i + 1]
+			var din:= (c - a).normalized()
+			var dout:= (b - c).normalized()
+			if din.dot(dout) > 0.99:
+				line.append(c); continue
+			var r:= minf(EXT_FILLET, minf(a.distance_to(c), c.distance_to(b)) * 0.5)
+			var p0:= c - din * r
+			var center:= p0 + dout * r
+			var a0:= (p0 - center).angle()
+			var a1:= (c + dout * r - center).angle()
+			var sweep:= angle_difference(a0, a1)
+			for k in range(0, 9):
+				line.append(center + Vector2.from_angle(a0 + sweep * k / 8.0) * r)
+		line.append(ext_path[ext_path.size() - 1])
+	_ext_line = line
+	_ext_line_len = 0.0
+	for i in range(line.size() - 1): _ext_line_len += line[i].distance_to(line[i + 1])
+	return _ext_line
+
+func ext_project(p: Vector2) -> Dictionary:
+	# nearest point on the extension path: {point, tangent, along (distance from start), seg}
+	var line:= ext_centerline()
+	var best:= {"point": line[0], "tangent": Vector2.RIGHT, "along": 0.0, "dist": INF, "seg": 0}
+	var acc:= 0.0
+	for i in range(line.size() - 1):
+		var a:= line[i]
+		var b:= line[i + 1]
+		var q:= Geometry2D.get_closest_point_to_segment(p, a, b)
+		var d:= p.distance_to(q)
+		if d < float(best.dist) - 0.001:
+			best = {"point": q, "tangent": (b - a).normalized(), "along": acc + a.distance_to(q), "dist": d, "seg": i}
+		acc += a.distance_to(b)
+	return best
+
+func ext_length() -> float:
+	ext_centerline()
+	return _ext_line_len
+
+func _ext_physics(ball: Dictionary, dt: float, slow: float) -> void:
+	ball.vy -= GRAV * dt * slow   # inside the extension the flow, not gravity, carries the ball
+	var info:= ext_project(Vector2(ball.x, ball.y))
+	var tangent: Vector2 = info.tangent
+	ball.vx += tangent.x * EXT_FLOW * dt
+	ball.vy += tangent.y * EXT_FLOW * dt
+	# light drag sideways so balls follow turns
+	var side:= Vector2(- tangent.y, tangent.x)
+	var lateral:= Vector2(ball.vx, ball.vy).dot(side)
+	ball.vx -= side.x * lateral * 1.5 * dt
+	ball.vy -= side.y * lateral * 1.5 * dt
+	var p:= Vector2(ball.x, ball.y)
+	var offset: Vector2 = p - info.point
+	var dist: float = offset.length()
+	var limit: float = TUBE_HALF - ball_collision_radius(ball, offset / maxf(0.001, dist)) - 0.5
+	if dist > limit and dist > 0.001:
+		_wall_response(ball, - offset / dist, dist - limit)
+	if int(info.seg) == 0 and float(info.along) < 1.0 and Vector2(ball.vx, ball.vy).dot(tangent) < 0.0:
+		ball.vx = maxf(ball.vx, 40.0)
+	var total:= ext_length()
+	var along: float = float(info.along)
+	if along > total - ball.r:
+		var end:= ext_path[ext_path.size() - 1]
+		var dir:= ext_end_dir()
+		var back: Vector2 = end - dir * float(ball.r)
+		ball.x = back.x if absf(dir.x) > 0.5 else ball.x
+		ball.y = back.y if absf(dir.y) > 0.5 else ball.y
+		var v:= Vector2(ball.vx, ball.vy)
+		if v.dot(dir) > 0.0:
+			v -= dir * v.dot(dir) * 1.3
+			ball.vx = v.x; ball.vy = v.y
+	if not ball.recorded and along >= total - 40.0:
+		ball.recorded = true
+		state.finishOrder.append({"id": ball.id, "name": ball.name, "color": ball.color, "time": state.elapsed, "trait": ball.get("trait", "")})
+		announce("%d등 도착 · %s" % [state.finishOrder.size(), ball.name])
+	if ball.recorded and along >= total - ball.r - 6.0:
+		ball.landed = true
+		ball.vx = 0.0
+		ball.vy = 0.0
+		ball.omega = 0.0
+
 func fox_position() -> Vector2:
 	# feet of the fox, sitting in space just below the middle of the horizontal tube
 	return Vector2(HORIZ_START_X + HORIZ_LEN * 0.47, HORIZ_CY + TUBE_HALF + FOX_SIZE * 0.97)
 
+const FOX_SHRINK_FROM:= 90.0
+
+func fox_shrink_mode() -> bool:
+	return state.elapsed >= FOX_SHRINK_FROM
+
+func fox_timing() -> Dictionary:
+	# before 90s: every 6s, hit = break apart and warp to the UFO
+	# from 90s:   every 10s, hit = the ball shrinks
+	if not fox_shrink_mode():
+		return {"cycle": FOX_CYCLE, "charge": FOX_CHARGE_AT, "fire": FOX_FIRE_AT, "end": FOX_FIRE_END,
+			"phase": fposmod(state.elapsed, FOX_CYCLE), "index": floori(state.elapsed / FOX_CYCLE)}
+	var e: float = state.elapsed - FOX_SHRINK_FROM
+	return {"cycle": 10.0, "charge": 6.5, "fire": 7.3, "end": 9.0, "phase": fposmod(e, 10.0), "index": 1000 + floori(e / 10.0)}
+
 func fox_phase() -> float:
-	return fposmod(state.elapsed, FOX_CYCLE)
+	return fox_timing().phase
 
 func fox_firing() -> bool:
-	var ph:= fox_phase()
-	return state.mode == "RACING" and ph >= FOX_FIRE_AT and ph < FOX_FIRE_END
+	var f:= fox_timing()
+	return state.mode == "RACING" and f.phase >= f.fire and f.phase < f.end
 
 func fox_mouth() -> Vector2:
 	var feet:= fox_position()
@@ -950,6 +1144,21 @@ func fox_step() -> void:
 		var p:= Vector2(ball.x, ball.y)
 		var closest:= Geometry2D.get_closest_point_to_segment(p, a, b)
 		if p.distance_to(closest) <= ball.r + FOX_BEAM_HALF:
+			if fox_shrink_mode():
+				var cycle_index: int = fox_timing().index
+				if int(ball.get("fox_cycle_hit", -1)) == cycle_index: continue
+				ball.fox_cycle_hit = cycle_index
+				ball.r = maxf(4.0, ball.r * 0.72)
+				ball.grow = 0.0
+				ball.shrink_hit_at = state.elapsed
+				_sync_body(ball)
+				var away:= (p - closest).normalized() if p != closest else Vector2.RIGHT
+				apply_center_impulse(ball, away * 260.0 + Vector2(0, -120), 820.0, true)
+				shake = maxf(shake, 5.0)
+				globalFlash = maxf(globalFlash, 0.35)
+				burst(ball.x, ball.y, "180,240,255", 22)
+				announce("🔻 %s 고양이 광선 · 작아져라!" % ball.name)
+				continue
 			ball.ufo_hit_at = state.elapsed
 			ball.warp_t = 0.0
 			ball.warp_from_x = ball.x
@@ -1093,18 +1302,20 @@ func apply_magnet(ball: Dictionary, dt: float, sources = null) -> void:
 			ball.vx += delta.x / distance * 420.0 * dt
 			ball.vy += delta.y / distance * 420.0 * dt
 
-func apply_center_impulse(ball: Dictionary, impulse: Vector2, speed_limit: float = 820.0) -> void:
+func apply_center_impulse(ball: Dictionary, impulse: Vector2, speed_limit: float = 820.0, ignore_mass: bool = false) -> void:
 
 
 	_sync_body(ball)
-	ball.vx = clampf(ball.vx + impulse.x * ball.inv_mass, - speed_limit, speed_limit)
-	ball.vy = clampf(ball.vy + impulse.y * ball.inv_mass, - speed_limit, speed_limit)
+	# v29: beams (ignore_mass) throw every ball the same, however heavy it got
+	var scale: float = 1.0 if ignore_mass else ball.inv_mass
+	ball.vx = clampf(ball.vx + impulse.x * scale, - speed_limit, speed_limit)
+	ball.vy = clampf(ball.vy + impulse.y * scale, - speed_limit, speed_limit)
 
-func skill_knockback(ball: Dictionary, dx: float, dy: float, power: float = 720.0) -> void:
+func skill_knockback(ball: Dictionary, dx: float, dy: float, power: float = 720.0, ignore_mass: bool = false) -> void:
 	if ball.get("hitGuard", 0.0) > 0.0:
 		return
 	var distance: float = maxf(0.001, Vector2(dx, dy).length())
-	apply_center_impulse(ball, Vector2(dx, dy) / distance * power)
+	apply_center_impulse(ball, Vector2(dx, dy) / distance * power, 820.0, ignore_mass)
 	ball.knockTime = 0.72
 	ball.hitGuard = 0.16
 	ball.slow = 0.0
@@ -1349,6 +1560,8 @@ func physics(ball: Dictionary, dt: float, magnet_sources = null) -> void:
 			ball.zone = "elbow"
 	elif ball.zone == "elbow":
 		elbow_physics(ball, dt)
+	elif ball.zone == "ext":
+		_ext_physics(ball, dt, slow)
 	else:
 		_horizontal_wall_contacts(ball)
 		ball.vx += 145.0 * dt
@@ -1359,14 +1572,16 @@ func physics(ball: Dictionary, dt: float, magnet_sources = null) -> void:
 			ball.x = HORIZ_START_X
 			ball.vx = maxf(45.0, absf(ball.vx) * 0.65)
 		var nose_radius: float = ball_collision_radius(ball, Vector2.RIGHT)
-		if ball.x + nose_radius > GOAL_X:
+		if has_extension() and not ball.recorded and ball.x >= FINISH_X - 30.0:
+			ball.zone = "ext"
+		elif ball.x + nose_radius > GOAL_X:
 			ball.x = GOAL_X - nose_radius
 			ball.vx = - absf(ball.vx) * 0.3
-		if not ball.recorded and ball.x + nose_radius >= FINISH_X:
+		if ball.zone == "horizontal" and not ball.recorded and ball.x + nose_radius >= FINISH_X:
 			ball.recorded = true
 			state.finishOrder.append({"id": ball.id, "name": ball.name, "color": ball.color, "time": state.elapsed, "trait": ball.get("trait", "")})
 			announce("%d등 도착 · %s" % [state.finishOrder.size(), ball.name])
-		if ball.recorded and ball.x >= GOAL_X - nose_radius - 8.0:
+		if ball.zone == "horizontal" and ball.recorded and ball.x >= GOAL_X - nose_radius - 8.0:
 			ball.landed = true
 			ball.vx = 0.0
 			ball.vy = 0.0
@@ -1404,7 +1619,7 @@ func physics(ball: Dictionary, dt: float, magnet_sources = null) -> void:
 	ball.vy = clampf(ball.vy, - speed_limit, speed_limit)
 	ball.stuckT += dt
 	if ball.stuckT > 1.4:
-		var progress: float = ball.x if ball.zone == "horizontal" else ball.y
+		var progress: float = (float(ext_project(Vector2(ball.x, ball.y)).along) + 5000.0 if ball.zone == "ext" else (ball.x if ball.zone == "horizontal" else ball.y))
 		if progress - ball.lastProg < 15.0:
 			ball.vx += rand(-110.0, 110.0)
 			ball.vy += rand(-80.0, 80.0) if ball.zone == "horizontal" else rand(60.0, 110.0)
@@ -1498,7 +1713,7 @@ func resolve_balls() -> void:
 func _confine_track_envelope(ball: Dictionary) -> void:
 
 
-	if ball.landed or float(ball.get("warp_t", -1.0)) >= 0.0:
+	if ball.landed or float(ball.get("warp_t", -1.0)) >= 0.0 or ball.zone == "ext":
 		return
 	var center:= Vector2(ball.x, ball.y)
 	if ball.zone == "vertical":
@@ -1568,6 +1783,7 @@ func camera_progress(ball: Dictionary) -> float:
 
 	if ball.zone == "vertical": return ball.y
 	if ball.zone == "horizontal": return ELBOW_START_Y + ELBOW_R * PI / 2.0 + ball.x - HORIZ_START_X
+	if ball.zone == "ext": return ELBOW_START_Y + ELBOW_R * PI / 2.0 + FINISH_X - HORIZ_START_X + float(ext_project(Vector2(ball.x, ball.y)).along)
 	var angle:= clampf(atan2(maxf(0.0, ball.y - ELBOW_CY), ball.x - ELBOW_CX), PI / 2.0, PI)
 	return ELBOW_START_Y + ELBOW_R * (PI - angle)
 
@@ -1651,6 +1867,7 @@ func update_overtakes(dt: float) -> void:
 
 func camera_target(ball: Dictionary) -> Vector2:
 	if ball.zone == "horizontal": return Vector2(ball.x - W * 0.33, HORIZ_CY - VH * 0.56)
+	if ball.zone == "ext": return Vector2(ball.x - W * 0.45, ball.y - VH * 0.5)
 	if ball.zone == "elbow":
 		var u:= clampf((camera_progress(ball) - ELBOW_START_Y) / (ELBOW_R * PI / 2.0), 0.0, 1.0)
 		u = u * u * (3.0 - 2.0 * u)
@@ -1660,7 +1877,7 @@ func camera_target(ball: Dictionary) -> Vector2:
 func update_camera(dt: float) -> void:
 	if events.goalBelcatEvent.get("active", false) and events.goalBelcatEvent.get("t", 0.0) < 4.2:
 		var pos: Dictionary = events.goal_belcat_pos()
-		var tx: float = clampf(pos.x - W * 0.58, 0.0, WORLD_W - W)
+		var tx: float = clampf(pos.x - W * 0.58, 0.0, world_w() - W)
 		var ty: float = clampf(pos.y - VH * 0.52, 0.0, WORLD_H - VH)
 		_follow_camera(Vector2(tx, ty), dt)
 		return
@@ -1681,7 +1898,7 @@ func update_camera(dt: float) -> void:
 func _follow_camera(target: Vector2, dt: float) -> void:
 
 
-	var bounds:= Vector2(WORLD_W - W, WORLD_H - VH)
+	var bounds:= Vector2(world_w() - W, world_h() - VH)
 	var position:= _camera_follow.advance(Vector2(state.cameraX, state.cameraY), target.clamp(Vector2.ZERO, bounds), dt, bounds)
 	state.cameraX = position.x
 	state.cameraY = position.y
@@ -1727,6 +1944,7 @@ func step(dt: float) -> void:
 	state.elapsed += elapsed_dt
 	_cache_worker_shake(time_ms)
 	update_giant_ufo()
+	update_extension()
 	events.step(dt)
 	events.projectiles_step(dt)
 	update_player_skills(dt)
