@@ -605,6 +605,13 @@ func _update_view() -> void:
 		view_camera = Vector2(sim.state.cameraX, sim.state.cameraY)
 		if render_timeline != null: view_camera = render_timeline.camera(sim)
 		view_camera.x += (460.0 - view_width) * 0.5
+		if _peek_weight > 0.001:
+			var peek_cam:= _peek_target - world_view_size * 0.5
+			peek_cam.x = clampf(peek_cam.x, -60.0, float(sim.WORLD_W) - world_view_size.x + 60.0)
+			peek_cam.y = clampf(peek_cam.y, -40.0, float(sim.WORLD_H) - world_view_size.y + 40.0)
+			var w:= smoothstep(0.0, 1.0, _peek_weight)
+			view_camera = view_camera.lerp(peek_cam, w)
+			return
 
 
 		var source_view_height:= size.y / maxf(0.01, size.x / 460.0)
@@ -615,6 +622,11 @@ func _gui_input(event: InputEvent) -> void:
 
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_update_view()
+		var view_point: Vector2 = (event.position - view_origin) / view_scale
+		if sim != null and not _minimap_outline.is_empty() and minimap_rect().has_point(view_point):
+			_start_minimap_peek(view_point)
+			accept_event()
+			return
 		if Rect2(Vector2.ZERO, size).has_point(event.position):
 			board_tapped.emit(screen_to_world(event.position))
 			accept_event()
@@ -646,6 +658,11 @@ func _process(dt: float) -> void:
 		if render_timeline != null and sim.state.mode == "RACING":
 			visual_elapsed = maxf(0.0, visual_elapsed - render_timeline.lag_seconds(sim))
 		skill_fx.update(sim, dt, quality_level, visual_elapsed)
+	if _peek_time > 0.0:
+		_peek_time = maxf(0.0, _peek_time - dt)
+		_peek_weight = minf(1.0, _peek_weight + dt / 0.25)
+	elif _peek_weight > 0.0:
+		_peek_weight = maxf(0.0, _peek_weight - dt / 0.45)
 	if is_visible_in_tree():
 		queue_redraw()
 	board_process_cpu_ms = lerpf(board_process_cpu_ms, float(Time.get_ticks_usec() - process_started) / 1000.0, 0.1)
@@ -1806,6 +1823,24 @@ func _build_minimap() -> void:
 	center.append(Vector2(sim.FINISH_X, sim.HORIZ_CY))
 	_minimap_center = center
 
+const MINIMAP_PEEK_SECONDS:= 2.0
+var _peek_time:= 0.0
+var _peek_weight:= 0.0
+var _peek_target:= Vector2.ZERO
+
+func _start_minimap_peek(view_point: Vector2) -> void:
+	# tap on the minimap: look at that spot for 2 seconds, then glide back to the automatic camera
+	var rect:= minimap_rect()
+	var origin:= rect.position + Vector2(MINIMAP_PAD, MINIMAP_PAD)
+	var world:= _minimap_world.position + (view_point - origin) / _minimap_scale
+	world.x = clampf(world.x, 0.0, float(sim.WORLD_W))
+	world.y = clampf(world.y, 0.0, float(sim.WORLD_H))
+	_peek_target = world
+	_peek_time = MINIMAP_PEEK_SECONDS
+
+func is_minimap_peeking() -> bool:
+	return _peek_weight > 0.001
+
 func _minimap_point(origin: Vector2, world: Vector2) -> Vector2:
 	return origin + (world - _minimap_world.position) * _minimap_scale
 
@@ -1837,6 +1872,11 @@ func _draw_minimap(t: float) -> void:
 	if cam_rect.has_area():
 		draw_rect(cam_rect, Color(0.62, 0.95, 1.0, 0.10))
 		draw_rect(cam_rect, Color(0.62, 0.95, 1.0, 0.55), false, 1.0)
+	if _peek_time > 0.0:
+		var pp:= _minimap_point(origin, _peek_target)
+		draw_arc(pp, 7.0, 0, TAU, 24, Color("ffe08a"), 1.6, true)
+		var bar_w:= (MINIMAP_W - 16.0) * (_peek_time / MINIMAP_PEEK_SECONDS)
+		draw_rect(Rect2(rect.position.x + 8.0, rect.end.y - 5.0, bar_w, 2.5), Color("ffe08a"))
 	if sim.balls.is_empty():
 		return
 	# racers: finished ones dim, others coloured; leader drawn last and larger
