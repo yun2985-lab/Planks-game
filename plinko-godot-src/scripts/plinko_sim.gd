@@ -48,10 +48,10 @@ const DEFORMATION_PARTICLE_LIMIT:= 96
 const WALL_PROFILE_REACH:= 3.0
 
 # v27: laser fox under the horizontal track. Hit balls get dragged back toward the UFO.
-const FOX_CYCLE:= 6.0
-const FOX_CHARGE_AT:= 2.5
-const FOX_FIRE_AT:= 3.3
-const FOX_FIRE_END:= 5.0
+const FOX_CYCLE:= 12.0
+const FOX_CHARGE_AT:= 8.5
+const FOX_FIRE_AT:= 9.3
+const FOX_FIRE_END:= 11.0
 const FOX_SIZE:= 190.0
 const FOX_PULL_TIME:= 1.3
 const FOX_WARP_TIME:= 1.6
@@ -1117,7 +1117,7 @@ func fox_timing() -> Dictionary:
 		return {"cycle": FOX_CYCLE, "charge": FOX_CHARGE_AT, "fire": FOX_FIRE_AT, "end": FOX_FIRE_END,
 			"phase": fposmod(state.elapsed, FOX_CYCLE), "index": floori(state.elapsed / FOX_CYCLE)}
 	var e: float = state.elapsed - FOX_SHRINK_FROM
-	return {"cycle": 10.0, "charge": 6.5, "fire": 7.3, "end": 9.0, "phase": fposmod(e, 10.0), "index": 1000 + floori(e / 10.0)}
+	return {"cycle": 20.0, "charge": 16.5, "fire": 17.3, "end": 19.0, "phase": fposmod(e, 20.0), "index": 1000 + floori(e / 20.0)}
 
 func fox_phase() -> float:
 	return fox_timing().phase
@@ -1275,7 +1275,7 @@ func update_player_skills(dt: float) -> void:
 		ball.skillTimer -= dt
 		if ball.skillTimer > 0.0:
 			continue
-		ball.skillTimer += 6.0
+		ball.skillTimer += 12.0 if ball.skill == "magnet" else 6.0   # v32: magnet cooldown doubled
 		var target = _nearest_skill_target(ball)
 		if target == null:
 			continue
