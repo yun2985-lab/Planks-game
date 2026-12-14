@@ -1059,11 +1059,13 @@ func ext_length() -> float:
 	return _ext_line_len
 
 func _ext_physics(ball: Dictionary, dt: float, slow: float) -> void:
-	ball.vy -= GRAV * dt * slow   # inside the extension the flow, not gravity, carries the ball
+	# the escort UFO's tractor beam holds the ball against gravity and tows it along the track
+	var latch: float = clampf((state.elapsed - float(ball.get("escort_at", state.elapsed))) / 0.4, 0.0, 1.0)
+	ball.vy -= GRAV * dt * slow * latch
 	var info:= ext_project(Vector2(ball.x, ball.y))
 	var tangent: Vector2 = info.tangent
-	ball.vx += tangent.x * EXT_FLOW * dt
-	ball.vy += tangent.y * EXT_FLOW * dt
+	ball.vx += tangent.x * EXT_FLOW * latch * dt
+	ball.vy += tangent.y * EXT_FLOW * latch * dt
 	# light drag sideways so balls follow turns
 	var side:= Vector2(- tangent.y, tangent.x)
 	var lateral:= Vector2(ball.vx, ball.vy).dot(side)
@@ -1577,6 +1579,7 @@ func physics(ball: Dictionary, dt: float, magnet_sources = null) -> void:
 		var nose_radius: float = ball_collision_radius(ball, Vector2.RIGHT)
 		if has_extension() and not ball.recorded and ball.x >= FINISH_X - 30.0:
 			ball.zone = "ext"
+			ball.escort_at = state.elapsed   # an escort UFO latches on and carries the ball
 		elif ball.x + nose_radius > GOAL_X:
 			ball.x = GOAL_X - nose_radius
 			ball.vx = - absf(ball.vx) * 0.3

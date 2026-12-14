@@ -726,6 +726,7 @@ func _draw() -> void:
 	_draw_finish(t)
 	_draw_belcats(t)
 	_draw_projectiles(t)
+	_draw_escorts(t)
 	_draw_fox_beam(t)
 	_draw_particles(false)
 	_draw_skills(t)
@@ -1561,6 +1562,49 @@ func _draw_fox_beam(t: float) -> void:
 		_beam(a, b, phase >= timing.fire, t, 14)
 	_draw_shrinks(t)
 	_draw_warps(t)
+
+const ESCORT_HOVER:= 64.0
+var _escort_pos:= {}
+
+func _draw_escorts(t: float) -> void:
+	# a small UFO rides above every ball on the extended track, holding it with a tractor beam
+	_ensure_giant_ufo_mesh()
+	for ball in sim.balls:
+		if ball.zone != "ext":
+			_escort_pos.erase(ball.id)
+			continue
+		var bp:= get_ball_position(ball)
+		var since: float = float(sim.state.elapsed) - float(ball.get("escort_at", -10.0))
+		var fade:= 1.0
+		if ball.landed:
+			fade = clampf(1.0 - (float(sim.state.elapsed) - float(ball.get("landed_at", sim.state.elapsed))) / 0.8, 0.0, 1.0)
+			if not ball.has("landed_at"): ball.landed_at = sim.state.elapsed
+			if fade <= 0.0: continue
+		var drop:= clampf(since / 0.45, 0.0, 1.0)
+		var hover:= ESCORT_HOVER + (1.0 - drop) * 220.0
+		var target:= bp + Vector2(sin(t * 2.3 + ball.id) * 5.0, - hover + sin(t * 3.1 + ball.id) * 3.0)
+		var up: Vector2 = _escort_pos.get(ball.id, target)
+		up = up.lerp(target, 0.35 if drop >= 1.0 else 1.0)
+		_escort_pos[ball.id] = up
+		if not _visible(up, 60.0) and not _visible(bp, 30.0): continue
+		# tractor beam cone
+		var beam_top:= up + Vector2(0, 10)
+		var spread: float = float(ball.r) + 9.0
+		var cone:= PackedVector2Array([beam_top + Vector2(-9, 0), beam_top + Vector2(9, 0), bp + Vector2(spread, 4), bp + Vector2(- spread, 4)])
+		var flicker:= 0.8 + 0.2 * sin(t * 17.0 + ball.id)
+		draw_colored_polygon(cone, Color(0.55, 1.0, 0.95, 0.20 * fade * flicker * drop))
+		draw_line(beam_top, bp, Color(0.85, 1.0, 0.98, 0.5 * fade * drop), 1.5, true)
+		for i in range(3):
+			var k:= fposmod(t * 1.4 + i / 3.0, 1.0)
+			var ring_at:= bp.lerp(beam_top, k)
+			var w:= lerpf(spread, 9.0, k)
+			draw_line(ring_at - Vector2(w, 0), ring_at + Vector2(w, 0), Color(0.7, 1.0, 0.95, 0.55 * fade * (1.0 - k) * drop), 1.5, true)
+		draw_arc(bp, float(ball.r) + 4.0, 0, TAU, 24, Color(0.6, 1.0, 0.95, 0.6 * fade * drop), 1.5, true)
+		# latch flash
+		if since >= 0.0 and since < 0.6 and drop >= 1.0:
+			var f:= since / 0.6
+			_glow(bp, float(ball.r) * 4.0, Color(0.6, 1.0, 0.95, 0.7 * (1.0 - f)))
+		draw_mesh(_giant_ufo_mesh, null, Transform2D(sin(t * 1.7 + ball.id) * 0.06, Vector2.ONE * 0.38, 0.0, up), Color(1, 1, 1, fade))
 
 const WARP_SHARDS:= 16
 
