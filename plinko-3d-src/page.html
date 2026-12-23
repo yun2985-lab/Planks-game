@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#05060f">
+<title>우주 지렁이 레이스 3D · v1</title>
+<style>
+:root{color-scheme:dark;--ink:#f3f1ff;--dim:#a9a7c9;--gold:#ffc873;--line:rgba(255,255,255,.14);--glass:rgba(12,12,28,.62)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060f;color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--glass);border-radius:14px;min-height:46px;padding:0 16px;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.lobby .race-ui,.race .lobby-ui{display:none}
+#top{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;align-items:center;gap:12px;pointer-events:none}
+#top>*{pointer-events:auto}#back{width:46px;padding:0;font-size:22px}
+#time{font-size:25px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 1px 8px #000}
+#quota{font-size:14px;color:var(--ink);text-shadow:0 1px 6px #000}
+#say{position:fixed;top:calc(env(safe-area-inset-top) + 66px);left:12px;right:156px;padding:10px 14px;border-radius:14px;background:var(--glass);border:1px solid var(--line);font-size:14px;line-height:1.35;opacity:0;pointer-events:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#say.on{animation:say 2.6s both}@keyframes say{0%{opacity:0;transform:translateY(-6px)}8%,78%{opacity:1;transform:none}100%{opacity:0}}
+#map{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;width:132px;height:112px;border-radius:14px;background:rgba(8,8,22,.66);border:1px solid rgba(140,240,255,.5);touch-action:none}
+#bot{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:flex-end;gap:10px;pointer-events:none}#bot>*{pointer-events:auto}
+#rank{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 72px);max-width:440px;margin:0 auto;max-height:56%;display:flex;flex-direction:column;background:rgba(10,10,26,.84);border:1px solid var(--line);border-radius:20px;padding:14px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#rank header{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:700;padding:0 4px 8px}#rc{min-height:44px;width:44px;padding:0;background:none;border:0;font-size:20px}
+ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}#list li{display:grid;grid-template-columns:30px 18px 1fr auto 84px;align-items:center;gap:8px;height:40px;font-size:15px;border-top:1px solid rgba(255,255,255,.07)}
+#list b{color:var(--dim);text-align:right}#list i,#members i{width:16px;height:16px;border-radius:50%;box-shadow:inset -2px -3px 5px rgba(0,0,0,.45),inset 2px 2px 3px rgba(255,255,255,.55)}#list em{font-style:normal;font-size:12px;color:var(--dim)}#list u{text-decoration:none;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}.run{opacity:.62}.m0 b,.m0 u{color:#ffd36b!important}.m1 b,.m1 u{color:#dfe5f2!important}.m2 b,.m2 u{color:#e8a878!important}
+#lob{position:fixed;left:0;right:0;bottom:0;padding:70px 18px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(transparent,rgba(5,5,16,.86) 34%)}
+#lob>div{max-width:440px;margin:0 auto}h1{margin:0 0 2px;font-size:31px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}#lob p{margin:0 0 16px;color:var(--dim);font-size:14px;line-height:1.5}
+.row{display:flex;align-items:center;gap:10px;margin-bottom:12px}.row button{width:48px;padding:0;font-size:22px;flex:none}#n{width:62px;text-align:center;font-size:20px;font-weight:700}#nr{flex:1;min-width:0;accent-color:var(--gold);height:46px}
+#members{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}#members li{flex:none;display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line);font-size:13px;font-weight:600}#members em{font-style:normal;font-weight:500}
+.go{display:flex;gap:10px}#go,#again{background:linear-gradient(#ffd48a,#f0a23c);color:#2a1600;border-color:#ffe1ae;font-weight:800}#go{flex:1;font-size:18px;min-height:54px}#reroll{min-height:54px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#05060f;color:var(--dim);transition:opacity .6s}#load.off{opacity:0;pointer-events:none}
+@media (min-width:760px){#say{left:50%;right:auto;transform:none;margin-left:-190px;width:380px;text-align:center;top:14px}#lob{right:auto;width:470px;background:linear-gradient(90deg,rgba(5,5,16,.85),transparent)}}
+@media (prefers-reduced-motion:reduce){#say.on{animation-duration:2.6s}}
+</style>
+</head>
+<body class="lobby">
+<canvas id="c"></canvas>
+<div class="race-ui">
+<div id="top"><button id="back" aria-label="로비로">‹</button><span id="time">0.0 s</span><span id="quota"></span></div>
+<div id="say" role="status"></div>
+<canvas id="map" aria-label="미니맵 · 누르면 2초 동안 그곳을 보여줘요"></canvas>
+<section id="rank" hidden><header><span id="rt">실시간 순위</span><button id="rc" aria-label="닫기">✕</button></header><ol id="list"></ol></section>
+<div id="bot"><button id="home" hidden></button><button id="again" hidden>한 번 더</button><button id="rb">순위</button></div>
+</div>
+<div class="lobby-ui" id="lob"><div>
+<h1>우주 지렁이 레이스 3D</h1>
+<p>화면을 끌면 둘러보고, 두 손가락으로 확대해요. 두 번 누르면 원래 시점으로 돌아와요.</p>
+<div class="row"><button id="minus" aria-label="한 명 줄이기">−</button><span id="n"></span><button id="plus" aria-label="한 명 늘리기">+</button><input id="nr" type="range" min="1" max="50" aria-label="참가자 수"></div>
+<ul id="members"></ul>
+<div class="go"><button id="reroll">스킬 다시 뽑기</button><button id="go">레이스 시작</button></div>
+</div></div>
+<div id="load">3D 트랙을 준비하고 있어요…</div>
+<script type="module" src="./plinko-3d/game.js"></script>
+</body>
+</html>
