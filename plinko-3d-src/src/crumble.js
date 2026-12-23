@@ -36,9 +36,9 @@ export function wearRules(sim, onBreak) {
 		// the piece nearest to the hit goes first (local frame: the marble turns by b.rot, screen y is down)
 		const a = dir ? Math.atan2(dir.y, dir.x) - b.rot : Math.random() * 6.283, ux = Math.cos(a), uy = -Math.sin(a); let best = -1, m = -9; for (let i = 1; i < PIECES; i++) if (k.on[i] > 0) { const S = SITES[i], v = S[0] * ux + S[1] * uy + Math.abs(S[2]) * 0.25 + Math.sin(i * 12.9 + b.id * 7.7) * 0.18; if (v > m) { m = v; best = i; } } if (best < 0) return;
 		k.on[best] = 0; k.lost++; k.rev++; const S = SITES[best], flat = Math.hypot(S[0], S[1]), c = Math.atan2(-S[1], S[0]);
-		if (b.shape && flat > 0.3 && sim.balls.length <= 24) { // in a crowd the lumps would drag the race out
-			 for (let i = 0; i < 32; i++) { let d = Math.abs(((i / 32 * 6.28318 - c) % 6.28318 + 9.42478) % 6.28318 - 3.14159); b.shape[i] = Math.max(0.64, b.shape[i] - 0.10 * flat * Math.exp(-d * d / 0.09)); } b.shape_revision++; b.irregularity = sim.shape_irregularity(b.shape); }
-		b.r = Math.max(4, b.r * 0.993); sim._sync_body(b); onBreak(b, best);
+		onBreak(b, best); if (sim.balls.length > 24) return; // in a crowd lighter, lumpier marbles drag the race out: there it is looks only
+		if (b.shape && flat > 0.3) { for (let i = 0; i < 32; i++) { let d = Math.abs(((i / 32 * 6.28318 - c) % 6.28318 + 9.42478) % 6.28318 - 3.14159); b.shape[i] = Math.max(0.64, b.shape[i] - 0.10 * flat * Math.exp(-d * d / 0.09)); } b.shape_revision++; b.irregularity = sim.shape_irregularity(b.shape); }
+		b.r = Math.max(4, b.r * 0.993); sim._sync_body(b);
 	};
 	sim.chip_ball = (b, n, i) => { const r = chip(b, n, i); if (i > 65) knock(b, n, 0.10 + 0.5 * Math.min(1, (i - 65) / 260)); return r; };
 	sim.damage = (b, a = 1) => { dmg(b, a); knock(b, null, 0.10); };
@@ -49,7 +49,7 @@ export class Debris {
 	constructor(scene, pieces, mat, crumbKit) { this.kits = pieces.map(p => new Kit(scene, 24, [[p.g, mat]])); this.p = pieces; this.crumb = crumbKit; this.list = []; }
 	clear() { this.list.length = 0; }
 	spawn(b, i, S, col) {
-		const r = b.r * S / 0.993, c = this.p[i].c, cs = Math.cos(-b.rot), sn = Math.sin(-b.rot), ox = c[0] * cs - c[1] * sn, oy = c[0] * sn + c[1] * cs, X = b.x * S, Y = -b.y * S, Z = FLOOR + r, vx = b.vx * S * 0.55, vy = -b.vy * S * 0.55, R = () => Math.random() - 0.5, add = o => { if (this.list.length > 260) this.list.shift(); this.list.push(o); };
+		const r = b.r * S, c = this.p[i].c, cs = Math.cos(-b.rot), sn = Math.sin(-b.rot), ox = c[0] * cs - c[1] * sn, oy = c[0] * sn + c[1] * cs, X = b.x * S, Y = -b.y * S, Z = FLOOR + r, vx = b.vx * S * 0.55, vy = -b.vy * S * 0.55, R = () => Math.random() - 0.5, add = o => { if (this.list.length > 260) this.list.shift(); this.list.push(o); };
 		add({ k: i, x: X + ox * r, y: Y + oy * r, z: Z + c[2] * r, vx: vx + ox * 9 + R() * 4, vy: vy + oy * 9 + R() * 4, vz: 5 + c[2] * 6 + Math.random() * 5, s: r, h: r * 0.3, a: -b.rot, rx: 0, ry: 0, wa: R() * 14, wx: R() * 16, wy: R() * 16, t: 0, life: 7 + Math.random() * 4, col: col.clone(), zone: b.zone });
 		for (let j = 0; j < 9; j++) { const q = 0.06 + Math.random() ** 2 * 0.15; add({ k: -1, x: X + ox * r * 1.1, y: Y + oy * r * 1.1, z: Z + c[2] * r, vx: vx + ox * 8 + R() * 14, vy: vy + oy * 8 + R() * 14, vz: 3 + Math.random() * 10, s: r * q, h: r * q * 0.5, a: R() * 6, rx: R() * 6, ry: 0, wa: R() * 30, wx: R() * 30, wy: R() * 30, t: 0, life: 2.5 + Math.random() * 4, col: col.clone(), zone: b.zone }); }
 	}
