@@ -1,7 +1,7 @@
 // Multiplayer: room screens, clock following, aiming and firing. The race itself is run by duel.js.
 import * as THREE from 'three';
 import { Duel, freeze, thaw, print, lockOn, airZ, RELOAD, STACK, SPEED } from './duel.js';
-const NET = './net.js?v=11', $ = q => document.querySelector(q), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), STEP = 1 / 60, DELAY = 5;
+const NET = './net.js?v=13', $ = q => document.querySelector(q), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), STEP = 1 / 60, DELAY = 5;
 const mem = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -14,8 +14,10 @@ export function makeMulti(ctx) {
 		hit: (b, s) => { M.booms.push({ x: b.x, y: b.y, r: b.r, at: ctx.clock() }); if (b.id === M.me) { M.shake = 1; navigator.vibrate?.([60, 40, 90]); ctx.say(`💥 ${name(s.p)}의 미사일에 맞았어요`); } else if (s.p === M.me) ctx.say(`🎯 ${name(b.id)} 명중!`); },
 		made: p => { if (p === M.me) { ctx.say('⚡ 미사일 10발이 광선으로 바뀌었어요!'); navigator.vibrate?.([30, 30, 30]); } },
 		blast: (b, q) => { M.booms.push({ x: b.x, y: b.y, r: b.r, at: ctx.clock(), big: true }); if (b.id === M.me) { M.shake = 1.4; navigator.vibrate?.([120, 40, 160]); ctx.say(`⚡ ${name(q.p)}의 광선에 맞았어요`); } else if (q.p === M.me) ctx.say(`⚡ ${name(b.id)} 광선 명중!`); },
+		wall: () => ctx.say('🧱 골대 앞에 벽이 생겼어요! 세게 부딪치거나 미사일로 부숴요'),
+		smash: (w, how, by) => { ctx.smash(w, how); M.booms.push({ x: w.x, y: w.y, r: 10, at: ctx.clock() }); ctx.say(by === M.me ? '🧱 벽을 부쉈어요!' : `🧱 ${name(by)} 벽을 부쉈어요`); if (by === M.me) navigator.vibrate?.(60); },
 		fizzle: s => { M.booms.push({ x: s.x, y: s.y, r: 5, at: ctx.clock(), small: true }); },
-	});
+	}, ctx.course);
 	M.air = b => b.pull ? 1.5 * Math.min(1, b.pull.t * 5) : b.air_t >= 0 ? airZ({ big: b.big, air_t: Math.max(0, b.air_t + (ctx.alpha() - 1) * STEP) }) : 0;
 
 	// ---------- clock: the host runs freely, the others stay a few steps behind what it has confirmed

@@ -1,5 +1,5 @@
 import { plinko_sim } from './src/simmod.js'; import { wearRules } from './src/crumble.js'; import { Hazards } from './src/hazards.js'; import { Duel, freeze, thaw, print, lockOn } from './src/duel.js'; import { gzipSync } from 'zlib';
-const mk = () => { const s = new plinko_sim(); new Hazards(s); wearRules(s, () => {}); const st = { fire: 0, hit: 0, miss: 0, by: {} }; const d = new Duel(s, { fire: () => st.fire++, hit: (b, m) => { st.hit++; }, fizzle: () => st.miss++, ray: () => st.ray = (st.ray || 0) + 1, blast: () => st.bl = (st.bl || 0) + 1 }); return { s, d, st }; };
+const mk = () => { const s = new plinko_sim(); const hz = new Hazards(s); wearRules(s, () => {}); const st = { fire: 0, hit: 0, miss: 0, by: {} }; const d = new Duel(s, { fire: () => st.fire++, hit: (b, m) => { st.hit++; }, fizzle: () => st.miss++, ray: () => st.ray = (st.ray || 0) + 1, blast: () => st.bl = (st.bl || 0) + 1, wall: () => st.w = (st.w || 0) + 1, smash: (w, how) => st[how] = (st[how] || 0) + 1 }, hz); return { s, d, st }; };
 const begin = (g, n, h, seed) => { g.s.reset(n, seed); for (let i = 0; i < n; i++) g.s.skill_choices[i] = ['magnet', 'ice', 'grow'][(i + seed) % 3]; g.s.set_course(0); g.s.start_race(); g.d.begin(h, seed); };
 let ok = true;
 for (const [n, h, seed] of [[8, 1, 11], [8, 3, 22], [8, 8, 33], [2, 2, 44], [4, 2, 55], [8, 4, 66]]) {
@@ -12,6 +12,6 @@ for (const [n, h, seed] of [[8, 1, 11], [8, 3, 22], [8, 8, 33], [2, 2, 44], [4, 
 		A.d.step(f, 1 / 60); B.d.step(f, 1 / 60); if (copied) C.d.step(f, 1 / 60); if (A.s.balls.some(b => b.air_t >= 0)) air++;
 		const a = print(A.s); if (bad < 0 && a !== print(B.s)) bad = i; if (copied && badC < 0 && a !== print(C.s)) badC = i;
 	}
-	console.log(`n${n} h${h}`, A.s.state.mode, A.s.state.elapsed.toFixed(0) + 's', A.s.state.finishOrder.length, 'fire', A.st.fire, 'hit', A.st.hit, 'miss', A.st.miss, 'ray', A.st.ray, 'blast', A.st.bl, 'air%', (air / A.s.mp.tick * 100).toFixed(0), 'B diff', bad, 'copy diff', badC, 'copy', (size / 1024).toFixed(0) + 'KB gz', (sz / 1024).toFixed(0) + 'KB', tf.toFixed(0) + 'ms'); ok &&= bad < 0 && badC < 0;
+	console.log(`n${n} h${h}`, A.s.state.mode, A.s.state.elapsed.toFixed(0) + 's', A.s.state.finishOrder.length, 'fire', A.st.fire, 'hit', A.st.hit, 'miss', A.st.miss, 'ray', A.st.ray, 'blast', A.st.bl, 'walls', A.st.w, 'ball', A.st.ball, 'missile', A.st.missile, 'beam', A.st.beam, 'air%', (air / A.s.mp.tick * 100).toFixed(0), 'B diff', bad, 'copy diff', badC, 'copy', (size / 1024).toFixed(0) + 'KB gz', (sz / 1024).toFixed(0) + 'KB', tf.toFixed(0) + 'ms'); ok &&= bad < 0 && badC < 0;
 }
 console.log(ok ? 'ALL IDENTICAL' : 'DIFFERENT');

@@ -1,6 +1,6 @@
 // Rooms: one phone (the host) decides the order of shots and the clock; the others follow it over direct browser-to-browser links.
 import { Peer } from 'peerjs';
-export const PROTO = 5, MAX = 8; const PRE = 'planks3d-r1-', local = location.hostname === 'localhost' && new URLSearchParams(location.search).get('peer');
+export const PROTO = 6, MAX = 8; const PRE = 'planks3d-r1-', local = location.hostname === 'localhost' && new URLSearchParams(location.search).get('peer');
 const opts = local ? { host: 'localhost', port: +local, path: '/', secure: false, debug: 0, config: { iceServers: [] } } : { debug: 0 };
 const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 6);
 const zip = async s => typeof CompressionStream === 'undefined' ? s : new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
