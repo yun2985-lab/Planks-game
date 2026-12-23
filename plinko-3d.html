@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05060f">
-<title>우주 지렁이 레이스 3D · v2</title>
+<title>우주 지렁이 레이스 3D · v3</title>
 <style>
 :root{color-scheme:dark;--ink:#f3f1ff;--dim:#a9a7c9;--gold:#ffc873;--line:rgba(255,255,255,.14);--glass:rgba(12,12,28,.62)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -28,6 +28,7 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 #list b{color:var(--dim);text-align:right}#list i,#members i{width:16px;height:16px;border-radius:50%;box-shadow:inset -2px -3px 5px rgba(0,0,0,.45),inset 2px 2px 3px rgba(255,255,255,.55)}#list em{font-style:normal;font-size:12px;color:var(--dim)}#list u{text-decoration:none;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}.run{opacity:.62}.m0 b,.m0 u{color:#ffd36b!important}.m1 b,.m1 u{color:#dfe5f2!important}.m2 b,.m2 u{color:#e8a878!important}
 #lob{position:fixed;left:0;right:0;bottom:0;padding:70px 18px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(transparent,rgba(5,5,16,.86) 34%)}
 #lob>div{max-width:440px;margin:0 auto}h1{margin:0 0 2px;font-size:31px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}#lob p{margin:0 0 16px;color:var(--dim);font-size:14px;line-height:1.5}
+.seg{display:flex;gap:6px;margin-bottom:12px;padding:5px;border:1px solid var(--line);border-radius:16px;background:var(--glass)}.seg button{flex:1;border:0;background:none;border-radius:11px;color:var(--dim);font-weight:600}.seg button[aria-pressed=true]{background:rgba(255,255,255,.16);color:var(--ink)}
 .row{display:flex;align-items:center;gap:10px;margin-bottom:12px}.row button{width:48px;padding:0;font-size:22px;flex:none}#n{width:62px;text-align:center;font-size:20px;font-weight:700}#nr{flex:1;min-width:0;accent-color:var(--gold);height:46px}
 #members{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}#members li{flex:none;display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line);font-size:13px;font-weight:600}#members em{font-style:normal;font-weight:500}
 .go{display:flex;gap:10px}#go,#again{background:linear-gradient(#ffd48a,#f0a23c);color:#2a1600;border-color:#ffe1ae;font-weight:800}#go{flex:1;font-size:18px;min-height:54px}#reroll{min-height:54px}
@@ -48,11 +49,12 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 <div class="lobby-ui" id="lob"><div>
 <h1>우주 지렁이 레이스 3D</h1>
 <p>화면을 끌면 둘러보고, 두 손가락으로 확대해요. 두 번 누르면 원래 시점으로 돌아와요.</p>
+<div class="seg" role="group" aria-label="화면 느낌"><button data-look="photo" aria-pressed="true">실사 사진</button><button data-look="space" aria-pressed="false">우주</button></div>
 <div class="row"><button id="minus" aria-label="한 명 줄이기">−</button><span id="n"></span><button id="plus" aria-label="한 명 늘리기">+</button><input id="nr" type="range" min="1" max="50" aria-label="참가자 수"></div>
 <ul id="members"></ul>
 <div class="go"><button id="reroll">스킬 다시 뽑기</button><button id="go">레이스 시작</button></div>
 </div></div>
 <div id="load">3D 트랙을 준비하고 있어요…</div>
-<script type="module" src="./plinko-3d/game.js?v=2"></script>
+<script type="module" src="./plinko-3d/game.js?v=3"></script>
 </body>
 </html>

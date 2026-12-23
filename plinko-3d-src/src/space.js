@@ -47,7 +47,8 @@ export class Space {
 		this.list = []; let sd = 99; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 		for (let i = 0; i < 100; i++) { const vert = i < 48, z = -14 - rnd() * 75, big = rnd() ** 4; this.list.push({ k: i % 3, x: vert ? 23 + (rnd() < 0.5 ? -1 : 1) * (26 + rnd() * 30 - z * 0.12) : 30 + rnd() * 330, y: vert ? 5 - rnd() * 170 : (-153 + (rnd() < 0.5 ? -1 : 1) * (17 + rnd() * 60 - z * 0.1)), z, s: 0.5 + rnd() * 1.6 + big * 7, a: rnd() * 6, w: (rnd() - 0.5) * 0.25 }); }
 	}
-	update(t, cam, focus) {
+	update(t, cam, focus, off = false) {
+		if (off) { for (const r of this.rocks) { r.begin(); r.end(); } return; }
 		this.far.position.copy(cam.position); this.far.position.z -= cam.position.z * 0.25; // far away: follows the camera with a little parallax
 		this.far.position.x -= (focus.x - 23) * 0.03; this.far.position.y -= (focus.y + 80) * 0.06;
 		this.blue.m.rotation.y = 1.2 + t * 0.006; this.gas.m.rotation.y = t * 0.01;

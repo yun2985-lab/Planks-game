@@ -4,10 +4,11 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { plinko_sim } from './simmod.js';
 import { S, Sweep, Fx, Beams, FLOOR } from './kit.js';
 import { Space, studioEnv } from './space.js';
-import { materials, makeActors, makeBalls, makeTags, makeCat, makeFinish, makeDecals, SUN } from './actors.js';
+import { materials, makeActors, makeBalls, makeTags, makeCat, makeFinish, makeDecals, makeTheme, SUN } from './actors.js';
 const $ = q => document.querySelector(q), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const url = new URLSearchParams(location.search), TEST = url.has('test');
 const sim = new plinko_sim(); let count = 8, seed = TEST ? 4242 : (Math.random() * 1e9) | 0; sim.reset(count, seed);
@@ -16,17 +17,18 @@ const sim = new plinko_sim(); let count = 8, seed = TEST ? 4242 : (Math.random()
 const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 5, 2000);
-scene.environment = studioEnv(renderer); scene.environmentIntensity = 0.85;
+const envSpace = studioEnv(renderer); scene.environment = envSpace; scene.environmentIntensity = 0.85;
 const sun = new THREE.DirectionalLight(0xffecd2, 5.0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
 const rim = new THREE.DirectionalLight(0x6aa8ff, 0.8); rim.position.set(60, 20, 18); scene.add(rim);
 const lamps = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffffff, 0, 34, 1.6); scene.add(l); return l; });
 const space = new Space(scene), mat = materials(), K = makeActors(scene, mat), balls = makeBalls(scene, 50), tags = makeTags(scene, 50), cat = makeCat(scene), fin = makeFinish(scene);
 const decals = makeDecals(scene), over = new THREE.Scene(); over.add(tags.mesh);
 const main = new Sweep(scene, 340, mat), ext = new Sweep(scene, 260, mat), fx = new Fx(scene), beams = new Beams(scene);
+const setMaterials = makeTheme(mat, decals, fin);
 /** Scene -> ambient occlusion from depth -> composite. */
 class ScenePass extends Pass {
 	constructor() {
-		super(); this.needsSwap = false; this.ao = true; this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); this.half = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
+		super(); this.needsSwap = false; this.ao = true; this.lens = false; this.full = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.coc = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.bok = this.coc.clone(); this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); this.half = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
 		const vs = 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', lin = 'uniform vec2 nf; float lz(vec2 p){ float d=texture2D(tDepth,p).r*2.-1.; return 2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x)); }';
 		this.a = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tDepth: { value: this.rt.depthTexture }, nf: { value: new THREE.Vector2() }, k: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() } }, vertexShader: vs, fragmentShader: `uniform sampler2D tDepth; uniform vec2 k,px; varying vec2 u; ${lin}
 			vec3 P(vec2 p){ float z=lz(p); return vec3((p*2.-1.)*k*z,-z); }
@@ -38,15 +40,35 @@ class ScenePass extends Pass {
 			void main(){ vec3 c=max(texture2D(t,u).rgb,0.); if(on>.5){ float z=lz(u),s=0.,w=0.; for(int x=-2;x<2;x++)for(int y=-2;y<2;y++){ vec2 q=u+(vec2(x,y)+.5)*px; float k=exp(-abs(lz(q)-z)*1.6); s+=texture2D(tAo,q).r*k; w+=k; } float a=w>1e-3?s/w:1.; float l=max(c.r,max(c.g,c.b)); a=mix(a,1.,smoothstep(.9,2.2,l)); c*=mix(vec3(a),pow(vec3(a),vec3(.80,.88,1.)),.7); }
 			 float m=max(c.r,max(c.g,c.b)); c*=m>1.2?(1.2+(1.-exp(-(m-1.2)/2.6))*2.6)/m:1.; gl_FragColor=vec4(c,1.); }` }));
 	}
-	setSize(w, h) { this.rt.setSize(w, h); const a = Math.max(1, w >> 1), b = Math.max(1, h >> 1); this.half.setSize(a, b); this.a.material.uniforms.px.value.set(1 / a, 1 / b); this.c.material.uniforms.px.value.set(1 / a, 1 / b); }
-	render(r, w, read) { r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); const u = this.a.material.uniforms; u.nf.value.set(cam.near, cam.far); const t = Math.tan(cam.fov * Math.PI / 360); u.k.value.set(t * cam.aspect, t); if (this.ao) { r.setRenderTarget(this.half); this.a.render(r); } this.c.material.uniforms.on.value = this.ao ? 1 : 0; r.setRenderTarget(read); this.c.render(r); const ac = r.autoClear; r.autoClear = false; r.render(over, cam); r.autoClear = ac; }
+	lensInit() {
+		const vs = 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', nf = this.a.material.uniforms.nf, dep = { value: this.rt.depthTexture }; this.f = { value: 120 }; this.A = { value: 20 }; this.mx = { value: 16 };
+		const coc = 'uniform sampler2D tDepth; uniform vec2 nf; uniform float f,A,mx; float cz(vec2 p){ float d=texture2D(tDepth,p).r*2.-1.; float z=2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x)); return clamp(A*(z-f)/z,-mx,mx); }', C = { tDepth: dep, nf, f: this.f, A: this.A, mx: this.mx };
+		this.q1 = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { ...C, t: { value: this.full.texture }, px: { value: new THREE.Vector2() } }, vertexShader: vs, fragmentShader: `${coc} uniform sampler2D t; uniform vec2 px; varying vec2 u; void main(){ vec3 c=vec3(0.); float w=0.; for(int i=0;i<4;i++){ vec2 o=(vec2(i%2,i/2)-.5)*px; vec3 s=texture2D(t,u+o).rgb; float k=1.; c+=s*k; w+=k; } gl_FragColor=vec4(c/w,cz(u)); }` }));
+		this.q2 = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { t: { value: this.coc.texture }, px: { value: new THREE.Vector2() }, mx: this.mx }, vertexShader: vs, fragmentShader: `uniform sampler2D t; uniform vec2 px; uniform float mx; varying vec2 u; void main(){ vec4 c=texture2D(t,u); float r0=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.6; vec3 s=c.rgb; float w=1.; float cc=abs(c.a);
+			for(int i=0;i<44;i++){ float k=(float(i)+.5)/44.; float r=sqrt(k)*mx, a=float(i)*2.3999632+r0; vec4 q=texture2D(t,u+vec2(cos(a),sin(a))*r*px); float sc=abs(q.a); if(q.a>c.a) sc=min(sc,cc*2.); float m=smoothstep(r-1.,r+1.,sc); float hl=1.+smoothstep(1.,3.,max(q.r,max(q.g,q.b)))*2.; s+=mix(s/w,q.rgb,m)*1.; w+=1.; } gl_FragColor=vec4(s/w,cc); }` }));
+		this.q3 = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { ...C, t: { value: this.full.texture }, b: { value: this.bok.texture }, px: { value: new THREE.Vector2() } }, vertexShader: vs, fragmentShader: `${coc} uniform sampler2D t,b; uniform vec2 px; varying vec2 u; void main(){ vec3 a=texture2D(t,u).rgb; vec3 s=(texture2D(b,u+px*.5).rgb+texture2D(b,u-px*.5).rgb+texture2D(b,u+px*vec2(.5,-.5)).rgb+texture2D(b,u+px*vec2(-.5,.5)).rgb)*.25; float k=smoothstep(.35,1.5,abs(cz(u))); gl_FragColor=vec4(mix(a,s,k),1.); }` }));
+	}
+	setSize(w, h) { if (!this.q1) this.lensInit(); { const a = Math.max(1, w >> 1), b = Math.max(1, h >> 1); this.full.setSize(w, h); this.coc.setSize(a, b); this.bok.setSize(a, b); this.q1.material.uniforms.px.value.set(1 / w, 1 / h); this.q2.material.uniforms.px.value.set(1 / a, 1 / b); this.q3.material.uniforms.px.value.set(1 / a, 1 / b); this.mx.value = clamp(h / 1320 * 15, 6, 17); } this.rt.setSize(w, h); const a = Math.max(1, w >> 1), b = Math.max(1, h >> 1); this.half.setSize(a, b); this.a.material.uniforms.px.value.set(1 / a, 1 / b); this.c.material.uniforms.px.value.set(1 / a, 1 / b); }
+	render(r, w, read) { r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); const u = this.a.material.uniforms; u.nf.value.set(cam.near, cam.far); const t = Math.tan(cam.fov * Math.PI / 360); u.k.value.set(t * cam.aspect, t); if (this.ao) { r.setRenderTarget(this.half); this.a.render(r); } this.c.material.uniforms.on.value = this.ao ? 1 : 0; if (this.lens) { r.setRenderTarget(this.full); this.c.render(r); r.setRenderTarget(this.coc); this.q1.render(r); r.setRenderTarget(this.bok); this.q2.render(r); r.setRenderTarget(read); this.q3.render(r); } else { r.setRenderTarget(read); this.c.render(r); } const ac = r.autoClear; r.autoClear = false; r.render(over, cam); r.autoClear = ac; }
 }
 const view3 = new ScenePass(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), comp = new EffectComposer(renderer, rt), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.22, 0.4, 1.3);
-const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, flash: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D tDiffuse; uniform float t,flash; varying vec2 u; float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);} void main(){ vec2 d=u-.5; float r=dot(d,d); vec2 o=d*r*.006; vec3 c=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b); c*=1.-r*.55; c+=(h(u*917.+fract(t))-.5)*.022; c=mix(c,vec3(1.),flash*.05); gl_FragColor=vec4(c,1.); }' });
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, flash: { value: 0 }, photo: { value: 0 }, asp: { value: 1 } }, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `uniform sampler2D tDiffuse; uniform float t,flash,photo,asp; varying vec2 u; float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);} void main(){ vec2 d=u-.5; float r=dot(d,d); vec2 o=d*r*.006; vec3 c=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b); c*=1.-r*.55; if(photo>.5){ float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.22); c=mix(c,smoothstep(.02,.96,c),.72); c*=mix(vec3(.985,1.,1.03),vec3(1.035,1.,.945),smoothstep(.1,.8,l)); c=c*.985+vec3(.010,.009,.010);
+			 vec2 g=floor(u*vec2(asp,1.)*760.); float n=h(g+fract(t*7.13)*91.)+h(g*1.7+fract(t*3.7)*53.)-1.; c+=n*.021*(1.-abs(l-.42)*1.1); } else c+=(h(u*917.+fract(t))-.5)*.022; c=mix(c,vec3(1.),flash*.05); gl_FragColor=vec4(c,1.); }` });
 comp.addPass(view3); comp.addPass(bloom); comp.addPass(new OutputPass()); comp.addPass(grade);
 let W = 1, H = 1, q = { pr: Math.min(devicePixelRatio || 1, 2), bloom: true }, qBase = q.pr;
 function resize() { W = innerWidth; H = innerHeight; renderer.setPixelRatio(q.pr); renderer.setSize(W, H, false); comp.setPixelRatio(q.pr); comp.setSize(W, H); bloom.resolution.set(W * q.pr / 2, H * q.pr / 2); space.stars.material.uniforms.pr.value = q.pr; cam.aspect = W / H; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
+
+// ---------- look: 'photo' = wooden toy photographed at home, 'space' = original set
+let look = 'space', envPhoto = null, roomTex = null, shake2 = 0; const LIGHT = SUN.clone(), SUNP = new THREE.Vector3(-0.60, 0.50, 0.62).normalize();
+const store = { get: () => { try { return localStorage.getItem('look3d'); } catch { return null; } }, set: v => { try { localStorage.setItem('look3d', v); } catch { } } };
+async function setLook(v) {
+	if (v === 'photo' && !envPhoto) { roomTex = await new EXRLoader().loadAsync('./plinko-3d/apartment.exr'); roomTex.mapping = THREE.EquirectangularReflectionMapping; roomTex.minFilter = roomTex.magFilter = THREE.LinearFilter; roomTex.generateMipmaps = false; const g = new THREE.PMREMGenerator(renderer); envPhoto = g.fromEquirectangular(roomTex).texture; g.dispose(); }
+	look = v; const p = v === 'photo'; setMaterials(p, [main, ext]); space.far.visible = !p; scene.environment = p ? envPhoto : envSpace; scene.background = p ? roomTex : null; scene.environmentRotation.set(0, p ? ROOM : 0, 0); scene.backgroundRotation.set(0, p ? ROOM : 0, 0); scene.backgroundIntensity = 0.21; scene.backgroundBlurriness = 0.03; scene.environmentIntensity = p ? 0.5 : 0.85;
+	sun.color.set(p ? 0xffdcb0 : 0xffecd2); sun.intensity = p ? 4.6 : 5; sun.shadow.radius = p ? 4.5 : 1; rim.intensity = p ? 0 : 0.8; LIGHT.copy(p ? SUNP : SUN); renderer.toneMapping = p ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = p ? 1.5 : 0.95; bloom.strength = p ? 0.03 : 0.22; view3.lens = p; grade.uniforms.photo.value = p ? 1 : 0; fx.gain = p ? 0.55 : 1; cat.plate.visible = cat.foot.visible = p; cat.m.material.color.set(p ? 0xb9b4bd : 0x8a8494);
+	store.set(v); document.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === v));
+}
+const ROOM = 4.2;
 
 // ---------- simulation clock + interpolation
 let acc = 0, prev = new Map(), alpha = 1, clock = 0, raceTime = 0, page = 'lobby', lastSerial = 0, strikes = [];
@@ -80,7 +102,7 @@ function camera(dt) {
 	const asp = W / H, tan = Math.tan(cam.fov * Math.PI / 360); let dist = Math.max(view.half / (tan * Math.min(asp, 1.15)), 26 / tan * (asp > 1 ? 1 : 0.6)) * view.zoom; const yaw = view.yaw + view.uy, pit = view.pitch + view.up;
 	const sh = sim.shake * 0.035, sx = Math.sin(clock * 71) * sh, sy = Math.cos(clock * 83) * sh;
 	const cx = view.x + sx, cy = -view.y + sy; cam.position.set(cx + Math.sin(yaw) * Math.cos(pit) * dist, cy + Math.sin(pit) * dist, Math.cos(yaw) * Math.cos(pit) * dist); cam.lookAt(cx, cy, 0);
-	const vh = tan * dist, R = Math.max(vh, view.half) * 1.12; sun.target.position.set(cx, cy, 0); sun.position.set(cx - 34, cy + 38, 62); const o = sun.shadow.camera; sun.position.set(cx + SUN.x * 85, cy + SUN.y * 85, SUN.z * 85); o.left = o.bottom = -R; o.right = o.top = R; o.near = 10; o.far = 170; o.updateProjectionMatrix(); return { cx, cy, dist, vh };
+	const vh = tan * dist, R = Math.max(vh, view.half) * 1.12; sun.target.position.set(cx, cy, 0); sun.position.set(cx - 34, cy + 38, 62); const o = sun.shadow.camera; sun.position.set(cx + LIGHT.x * 85, cy + LIGHT.y * 85, LIGHT.z * 85); o.left = o.bottom = -R; o.right = o.top = R; o.near = 10; o.far = 170; o.updateProjectionMatrix(); if (look === 'photo') { cam.rotation.z += Math.sin(clock * 0.7) * 0.0016; cam.rotation.x += Math.sin(clock * 0.9 + 1) * 0.0007; cam.rotation.y += Math.sin(clock * 0.6 + 2) * 0.0008; } view3.f.value = dist - 0.5; view3.A.value = 14 * view3.mx.value / 15 * Math.sqrt(120 / dist); grade.uniforms.asp.value = W / H; return { cx, cy, dist, vh };
 }
 // ---------- track
 let sigV = '', goalShown = 0; const HX = 340, NV = 152, NE = 22;
@@ -107,8 +129,8 @@ function pegs() {
 let prevEl = 0; const foxFrame = f => { const p = f.phase; if (p < f.charge) { const k = (p * 12 | 0) % 34; return k < 18 ? k : 34 - k; } if (p < f.fire) return 18 + clamp((p - f.charge) / (f.fire - f.charge) * 12 | 0, 0, 11); if (p < f.end) { const k = ((p - f.fire) * 10 | 0) % 10; return 30 + (k < 6 ? k : 10 - k); } return clamp(29 - (clamp((p - f.end) / (f.cycle - f.end), 0, 1) * 29 | 0), 0, 29); };
 function warpPath(b, k) { const e = k * k * (3 - 2 * k), d = sim.FOX_WARP_DROP; return [lerp(b.warp_from_x, d.x, e), lerp(b.warp_from_y, d.y, e) - 260 * Math.sin(Math.PI * e), 3.5 * Math.sin(Math.PI * e)]; }
 function draw(dt) {
-	const t = clock, E = sim.events, racing = sim.state.mode === 'RACING', el = sim.state.elapsed, end = track(dt); pegs(); const cv = camera(dt); space.update(t, cam, { x: view.x, y: -view.y });
-	fx.begin(); beams.begin(t); let li = 0; const light = (x, y, z, c, i) => { if (li < 3 && Math.abs(x - cv.cx) < 40 && Math.abs(y - cv.cy) < cv.vh * 1.3) { const l = lamps[li++]; l.position.set(x, y, z); l.color.set(c); l.intensity = Math.min(46, i * 0.07); } };
+	const t = clock, E = sim.events, racing = sim.state.mode === 'RACING', el = sim.state.elapsed, end = track(dt); pegs(); const cv = camera(dt); space.update(t, cam, { x: view.x, y: -view.y }, look === 'photo');
+	fx.begin(); beams.begin(t); beams.u.g.value = look === 'photo' ? 0.75 : 1; let li = 0; const light = (x, y, z, c, i) => { if (li < 3 && Math.abs(x - cv.cx) < 40 && Math.abs(y - cv.cy) < cv.vh * 1.3) { const l = lamps[li++]; l.position.set(x, y, z); l.color.set(c); l.intensity = Math.min(46, i * 0.07); } };
 	const ws = sim.worker_shake_state(), warn = racing && el > 2 && ws.next_trigger - el < 0.9 && !ws.active; mat.led.uniforms.t.value = t; mat.led.uniforms.alarm.value = (ws.active || warn) && view.x > 30 ? 1 : 0;
 	// mills, bombs
 	K.mill.begin(); for (const w of sim.windmills) { const k = 0.35 + 0.65 * w.hp / 100; K.mill.add(w.x * S, -w.y * S, 0, k, k, 1, -(w.a + (alpha - 1) * w.s * STEP)); } K.mill.end();
@@ -163,7 +185,7 @@ function draw(dt) {
 			return; }
 		const p = pos(b), r = b.r * S, X = p.x * S, Y = -p.y * S, z = FLOOR + r * 0.98, on = done >= 0 && done < 0.6 ? sst(0, 0.35, done) : 1; const i = balls.add(X, Y, z, r * on, undefined, undefined, -p.rot); balls.color(i, col); if (i !== b.id) console.warn('order');
 		if (done >= 0 && done < 0.6) { const f = done / 0.6; fx.add(0, X, Y, 1, r * (8 - f * 4), 0.7, 3, 2.8, 1.3 * (1 - f)); fx.add(1, X, Y, 1, r + 5 * (1 - f), 0.8, 3, 2.8, 1 - f); }
-		tags.add(X, Y + r + zoomTag * 0.95, z + r + 0.4, col, b.id, 1); fx.add(0, X + r * 0.95, Y - r * 0.9, FLOOR + 0.02 - 0.4, r * 0.8, col.r * 0.9 + 0.12, col.g * 0.9 + 0.12, col.b * 0.9 + 0.12, 0.8);
+		tags.add(X, Y + r + zoomTag * 0.95, z + r + 0.4, col, b.id, 1); fx.add(0, X + r * 0.95, Y - r * 0.9, FLOOR + 0.05 + r * 0.12, r * 0.8, col.r * 0.9 + 0.12, col.g * 0.9 + 0.12, col.b * 0.9 + 0.12, look === 'photo' ? 0.7 : 0.8);
 		if (b.freeze > 0) K.ice.add(X, Y, z, r * 1.65, undefined, undefined, b.id, b.id * 2);
 		if (b.magnetTime > 0) { const T = sim.ball_by_id(b.magnetTarget); if (T && !T.landed && !(T.warp_t >= 0)) { const a = X, c = Y, u = pos(T); beams.add(1, a, c, z, u.x * S, -u.y * S, FLOOR + T.r * S, 0.9, 0.5, 1.1, 3.2, 1); } }
 		const sk = el - (b.shrink_hit_at ?? -10); if (sk >= 0 && sk < 0.9) { const f = sk / 0.9; fx.add(0, X, Y, 1, r * (9 - f * 6), 0.5, 2.6, 3.2, 1.2 * (1 - f)); for (let j = 0; j < 3; j++) fx.add(1, X, Y, 1, Math.max(r + 0.2, (7 - j * 1.8) * (1 - f)), 0.7, 3, 3.4, (1 - f) * (1 - j * 0.2), 0, 1, 0.07); for (let j = 0; j < 8; j++) { const a = j * 0.785 + t * 4, d = 6 * (1 - f) + r; fx.add(3, X + Math.cos(a) * d, Y + Math.sin(a) * d, 1, 0.22, 2, 4, 5, 1 - f, a, 3); } }
@@ -208,7 +230,7 @@ function roll() { for (let i = 0; i < 50; i++) sim.skill_choices[i] = SK[Math.ra
 function lobby() { $('#n').textContent = count + '명'; $('#nr').value = count; $('#members').innerHTML = [...Array(count)].map((_, i) => { const s = SN[sim.skill_choices[i]]; return `<li><i style="background:${css(sim.player_color(i, count))}"></i>P${i + 1}<em style="color:${s[1]}">${s[0]}</em></li>`; }).join(''); }
 function setCount(n) { count = clamp(n, 1, 50); lobby(); } function toLobby() { page = 'lobby'; sim.reset(count, seed = (Math.random() * 1e9) | 0); prev.clear(); goalShown = 0; peek = null; foxSeen = -1; strikes = []; pegSig = -1; sigV = ''; document.body.className = 'lobby'; $('#rank').hidden = true; lobby(); }
 function start() { sim.reset(count, TEST ? seed : (Math.random() * 1e9) | 0); prev.clear(); lastSerial = 0; goalShown = 0; peek = null; foxSeen = -1; strikes = []; pegSig = -1; sigV = ''; sim.set_course(0); sim.start_race(); snap(); acc = 0; view.uy = view.up = 0; view.zoom = 1; page = 'race'; document.body.className = 'race'; $('#rank').hidden = true; }
-$('#minus').onclick = () => setCount(count - 1); $('#plus').onclick = () => setCount(count + 1); $('#nr').oninput = e => setCount(+e.target.value); $('#reroll').onclick = () => { roll(); lobby(); }; $('#go').onclick = start; $('#again').onclick = start; $('#back').onclick = toLobby; $('#home').onclick = toLobby; $('#rb').onclick = () => { $('#rank').hidden = !$('#rank').hidden; }; $('#rc').onclick = () => { $('#rank').hidden = true; };
+$('#minus').onclick = () => setCount(count - 1); $('#plus').onclick = () => setCount(count + 1); $('#nr').oninput = e => setCount(+e.target.value); $('#reroll').onclick = () => { roll(); lobby(); }; $('#go').onclick = start; $('#again').onclick = start; document.querySelectorAll('[data-look]').forEach(b => b.onclick = () => setLook(b.dataset.look)); $('#back').onclick = toLobby; $('#home').onclick = toLobby; $('#rb').onclick = () => { $('#rank').hidden = !$('#rank').hidden; }; $('#rc').onclick = () => { $('#rank').hidden = true; };
 // drag to look around, pinch / wheel to zoom, double-tap to reset
 const pt = new Map(); let pin = 0, tap = 0; const cvs = $('#c');
 cvs.addEventListener('pointerdown', e => { cvs.setPointerCapture(e.pointerId); pt.set(e.pointerId, [e.clientX, e.clientY]); pin = 0; if (pt.size === 1) { if (performance.now() - tap < 300) { view.uy = view.up = 0; view.zoom = 1; } tap = performance.now(); } });
@@ -216,9 +238,9 @@ cvs.addEventListener('pointermove', e => { const p = pt.get(e.pointerId); if (!p
 for (const k of ['pointerup', 'pointercancel']) cvs.addEventListener(k, e => { pt.delete(e.pointerId); pin = 0; }); addEventListener('wheel', e => { if (e.target === cvs) view.zoom = clamp(view.zoom * Math.exp(e.deltaY * 0.001), 0.4, 2.2); }, { passive: true });
 // ---------- loop with automatic quality
 let last = 0, slow = 0, fast = 0, frames = 0;
-function tune(ms) { frames++; if (frames < 40) return; if (ms > 24) { slow++; fast = 0; } else { fast++; slow = Math.max(0, slow - 0.5); } if (slow > 45) { slow = 0; if (q.pr > 1.01) { q.pr = Math.max(1, q.pr - 0.25); resize(); } else if (view3.ao) view3.ao = false; else if (bloom.enabled && ms > 34) bloom.enabled = false; else if (q.pr > 0.8) { q.pr = 0.75; resize(); } } }
+function tune(ms) { frames++; if (frames < 40) return; if (ms > 24) { slow++; fast = 0; } else { fast++; slow = Math.max(0, slow - 0.5); } if (slow > 45) { slow = 0; if (q.pr > 1.01) { q.pr = Math.max(1, q.pr - 0.25); resize(); } else if (view3.lens && ms > 40) view3.lens = false; else if (view3.ao) view3.ao = false; else if (bloom.enabled && ms > 34) bloom.enabled = false; else if (q.pr > 0.8) { q.pr = 0.75; resize(); } } }
 function frame(now) { const ms = now - last; last = now; const dt = Math.min(0.1, ms / 1000); clock += dt; if (page !== 'lobby') advance(dt); else { sim.time_ms += dt * 1000; for (const w of sim.windmills) w.a += w.s * dt; } draw(dt); hud(); if (ms < 200) tune(ms); requestAnimationFrame(frame); }
-lobby(); document.body.className = 'lobby';
-if (TEST) window.T = { sim, scene, comp, view3, sun, fx, beams, lamps, bloom, space, main, ext, cam, start, setCount, view, renderer, THREE, run(sec) { for (let i = 0; i < sec * 60; i++) { clock += STEP; acc = STEP + 1e-9; advance(0); if (i > sec * 60 - 40 || i % 6 === 0) { camera(i > sec * 60 - 40 ? STEP : 0.1); } for (const p of sim.events.projectiles) { const q = p.tr ??= []; if (!(i % 2)) q.push([p.x * S, -p.y * S]); if (q.length > 15) q.shift(); } } goalShown = Math.min(sim.finish_extra, goalShown + sec * 260); acc = 0; alpha = 1; snap(); }, shot(dt = STEP) { clock += dt; draw(dt); hudAt = -1; hud(); }, far() { renderer.render(space.far, cam); return cvs.toDataURL('image/jpeg', .9); }, find(fn, max = 200) { for (let i = 0; i < max * 60; i++) { this.run(STEP); if (fn(sim)) return sim.state.elapsed; } return -1; } };
-else requestAnimationFrame(t => { last = t; frame(t); });
-setTimeout(() => $('#load').classList.add('off'), TEST ? 0 : 900);
+lobby(); document.body.className = 'lobby'; const ready = setLook(url.get('look') ?? store.get() ?? 'photo').catch(() => setLook('space'));
+if (TEST) window.T = { sim, setLook, cat, mat, scene, comp, view3, sun, fx, beams, lamps, bloom, space, main, ext, cam, start, setCount, view, renderer, THREE, run(sec) { for (let i = 0; i < sec * 60; i++) { clock += STEP; acc = STEP + 1e-9; advance(0); if (i > sec * 60 - 40 || i % 6 === 0) { camera(i > sec * 60 - 40 ? STEP : 0.1); } for (const p of sim.events.projectiles) { const q = p.tr ??= []; if (!(i % 2)) q.push([p.x * S, -p.y * S]); if (q.length > 15) q.shift(); } } goalShown = Math.min(sim.finish_extra, goalShown + sec * 260); acc = 0; alpha = 1; snap(); }, shot(dt = STEP) { clock += dt; draw(dt); hudAt = -1; hud(); }, far() { renderer.render(space.far, cam); return cvs.toDataURL('image/jpeg', .9); }, find(fn, max = 200) { for (let i = 0; i < max * 60; i++) { this.run(STEP); if (fn(sim)) return sim.state.elapsed; } return -1; } };
+else ready.then(() => requestAnimationFrame(t => { last = t; frame(t); setTimeout(() => $('#load').classList.add('off'), 700); }));
+if (TEST) $('#load').classList.add('off');

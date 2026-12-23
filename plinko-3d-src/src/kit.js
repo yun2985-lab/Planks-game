@@ -87,7 +87,7 @@ export const FLOOR = -1.2;
 /** All glows, sparks and rings in a single draw call. type 0 glow, 1 ring, 2 star flare, 3 solid spark */
 export class Fx {
 	constructor(scene, max = 1800) {
-		this.max = max; this.n = 0; const q = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position);
+		this.max = max; this.n = 0; this.gain = 1; const q = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position);
 		this.a = new Float32Array(max * 4); this.c = new Float32Array(max * 4); this.d = new Float32Array(max * 4);
 		for (const [k, v] of [['aP', this.a], ['aC', this.c], ['aD', this.d]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(v, 4).setUsage(THREE.DynamicDrawUsage));
 		this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -96,7 +96,7 @@ export class Fx {
 		this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; scene.add(this.mesh);
 	}
 	begin() { this.n = 0; }
-	add(t, x, y, z, size, r, g, b, a = 1, rot = 0, stretch = 1, w = 0.12) { const i = this.n; if (i >= this.max || a <= 0) return; this.n++; if (t === 0) a *= size > 1.4 ? Math.max(0.10, 0.62 * (1.4 / size) ** 1.15) : 0.62; else if (t !== 3) a *= 0.5; this.a.set([x, y, z, size], i * 4); this.c.set([r, g, b, a], i * 4); this.d.set([t, rot, stretch, w], i * 4); }
+	add(t, x, y, z, size, r, g, b, a = 1, rot = 0, stretch = 1, w = 0.12) { const i = this.n; if (i >= this.max || a <= 0) return; this.n++; if (t === 0) a *= size > 1.4 ? Math.max(0.10, 0.62 * (1.4 / size) ** 1.15) : 0.62; else if (t !== 3) a *= 0.5; if (t !== 3) a *= this.gain; this.a.set([x, y, z, size], i * 4); this.c.set([r, g, b, a], i * 4); this.d.set([t, rot, stretch, w], i * 4); }
 	end() { const g = this.mesh.geometry; g.instanceCount = this.n; for (const k of ['aP', 'aC', 'aD']) g.attributes[k].needsUpdate = true; this.mesh.visible = this.n > 0; }
 }
 /** Energy beams / arcs: camera-facing ribbons with a noisy core. */
@@ -104,15 +104,15 @@ export class Beams {
 	constructor(scene, max = 40) {
 		this.max = max; this.n = 0; const q = new THREE.PlaneGeometry(1, 2, 1, 1).translate(0.5, 0, 0), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position);
 		this.at = {}; for (const k of ['aA', 'aB', 'aC']) g.setAttribute(k, this.at[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage));
-		this.u = { t: { value: 0 } };
+		this.u = { t: { value: 0 }, g: { value: 1 } };
 		this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: this.u,
 			vertexShader: `attribute vec4 aA,aB,aC; varying vec2 vU; varying vec4 vC; varying float vL,vM; void main(){ vec4 a=viewMatrix*vec4(aA.xyz,1.),b=viewMatrix*vec4(aB.xyz,1.); vec2 d=normalize(b.xy-a.xy+1e-5); vec4 p=mix(a,b,position.x); p.xy+=vec2(-d.y,d.x)*position.y*aA.w; p.z+=.3; vL=distance(a.xyz,b.xyz); vU=vec2(position.x*vL,position.y); vC=aC; vM=aB.w; gl_Position=projectionMatrix*p; }`,
-			fragmentShader: `uniform float t; varying vec2 vU; varying vec4 vC; varying float vL,vM; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+			fragmentShader: `uniform float t,g; varying vec2 vU; varying vec4 vC; varying float vL,vM; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 			void main(){ float y=vU.y, e=smoothstep(0.,.5,vU.x)*smoothstep(0.,.5,vL-vU.x); float a; vec3 c=vC.rgb;
 			 if(vM<.5){ float w=.8+.25*n(vec2(vU.x*.8-t*22.,t*3.)); float k=abs(y)/w; float s=n(vec2(vU.x*.7-t*30.,y*5.)); a=exp(-k*k*6.)*(.22+.42*s); float core=exp(-k*k*70.); c=mix(c,vec3(1.6),core*.85); a+=core*1.5; }
 			 else if(vM<1.5){ float o=0.; for(int i=0;i<3;i++){ float f=float(i); float q=(n(vec2(vU.x*(1.1+f)+f*9.,floor(t*22.)+f*5.))-.5)*1.1; o+=.05/(abs(y-q)+.035)*(1.-f*.3);} a=o*.42*smoothstep(1.,.6,abs(y)); c=mix(c,vec3(1.),smoothstep(.8,1.6,o)); }
 			 else { float d=smoothstep(.35,.5,abs(fract(vU.x*.55-t*3.)-.5)); a=smoothstep(.5,0.,abs(y))*d*.9; }
-			 a*=mix(1.,e,step(vM,.5)); gl_FragColor=vec4(c*a*vC.a,1.); }` }));
+			 a*=mix(1.,e,step(vM,.5)); gl_FragColor=vec4(c*a*vC.a*g,1.); }` }));
 		this.mesh.frustumCulled = false; this.mesh.renderOrder = 19; scene.add(this.mesh);
 	}
 	begin(t) { this.n = 0; this.u.t.value = t % 100; }

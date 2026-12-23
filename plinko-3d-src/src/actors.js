@@ -3,14 +3,21 @@ import { Kit, G, merge } from './kit.js';
 import { tex } from './space.js';
 const NOISE = `float hh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));} float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 const LEDF = `vec3 ledc(float x,float t,float alarm){ vec3 c=mix(vec3(.25,1.25,1.5),vec3(1.35,.45,1.45),.5-.5*cos(x/6.*3.14159-1.57)); float f=fract(x/42.-t*.55); c*=.75+2.6*smoothstep(.0,.25,f)*smoothstep(.45,.2,f); return mix(c,vec3(3.2,1.1,.15)*(.35+.65*step(.5,fract(t*4.))),alarm); }`;
+const WOOD = { value: null };
 /** Use marks: dust in patches, uneven polish, bare metal on worn edges. */
-function weather(m, dirt = 0.6, wear = 0.8, scale = 1) {
-	m.onBeforeCompile = s => {
+function weather(m, dirt = 0.6, wear = 0.8, scale = 1, railUv = false) {
+	const u = m.userData.u = { uWood: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uDirt: { value: 1 }, uWoodT: WOOD };
+	m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
 		s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp=position;\n#ifdef USE_INSTANCING\n vWp*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); vWp+=float(gl_InstanceID)*vec3(3.7,1.9,2.3);\n#endif');
-		s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;' + NOISE).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+		s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform float uWood,uDirt; uniform vec3 uTint; uniform sampler2D uWoodT;' + NOISE).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+			if(uWood>.5){ vec2 wu=${railUv ? 'vec2(vNormalMapUv.y*.9+.03,vNormalMapUv.x*.26)' : '(abs(vWp.x)+abs(vWp.y)>0.?vec2(vWp.y*.04+vWp.z*.04+.07,vWp.x*.021):vec2(0.))'}; vec3 wc=texture2D(uWoodT,wu).rgb*uTint;
+			#ifdef USE_INSTANCING_COLOR
+			wc*=vColor.rgb;
+			#endif
+			diffuseColor.rgb=wc; }
 			{ vec3 q=vWp*${(1.5 * scale).toFixed(2)}; float a=vn(q)*.6+vn(q*2.7)*.3+vn(q*7.)*.1, fine=vn(q*vec3(3.,26.,26.))*.6+vn(q*22.)*.4;
 			 float cu=length(fwidth(vNormal))/max(length(fwidth(vWp)),1e-4); float w=smoothstep(2.2,5.,cu)*smoothstep(.38,.62,a*.6+fine*.4)*${wear.toFixed(2)};
-			 float d=smoothstep(.46,.74,a)*${dirt.toFixed(2)}; diffuseColor.rgb*=mix(1.,.42,d)*(.86+.26*fine); roughnessFactor=clamp(roughnessFactor+(fine-.5)*.22+d*.34,.05,1.); metalnessFactor*=1.-d*.5;
+			 float d=smoothstep(.46,.74,a)*${dirt.toFixed(2)}*uDirt; w*=(1.-uWood)*mix(1.,uDirt,.5); diffuseColor.rgb*=mix(1.,.42,d)*(.86+.26*fine); roughnessFactor=clamp(roughnessFactor+(fine-.5)*.22+d*.34,.05,1.); metalnessFactor*=1.-d*.5;
 			 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.60,.58),w); metalnessFactor=mix(metalnessFactor,1.,w); roughnessFactor=mix(roughnessFactor,.32,w); }`);
 	}; return m;
 }
@@ -30,17 +37,18 @@ export function materials() {
 		ice: Phy({ color: 0xd6f3ff, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.5, clearcoat: 1, envMapIntensity: 2, flatShading: true, depthWrite: false }),
 		cyanGlow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.6, 2.4) }), warmGlow: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 1.9, 0.6) }), redGlow: new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 0.35, 0.2) }),
 		shard: Phy({ color: 0xffffff, roughness: 0.15, clearcoat: 1, flatShading: true }),
-		led: new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: { value: 0 }, alarm: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+		led: new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: { value: 0 }, alarm: { value: 0 }, uPhoto: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
 			fragmentShader: 'uniform float t,alarm; varying vec2 u; void main(){ float k=floor(u.x/6.); float d=step(.12,fract(u.x/6.))*step(fract(u.x/6.),.88); vec3 c=mod(k,2.)<.5?vec3(.25,1.25,1.5):vec3(1.35,.45,1.45); float run=smoothstep(.0,.25,fract(u.x/42.-t*.55))*smoothstep(.45,.2,fract(u.x/42.-t*.55)); c=c*(.75+run*2.6); c=mix(c,vec3(3.2,1.1,.15)*(.35+.65*step(.5,fract(t*4.))),alarm); float e=smoothstep(0.,.25,u.y)*smoothstep(1.,.75,u.y); gl_FragColor=vec4(c*d*e+vec3(.012),1.);}' }),
 	};
-	weather(m.steel, 0.45, 0.2); weather(m.dark, 0.5, 0.9); weather(m.copper, 0.6, 0.4); weather(m.gold, 0.5, 0.3); weather(m.paint, 0.55, 1); weather(m.ceramic, 0.38, 0.7); weather(m.bar, 0.6, 1); weather(m.red, 0.4, 0.8); weather(m.rail, 0.5, 0.0, 0.6);
-	m.floor.onBeforeCompile = s => { s.uniforms.t = m.led.uniforms.t; s.uniforms.alarm = m.led.uniforms.alarm;
+	weather(m.steel, 0.45, 0.2); weather(m.dark, 0.5, 0.9); weather(m.copper, 0.6, 0.4); weather(m.gold, 0.5, 0.3); weather(m.paint, 0.55, 1); weather(m.ceramic, 0.38, 0.7); weather(m.bar, 0.6, 1); weather(m.red, 0.4, 0.8); weather(m.rail, 0.5, 0.0, 0.6, true);
+	m.pin = weather(m.steel.clone(), 0.45, 0.2); m.truss = weather(m.dark.clone(), 0.5, 0.9); m.pipe = weather(m.steel.clone(), 0.45, 0.2); m.plinth = weather(m.dark.clone(), 0.5, 0.9); m.trim = m.warmGlow.clone();
+	m.floor.onBeforeCompile = s => { s.uniforms.t = m.led.uniforms.t; s.uniforms.alarm = m.led.uniforms.alarm; s.uniforms.uPhoto = m.led.uniforms.uPhoto;
 		s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aE; varying vec3 vE; varying vec2 vXY;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vE=aE; vXY=position.xy;');
-		s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float t,alarm; varying vec3 vE; varying vec2 vXY;' + NOISE + LEDF)
+		s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float t,alarm,uPhoto; varying vec3 vE; varying vec2 vXY;' + NOISE + LEDF)
 			.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-			{ vec3 q=vec3(vXY*.16,3.); float a=vn(q)*.55+vn(q*2.6)*.3+vn(q*6.5)*.15; float oil=smoothstep(.62,.78,a); float dust=smoothstep(.52,.22,a)*.45; float worn=exp(-pow((min(vE.x,vE.y)-3.2)/2.2,2.))*.35; diffuseColor.rgb*=mix(1.,.80,oil)*(1.+dust*.35+worn); roughnessFactor=mix(roughnessFactor,.22,oil*.6); roughnessFactor=clamp(roughnessFactor+dust*.22-worn*.25,.08,1.); metalnessFactor*=1.-dust*.35;
+			{ vec3 q=vec3(vXY*.16,3.); float a=vn(q)*.55+vn(q*2.6)*.3+vn(q*6.5)*.15; float oil=smoothstep(.62,.78,a); float dust=smoothstep(.52,.22,a)*.45; float worn=exp(-pow((min(vE.x,vE.y)-3.2)/2.2,2.))*.35; if(uPhoto<.5){ diffuseColor.rgb*=mix(1.,.80,oil)*(1.+dust*.35+worn); roughnessFactor=mix(roughnessFactor,.22,oil*.6); roughnessFactor=clamp(roughnessFactor+dust*.22-worn*.25,.08,1.); metalnessFactor*=1.-dust*.35; } else { diffuseColor.rgb*=.92+.2*a; roughnessFactor=clamp(roughnessFactor+(a-.5)*.12,.05,1.); }
 			 float e=min(vE.x,vE.y); diffuseColor.rgb*=1.-.62*exp(-e*.95)-.2*exp(-e*.25); }`)
-			.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=ledc(vE.z,t,alarm)*(exp(-vE.x*.42)+exp(-vE.y*.42))*(diffuseColor.rgb*.34+.004);`); };
+			.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=(1.-uPhoto)*ledc(vE.z,t,alarm)*(exp(-vE.x*.42)+exp(-vE.y*.42))*(diffuseColor.rgb*.34+.004);`); };
 	return m;
 }
 /** Balls: polished resin marbles. Their outline comes from the simulation, so every dent is real. */
@@ -97,9 +105,9 @@ const barGeo = () => { const s = new THREE.Shape(); const p = [[-0.875, -0.35], 
 export function makeActors(scene, m) {
 	const k = {};
 	k.pegB = new Kit(scene, 420, [[barGeo(), m.bar]]);
-	k.pegC = new Kit(scene, 840, [[G.lathe([[0, -0.85], [0.35, -0.85], [0.35, 0.72], [0.31, 0.83], [0.22, 0.875], [0, 0.875]], 'z', 20), m.steel]]);
+	k.pegC = new Kit(scene, 840, [[G.lathe([[0, -0.85], [0.35, -0.85], [0.35, 0.72], [0.31, 0.83], [0.22, 0.875], [0, 0.875]], 'z', 20), m.pin]]);
 	const blade = [0, 1, 2, 3].map(i => G.box(1.95, 0.66, 0.3, 1.2, 0, 0.25, 0, 0.09).rotateX(0.32).rotateZ(i * Math.PI / 2)), tip = [0, 1, 2, 3].map(i => G.box(0.34, 0.7, 0.34, 2.12, 0, 0.25, 0, 0.1).rotateX(0.32).rotateZ(i * Math.PI / 2));
-	k.mill = new Kit(scene, 14, [[blade, m.paint], [tip, m.rubber], [[G.lathe([[0, -1.2], [0.85, -1.2], [0.8, -1.02], [0.36, -0.9], [0.3, -0.2], [0.55, -0.12], [0.6, 0.35], [0.46, 0.66], [0.2, 0.82], [0, 0.85]], 'z', 32), ...[0, 1, 2, 3, 4, 5].map(i => G.cyl(0.07, 0.07, 0.12, Math.cos(i * 1.047) * 0.42, Math.sin(i * 1.047) * 0.42, 0.62, 'z', 6))], m.steel]]);
+	k.mill = new Kit(scene, 14, [[blade, m.paint], [tip, m.rubber], [[G.lathe([[0, -1.2], [0.85, -1.2], [0.8, -1.02], [0.36, -0.9], [0.3, -0.2], [0.55, -0.12], [0.6, 0.35], [0.46, 0.66], [0.2, 0.82], [0, 0.85]], 'z', 32), ...[0, 1, 2, 3, 4, 5].map(i => G.cyl(0.07, 0.07, 0.12, Math.cos(i * 1.047) * 0.42, Math.sin(i * 1.047) * 0.42, 0.62, 'z', 6))], m.pin]]);
 	// guardian: ceramic turret with an amber hexagonal crystal emitter (barrel along +X)
 	const ring = G.tor(0.98, 0.13, 0, 0, 0, 0, 0), fins = [-1, 1].map(s => G.box(1.15, 0.2, 0.7, -0.35, s * 0.86, 0.1, s * 0.5));
 	const T = [[[G.sph(0.82, 0, 0, 0.2, 1.08, 0.9, 0.92, 32), ...fins], m.ceramic], [[ring, G.cyl(0.42, 0.52, 0.5, 0.75, 0, 0.2, 'x', 28), G.tor(0.47, 0.07, 1.0, 0, 0.2, 0, Math.PI / 2)], m.copper], [[G.cyl(0.72, 0.6, 0.9, 0, 0, -0.6), G.cyl(0.95, 0.95, 0.22, 0, 0, -1.05), G.box(0.5, 0.16, 0.5, -0.8, 0, 0.55)], m.dark], [[G.hex(0.26, 0.7, 0.36, 1.2, 0, 0.2), G.hex(0.15, 0.4, 0.3, -0.45, 0.32, 0.95, 'y').rotateX(0.5), G.hex(0.12, 0.3, 0.24, -0.15, -0.1, 0.98, 'y').rotateX(1.1)], m.amber]];
@@ -121,20 +129,23 @@ export function makeActors(scene, m) {
 	k.rocket = new Kit(scene, 12, [[[G.lathe([[0, 0.75], [0.12, 0.62], [0.22, 0.35], [0.24, -0.4], [0.17, -0.55], [0, -0.55]], 'y', 20)], m.ceramic], [[0, 1, 2].map(i => G.box(0.32, 0.36, 0.05, 0.3, -0.38, 0).rotateY(i * 2.09)), m.red]]);
 	k.ice = new Kit(scene, 50, [[new THREE.DodecahedronGeometry(1, 0), m.ice]], { cast: false });
 	k.shard = new Kit(scene, 800, [[new THREE.TetrahedronGeometry(1, 0), m.shard]]);
-	k.clamp = new Kit(scene, 260, [[[G.box(0.55, 1.65, 0.62, 0, 0, 1.05, 0, 0.12)], m.dark], [[-0.5, 0.5].map(y => G.cyl(0.12, 0.12, 0.12, 0, y, 1.4, 'z', 6)), m.steel]]);
-	k.deck = new Kit(scene, 1, [[[G.lathe([[0, -0.6], [2, -0.75], [7.2, -0.35], [8.6, -0.1], [8.8, 0.05], [8.6, 0.2], [0, 0.2]], 'y', 72)], m.dark], [[G.tor(8.75, 0.12, 0, 0.05, 0, Math.PI / 2, 0, 90), G.tor(5.4, 0.05, 0, 0.22, 0, Math.PI / 2, 0, 80)], m.warmGlow]]);
-	k.cap = new Kit(scene, 1, [[[G.box(0.7, 10.9, 2.9, 0.2, 0, -0.25, 0, 0.16)], m.dark], [[G.box(0.2, 8.6, 0.2, -0.1, 0, 1.25, 0, 0.04)], m.warmGlow]]);
-	k.post = new Kit(scene, 4, [[[G.box(0.9, 0.9, 5.4, 0, 0, 1.0, 0, 0.14)], m.dark], [[G.box(1.02, 1.02, 0.18, 0, 0, 2.6), G.box(1.02, 1.02, 0.18, 0, 0, 3.2)], m.warmGlow]]);
+	k.clamp = new Kit(scene, 260, [[[G.box(0.55, 1.65, 0.62, 0, 0, 1.05, 0, 0.12)], m.dark], [[-0.5, 0.5].map(y => G.cyl(0.12, 0.12, 0.12, 0, y, 1.4, 'z', 6)), m.pin]]);
+	k.deck = new Kit(scene, 1, [[[G.lathe([[0, -0.6], [2, -0.75], [7.2, -0.35], [8.6, -0.1], [8.8, 0.05], [8.6, 0.2], [0, 0.2]], 'y', 72)], m.plinth], [[G.tor(8.75, 0.12, 0, 0.05, 0, Math.PI / 2, 0, 90), G.tor(5.4, 0.05, 0, 0.22, 0, Math.PI / 2, 0, 80)], m.trim]]);
+	k.cap = new Kit(scene, 1, [[[G.box(0.7, 10.9, 2.9, 0.2, 0, -0.25, 0, 0.16)], m.plinth], [[G.box(0.2, 8.6, 0.2, -0.1, 0, 1.25, 0, 0.04)], m.trim]]);
+	k.post = new Kit(scene, 4, [[[G.box(0.9, 0.9, 5.4, 0, 0, 1.0, 0, 0.14)], m.plinth], [[G.box(1.02, 1.02, 0.18, 0, 0, 2.6), G.box(1.02, 1.02, 0.18, 0, 0, 3.2)], m.trim]]);
 	// back structure: long pipes and trusses under the track
 	const pipe = []; for (const [x, r] of [[13, 0.7], [15.2, 0.4], [31, 0.7], [33.2, 0.4], [23, 1.1]]) pipe.push(G.cyl(r, r, 168, x, -76, -5.4 - r, 'y', 16)); for (const [y, r] of [[-147.5, 0.7], [-158, 0.5], [-153, 1.0]]) pipe.push(G.cyl(r, r, 170, 113, y, -5.2 - r, 'x', 16));
 	const truss = []; for (let i = 0; i < 28; i++) { const y = 4 - i * 5.8; truss.push(G.box(26, 0.5, 0.5, 23, y, -3.6), G.box(0.5, 0.5, 2, 16, y, -2.7), G.box(0.5, 0.5, 2, 30, y, -2.7)); } for (let i = 0; i < 27; i++) { const x = 36 + i * 5.9; truss.push(G.box(0.5, 14, 0.5, x, -153, -4.4), G.box(0.5, 0.5, 2.4, x, -150, -3.2), G.box(0.5, 0.5, 2.4, x, -156, -3.2)); }
-	for (const [g, mt] of [[pipe, m.steel], [truss, m.dark]]) { const q = new THREE.Mesh(merge(g), mt); q.receiveShadow = true; scene.add(q); }
+	for (const [g, mt] of [[pipe, m.pipe], [truss, m.truss]]) { const q = new THREE.Mesh(merge(g), mt); q.receiveShadow = true; scene.add(q); }
 	return k;
 }
 export function makeCat(scene) {
 	const t = tex('cat', true); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const nm = tex('cat_n'); nm.generateMipmaps = false; nm.minFilter = THREE.LinearFilter; const mat = new THREE.MeshPhysicalMaterial({ map: t, normalMap: nm, color: 0x8a8494, normalScale: new THREE.Vector2(0.9, 0.9), envMapIntensity: 0.5, roughness: 0.8, sheen: 0.12, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xd8c4ff), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.16 });
 	const g = new THREE.PlaneGeometry(19, 19), m = new THREE.Mesh(g, mat); m.renderOrder = 5; m.castShadow = true; scene.add(m);
-	return { m, frame(i) { const u = g.attributes.uv, c = i % 6, r = i / 6 | 0, e = 2.5 / 1536; u.setXY(0, c / 6 + e, 1 - r / 6 - e); u.setXY(1, (c + 1) / 6 - e, 1 - r / 6 - e); u.setXY(2, c / 6 + e, 1 - (r + 1) / 6 + e); u.setXY(3, (c + 1) / 6 - e, 1 - (r + 1) / 6 + e); u.needsUpdate = true; } };
+	const pl = tex('plate'), acr = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, clearcoat: 1, transparent: true, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 });
+	acr.onBeforeCompile = s => { s.uniforms.pl = { value: pl }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 pu;').replace('#include <begin_vertex>', '#include <begin_vertex>\n pu=uv;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 pu; uniform sampler2D pl;').replace('#include <opaque_fragment>', `vec4 q=texture2D(pl,pu); float in_=smoothstep(.35,.65,q.r); if(in_<.01) discard; float edge=1.-smoothstep(.0,.16,q.b); float f=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); outgoingLight=outgoingLight*.10+totalSpecular*1.0+vec3(.80,.90,.92)*edge*.60; diffuseColor.a=in_*clamp(.05+edge*.62+f*.4+dot(totalSpecular,vec3(.5)),0.,.95);\n#include <opaque_fragment>`); };
+	const plate = new THREE.Mesh(new THREE.PlaneGeometry(19 * 1.25, 19 * 1.25), acr), foot = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.5, 5.2), new THREE.MeshPhysicalMaterial({ color: 0xf2fbff, roughness: 0.04, transparent: true, opacity: 0.10, clearcoat: 1, envMapIntensity: 1.3, depthWrite: false })); plate.position.z = 0.16; plate.renderOrder = 6; foot.position.set(0.8, -9.2, 0); foot.renderOrder = 4; plate.visible = foot.visible = false; m.add(plate, foot);
+	return { m, plate, foot, frame(i) { const u = g.attributes.uv, c = i % 6, r = i / 6 | 0, e = 2.5 / 1536; u.setXY(0, c / 6 + e, 1 - r / 6 - e); u.setXY(1, (c + 1) / 6 - e, 1 - r / 6 - e); u.setXY(2, c / 6 + e, 1 - (r + 1) / 6 + e); u.setXY(3, (c + 1) / 6 - e, 1 - (r + 1) / 6 + e); u.needsUpdate = true; } };
 }
 export function makeFinish(scene) {
 	const c = document.createElement('canvas'); c.width = 1024; c.height = 192; const x = c.getContext('2d'); x.fillStyle = '#120a02'; x.fillRect(0, 0, 1024, 192); x.fillStyle = '#ffb648'; x.font = '900 150px "Arial Black",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('FINISH', 512, 104);
@@ -158,4 +169,25 @@ export function makeDecals(scene) {
 	P(23, -6.2, 20, 2.5, ...row(3), W); P(23, -9.2, 24, 1.3, 0, 0.625, 1, 0.75, Y); P(23, -38.5, 15, 1.9, ...row(0), W); P(23, -76, 11, 11, 0.38, 0.76, 0.62, 1, Y); P(23, -98, 13, 1.6, ...row(1), W); for (const y of [-28, -58, -112, -132]) P(23, y, 3.4, 4.2, 0.03, 0.77, 0.22, 0.98, W);
 	for (const [x0, w, h, u, col, r] of [[62, 15, 1.9, row(2), W, 0], [98, 3.4, 4.2, [0.03, 0.77, 0.22, 0.98], W, Math.PI / 2], [128, 17, 2.1, row(4), W, 0], [158, 3.4, 4.2, [0.03, 0.77, 0.22, 0.98], W, Math.PI / 2], [180.5, 8, 1.3, [0, 0.625, 0.4, 0.75], Y, Math.PI / 2]]) P(x0, -153, w, h, ...u, col, { r, wave: x0 * 10 });
 	return list;
+}
+
+/** Swap every surface between the space set and the photographed wooden toy. */
+export function makeTheme(m, decals, fin) {
+	const L = n => { const t = tex(n, n === 'wood', true); return t; }; let W = null; const base = new Map(), all = Object.entries(m).filter(([, v]) => v.isMeshStandardMaterial);
+	for (const [k, v] of all) base.set(k, { color: v.color.clone(), metalness: v.metalness, roughness: v.roughness, env: v.envMapIntensity, ei: v.emissiveIntensity, map: v.map, normalMap: v.normalMap, roughnessMap: v.roughnessMap, metalnessMap: v.metalnessMap, ns: v.normalScale?.clone(), cc: v.clearcoat });
+	const B = { color: 0xd9a441, metalness: 1, roughness: 0.24, env: 1.15, dirt: 0.45 }, P = {
+		rail: { wood: 1, tint: [1.55, 1.42, 1.2], metalness: 0, roughness: 0.42, env: 0.8, ns: 0.0, rm: null }, bar: { wood: 1, tint: [1.35, 1.12, 0.95], metalness: 0, roughness: 0.38, env: 0.9, cc: 0.35 }, pin: B, gold: B, copper: { ...B, color: 0xc9824f },
+		truss: { wood: 1, tint: [1.0, 0.92, 0.85], metalness: 0, roughness: 0.6, env: 0.6 }, pipe: { wood: 1, tint: [1.8, 1.75, 1.65], metalness: 0, roughness: 0.5, env: 0.7 }, plinth: { wood: 1, tint: [0.75, 0.68, 0.62], metalness: 0, roughness: 0.35, env: 0.9 },
+		dark: { color: 0x2a2826, metalness: 0.85, roughness: 0.45, dirt: 0.4 }, steel: { color: 0xc9c8c4, metalness: 1, roughness: 0.25, dirt: 0.35 }, paint: { color: 0xd8921c, dirt: 0.5 }, ceramic: { color: 0xe4dfd4, dirt: 0.3 }, red: { dirt: 0.4 }, amber: { color: 0xd9822a, ei: 0.12 },
+		floor: { color: 0xffffff, metalness: 0, roughness: 1, env: 0.75, tex: 1, ns: 0.9 } };
+	const led = m.led, brass = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: 0.22, side: THREE.DoubleSide }), deco = decals.map(d => d.material.color.clone());
+	return (photo, sweeps) => {
+		if (photo && !W) { W = { map: L('wood'), n: L('wood_n'), r: L('wood_r') }; for (const t of Object.values(W)) t.repeat.set(25.6 / 24, 25.6 / 48); WOOD.value = W.map; }
+		led.uniforms.uPhoto.value = photo ? 1 : 0; for (const w of sweeps) w.m[2].material = photo ? brass : led;
+		for (const [k, v] of all) { const b = base.get(k), p = photo ? P[k] ?? {} : {}; v.color.set(p.color ?? b.color); v.metalness = p.metalness ?? b.metalness; v.roughness = p.roughness ?? b.roughness; v.envMapIntensity = p.env ?? b.env; if ('ei' in p || b.ei !== undefined) v.emissiveIntensity = p.ei ?? b.ei; if (b.cc !== undefined) v.clearcoat = p.cc ?? b.cc; if (b.ns) p.ns !== undefined ? v.normalScale.setScalar(p.ns) : v.normalScale.copy(b.ns);
+			if (p.tex) { v.map = W.map; v.normalMap = W.n; v.roughnessMap = W.r; v.metalnessMap = W.r; } else { v.map = b.map; v.normalMap = b.normalMap; v.roughnessMap = b.roughnessMap; v.metalnessMap = b.metalnessMap; }
+			const u = v.userData.u; if (u) { u.uWood.value = p.wood ?? 0; u.uTint.value.setRGB(...(p.tint ?? [1, 1, 1])); u.uDirt.value = p.dirt ?? (photo ? 0.5 : 1); } }
+		m.trim.color.setRGB(...(photo ? [0.55, 0.36, 0.14] : [3.4, 1.9, 0.6])); m.cyanGlow.color.setRGB(...(photo ? [0.45, 1.3, 1.2] : [0.6, 2.6, 2.4]));
+		decals.forEach((d, i) => { d.material.color.set(photo ? 0x1d110a : deco[i]); d.material.roughness = photo ? 0.5 : 0.62; }); fin.sign.material.color.setScalar(photo ? 0.75 : 2.1);
+	};
 }
