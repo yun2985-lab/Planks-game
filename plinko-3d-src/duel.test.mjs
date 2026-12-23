@@ -7,7 +7,7 @@ for (const [n, h, seed] of [[8, 1, 11], [8, 3, 22], [8, 8, 33], [2, 2, 44], [4, 
 	begin(B, 5, 2, 999); for (let i = 0; i < 2500; i++) B.d.step([], 1 / 60);
 	begin(A, n, h, seed); const start = freeze(A.s); thaw(B.s, start); let copied = false, bad = -1, badC = -1, size = 0, sz = 0, air = 0, t0 = performance.now(), tf = 0, L = 7;
 	for (let i = 0; i < 60 * 300 && A.s.state.mode !== 'FINISHED'; i++) {
-		const f = []; for (let p = 0; p < h; p++) { L = (L * 48271) % 2147483647; if (L % 40 === 0) { const me = A.s.balls[p], o = A.s.balls[(p + 1 + L % (n - 1)) % n]; f.push([p, Math.atan2(o.y - me.y, o.x - me.x) + ((L % 100) / 100 - .5) * .3]); } }
+		const f = []; for (let p = 0; p < h; p++) { L = (L * 48271) % 2147483647; if (L % 120 === 0) { const me = A.s.balls[p], o = A.s.balls[(p + 1 + L % (n - 1)) % n]; f.push([p, Math.atan2(o.y - me.y, o.x - me.x) + ((L % 100) / 100 - .5) * .3]); } }
 		if (i === 1500 || i === 3000) { const q = performance.now(), t = freeze(A.s); tf = performance.now() - q; size = t.length; sz = gzipSync(t).length; thaw(C.s, t); copied = true; }
 		A.d.step(f, 1 / 60); B.d.step(f, 1 / 60); if (copied) C.d.step(f, 1 / 60); if (A.s.balls.some(b => b.air_t >= 0)) air++;
 		const a = print(A.s); if (bad < 0 && a !== print(B.s)) bad = i; if (copied && badC < 0 && a !== print(C.s)) badC = i;

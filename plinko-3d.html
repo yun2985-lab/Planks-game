@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05060f">
-<title>우주 지렁이 레이스 3D · v7</title>
+<title>우주 지렁이 레이스 3D · v8</title>
 <style>
 :root{color-scheme:dark;--ink:#f3f1ff;--dim:#a9a7c9;--gold:#ffc873;--line:rgba(255,255,255,.14);--glass:rgba(12,12,28,.62)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -43,7 +43,7 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 .chk{display:flex!important;align-items:center;gap:10px;min-height:44px;font-size:14px!important;color:var(--ink)!important}.chk input{width:22px;height:22px;accent-color:var(--gold)}#mpe{color:#ffb4a6!important;margin:10px 0 0!important;min-height:0}#mpe:empty{display:none}
 #aim{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none}#aim i{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.75);box-shadow:0 0 6px rgba(0,0,0,.6),inset 0 0 6px rgba(0,0,0,.4)}#aim i:before{content:"";position:absolute;left:19px;top:19px;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 4px #000}#aim.dim i{opacity:.45}#aim.top>i{display:none}
 #lock{position:absolute;width:58px;height:58px;margin:-29px;border:3px solid #ff4b3e;border-radius:12px;opacity:0;box-shadow:0 0 10px rgba(255,60,40,.7)}#aim.hot #lock{opacity:1}#aim.hot i{border-color:#ff6a58}
-#fire{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 78px);width:96px;height:96px;min-height:0;padding:0;border-radius:50%;border:0;background:radial-gradient(circle at 38% 30%,#ff8a70,#c81e14 68%);font-size:22px;font-weight:800;touch-action:none;box-shadow:0 6px 22px rgba(0,0,0,.5)}#fire:disabled{background:rgba(20,16,30,.72);color:var(--dim)}#fire svg{position:absolute;inset:0;transform:rotate(-90deg)}#fire circle{fill:none;stroke:rgba(255,255,255,.18);stroke-width:6}#fire #ring{stroke:#ffc873;stroke-dasharray:0 100}#fire b{position:relative}
+#fire{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 78px);width:96px;height:96px;min-height:0;padding:0;border-radius:50%;border:0;background:radial-gradient(circle at 38% 30%,#ff8a70,#c81e14 68%);font-size:22px;font-weight:800;touch-action:none;box-shadow:0 6px 22px rgba(0,0,0,.5)}#fire:disabled{background:rgba(20,16,30,.72);color:var(--dim)}#fire svg{position:absolute;inset:0;transform:rotate(-90deg)}#fire circle{fill:none;stroke:rgba(255,255,255,.18);stroke-width:6}#fire #ring{stroke:#ffc873;stroke-dasharray:0 100}#fire b{position:relative;display:block;margin-top:-14px}#fc{position:absolute;left:0;right:0;bottom:19px;font-size:15px;font-weight:700;color:#ffe2ae;font-variant-numeric:tabular-nums}#fc.max{color:#fff}#fc.up{animation:up .35s}@keyframes up{40%{transform:scale(1.45)}}
 #warnm{position:fixed;left:50%;top:27%;transform:translateX(-50%);padding:9px 16px;border-radius:12px;background:rgba(200,24,14,.88);font-weight:800;pointer-events:none;white-space:nowrap}#warnm:before{content:"";position:fixed;left:-50vw;right:-50vw}
 #cd{position:fixed;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:#fff;text-shadow:0 4px 30px #000;pointer-events:none}
 @media (min-width:760px){#say{left:50%;right:auto;transform:none;margin-left:-190px;width:380px;text-align:center;top:14px}#lob{right:auto;width:470px;background:linear-gradient(90deg,rgba(5,5,16,.85),transparent)}}
@@ -60,7 +60,7 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 <div id="aim" hidden><i></i><span id="lock"></span></div>
 <div id="warnm" hidden>미사일이 와요!</div>
 <div id="cd" hidden></div>
-<button id="fire" hidden aria-label="미사일 발사"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle id="ring" cx="50" cy="50" r="45" pathLength="100"/></svg><b id="ft">10</b></button>
+<button id="fire" hidden aria-label="미사일 발사"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle id="ring" cx="50" cy="50" r="45" pathLength="100"/></svg><b id="ft">발사</b><span id="fc">1발</span></button>
 <section id="rank" hidden><header><span id="rt">실시간 순위</span><button id="rc" aria-label="닫기">✕</button></header><ol id="list"></ol></section>
 <div id="bot"><button id="home" hidden></button><button id="again" hidden>한 번 더</button><button id="cam" aria-pressed="true">1인칭 자동</button><button id="rb">순위</button></div>
 </div>
@@ -87,6 +87,6 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 </div>
 </div></div>
 <div id="load">3D 트랙을 준비하고 있어요…</div>
-<script type="module" src="./plinko-3d/game.js?v=7"></script>
+<script type="module" src="./plinko-3d/game.js?v=8"></script>
 </body>
 </html>
