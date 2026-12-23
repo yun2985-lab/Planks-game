@@ -1,7 +1,7 @@
 // Multiplayer: room screens, clock following, aiming and firing. The race itself is run by duel.js.
 import * as THREE from 'three';
 import { Duel, freeze, thaw, print, lockOn, airZ, RELOAD, STACK, SPEED } from './duel.js';
-const NET = './net.js?v=8', $ = q => document.querySelector(q), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), STEP = 1 / 60, DELAY = 5;
+const NET = './net.js?v=9', $ = q => document.querySelector(q), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), STEP = 1 / 60, DELAY = 5;
 const mem = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -12,9 +12,11 @@ export function makeMulti(ctx) {
 	const duel = new Duel(sim, {
 		fire: (b, T) => { if (b.id === M.me) navigator.vibrate?.(25); },
 		hit: (b, s) => { M.booms.push({ x: b.x, y: b.y, r: b.r, at: ctx.clock() }); if (b.id === M.me) { M.shake = 1; navigator.vibrate?.([60, 40, 90]); ctx.say(`💥 ${name(s.p)}의 미사일에 맞았어요`); } else if (s.p === M.me) ctx.say(`🎯 ${name(b.id)} 명중!`); },
+		made: p => { if (p === M.me) { ctx.say('⚡ 미사일 10발이 광선으로 바뀌었어요!'); navigator.vibrate?.([30, 30, 30]); } },
+		blast: (b, q) => { M.booms.push({ x: b.x, y: b.y, r: b.r, at: ctx.clock(), big: true }); if (b.id === M.me) { M.shake = 1.4; navigator.vibrate?.([120, 40, 160]); ctx.say(`⚡ ${name(q.p)}의 광선에 맞았어요`); } else if (q.p === M.me) ctx.say(`⚡ ${name(b.id)} 광선 명중!`); },
 		fizzle: s => { M.booms.push({ x: s.x, y: s.y, r: 5, at: ctx.clock(), small: true }); },
 	});
-	M.air = b => b.air_t >= 0 ? airZ({ air_t: Math.max(0, b.air_t + (ctx.alpha() - 1) * STEP) }) : 0;
+	M.air = b => b.air_t >= 0 ? airZ({ big: b.big, air_t: Math.max(0, b.air_t + (ctx.alpha() - 1) * STEP) }) : 0;
 
 	// ---------- clock: the host runs freely, the others stay a few steps behind what it has confirmed
 	function one(list) { ctx.snap(); duel.step(list, STEP); ctx.after(); }
@@ -55,7 +57,7 @@ export function makeMulti(ctx) {
 	// ---------- room screens
 	const how = $('#how').textContent;
 	function note(s) { $('#mpe').textContent = s; }
-	function panel(k) { $('#solo').hidden = k !== 'off'; $('#mp').hidden = k === 'off'; $('#mpin').hidden = k !== 'in'; $('#mprm').hidden = k !== 'room'; $('#mpo').setAttribute('aria-pressed', k !== 'off'); note(''); $('#how').textContent = k === 'off' ? how : '화면을 끌어 조준하고 발사 버튼을 눌러요. 미사일은 5초마다 한 발씩, 10발까지 모여요. 맞은 구슬은 위로 튕겨 올라가요. 경기 중에 1인칭과 위에서 보기를 바꿀 수 있어요.'; M.panel = k; if (k === 'room') seats(); }
+	function panel(k) { $('#solo').hidden = k !== 'off'; $('#mp').hidden = k === 'off'; $('#mpin').hidden = k !== 'in'; $('#mprm').hidden = k !== 'room'; $('#mpo').setAttribute('aria-pressed', k !== 'off'); note(''); $('#how').textContent = k === 'off' ? how : '화면을 끌어 조준하고 발사 버튼을 눌러요. 미사일은 5초마다 한 발씩 모이고, 10발이 되면 강력한 광선으로 바뀌어요. 맞은 구슬은 위로 튕겨 올라가요. 경기 중에 1인칭과 위에서 보기를 바꿀 수 있어요.'; M.panel = k; if (k === 'room') seats(); }
 	function seats() {
 		const i = M.info; if (!i) return; const n = i.bots ? 8 : i.players.length, H = M.net?.host ?? i.you === 0; $('#rcode').textContent = i.code; $('#seats').innerHTML = Array.from({ length: 8 }, (_, k) => { const p = i.players[k], bot = !p && i.bots; return `<li class="${p ? '' : 'off'}"><i style="background:${p || bot ? css(sim.player_color(k, n)) : 'transparent'}"></i>${p ? esc(p.name) : bot ? '컴퓨터' : '빈자리'}<em>${k === i.you ? '나' : k === 0 ? '방장' : ''}</em></li>`; }).join('');
 		$('#botl').hidden = !H; $('#bots').checked = i.bots; document.querySelectorAll('[data-skill]').forEach(b => b.setAttribute('aria-pressed', b.dataset.skill === i.players[i.you]?.skill)); const g = $('#mgo'), few = !i.bots && i.players.length < 2; g.disabled = !H || few; g.textContent = !H ? (i.busy ? '경기 중 · 다음 판에 같이 해요' : '방장이 시작하면 출발해요') : few ? '친구를 기다리는 중' : '게임 시작';
@@ -78,16 +80,18 @@ export function makeMulti(ctx) {
 	M.swap = (toPov, v) => { mem.set('mp-view', toPov ? 'pov' : 'top'); hold = null; if (!M.alive()) return; if (toPov) { const f = ctx.forward(), a = M.angle(); let d = Math.atan2(f[1], f[0]) + a; d = Math.atan2(Math.sin(d), Math.cos(d)); v.uy = topA === null && stick < 0 ? 0 : d / 1.2; v.up = 0; topA = null; stick = -1; } else { topA = Math.abs(v.uy) > 0.05 ? world(M.dir) : null; stick = -1; } idle = 0; };
 	M.turn = (dx, dy, v) => { v.uy += dx * 0.0042; if (v.uy > 2.618) v.uy -= 5.236; if (v.uy < -2.618) v.uy += 5.236; v.up = clamp(v.up + dy * 0.004, -0.5, 0.55); idle = 0; }; // yaw is uy * 1.2, so one full turn = 5.236
 	M.rest = (dt, v, held) => { if (ctx.aiming() === 'top') { if (hold) point(); const k = keys.has('ArrowRight') - keys.has('ArrowLeft'); if (k) { topA = M.angle() + k * dt * 2; stick = -1; idle = 0; } idle += dt; if (idle > 8 && !held) { topA = null; } return; } if (keys.size) { const s = dt * 1.5 / 0.0042; M.turn((keys.has('ArrowRight') - keys.has('ArrowLeft')) * s, (keys.has('ArrowDown') - keys.has('ArrowUp')) * s * 0.5, v); } idle = held ? 0 : idle + dt; if (idle > 4) { const e = Math.exp(-dt * 2); v.uy *= e; v.up *= e; } };
-	const keys = new Set(); addEventListener('keydown', e => { if (!M.on || e.target.tagName === 'INPUT') return; if (e.key === ' ') { e.preventDefault(); if (!e.repeat) shoot(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); keys.add(e.key); } }); addEventListener('keyup', e => keys.delete(e.key)); addEventListener('blur', () => keys.clear());
+	const keys = new Set(); addEventListener('keydown', e => { if (!M.on || e.target.tagName === 'INPUT') return; if (e.key === ' ') { e.preventDefault(); if (!e.repeat) shoot(); } else if (e.key === 'Enter') { if (!e.repeat) beam(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); keys.add(e.key); } }); addEventListener('keyup', e => keys.delete(e.key)); addEventListener('blur', () => keys.clear());
 	const ready = () => { const b = M.alive(); return b && sim.mp && sim.state.mode === 'RACING' && sim.mp.ammo[M.me] > 0 && !(b.warp_t >= 0) && !M.sent; };
 	function shoot() { if (!ready() || !ctx.aiming()) return; const a = M.angle(); M.sent = performance.now(); M.shotNo = sim.mp.fired[M.me]; idle = 0; if (M.net) M.net.fire(a); else pend.push([M.me, Math.round(a * 1e4) / 1e4]); } M.shoot = shoot; M.ready = ready;
+	function beam() { const b = M.alive(); if (!b || !sim.mp?.beam[M.me] || b.warp_t >= 0 || !ctx.aiming() || performance.now() - (M.rayAt ?? -1e4) < 1200) return; M.rayAt = performance.now(); idle = 0; const a = M.angle(); if (M.net) M.net.fire(a, 1); else pend.push([M.me, Math.round(a * 1e4) / 1e4, 1]); } M.beam = beam;
+	$('#ray').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); beam(); });
 	$('#fire').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); shoot(); });
 	const P = new THREE.Vector3(); let shown = '';
 	const hud = M.hud = () => {
-		const b = M.alive(), ride = b && ctx.aiming(), F = $('#fire'); $('#aim').hidden = !ride; $('#aim').classList.toggle('top', ride === 'top'); F.hidden = !b; const cd = M.on && !(sim.mp?.tick > 0) ? Math.ceil((goAt - performance.now()) / 1000) : 0; $('#cd').hidden = cd <= 0; if (cd > 0) $('#cd').textContent = cd; if (!b || !sim.mp) { $('#warnm').hidden = true; return; }
+		const b = M.alive(), ride = b && ctx.aiming(), F = $('#fire'); $('#aim').hidden = !ride; $('#aim').classList.toggle('top', ride === 'top'); F.hidden = !b; $('#ray').hidden = !(b && sim.mp?.beam[M.me]); $('#ray').disabled = !ride; const cd = M.on && !(sim.mp?.tick > 0) ? Math.ceil((goAt - performance.now()) / 1000) : 0; $('#cd').hidden = cd <= 0; if (cd > 0) $('#cd').textContent = cd; if (!b || !sim.mp) { $('#warnm').hidden = true; return; }
 		const m = sim.mp, n = m.ammo[M.me], full = n >= STACK, w = performance.now() - M.sent; if (M.sent && (m.fired[M.me] !== M.shotNo ? w > 350 : w > 1500)) M.sent = 0; const ok = ready(), txt = n > 0 ? '발사' : String(Math.ceil((RELOAD - m.load[M.me]) / 60)); if (n !== M.seen) { const c = $('#fc'); c.textContent = `${n}발`; c.classList.toggle('max', full); if (n > (M.seen ?? 0)) { c.classList.remove('up'); void c.offsetWidth; c.classList.add('up'); } M.seen = n; } if (txt !== shown) $('#ft').textContent = shown = txt; F.disabled = !(n > 0) || !ride || b.warp_t >= 0; $('#ring').style.strokeDasharray = `${full ? 100 : m.load[M.me] / RELOAD * 100} 100`; $('#aim').classList.toggle('dim', !ok);
 		target = ride ? lockOn(sim, b, M.angle()) : null; let hot = false; if (target) { const [x, y, z] = ctx.at(target); ctx.cam.updateMatrixWorld(); P.set(x, y, z).project(ctx.cam); if (P.z < 1 && Math.abs(P.x) < 1.1) { hot = true; $('#lock').style.transform = `translate(${P.x * innerWidth / 2}px,${clamp(-P.y, -0.8, 0.7) * innerHeight / 2}px)`; } } $('#aim').classList.toggle('hot', hot);
-		$('#warnm').hidden = !sim.mp.shots.some(s => s.to === M.me && Math.hypot(s.x - b.x, s.y - b.y) < 1000);
+		const ray = m.rays.some(q => q.to === M.me); $('#warnm').textContent = ray ? '광선이 와요!' : '미사일이 와요!'; $('#warnm').hidden = !ray && !sim.mp.shots.some(s => s.to === M.me && Math.hypot(s.x - b.x, s.y - b.y) < 1000);
 	};
 	return M;
 }
