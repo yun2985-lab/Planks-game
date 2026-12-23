@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05060f">
-<title>우주 지렁이 레이스 3D · v11</title>
+<title>우주 지렁이 레이스 3D · v12</title>
 <style>
 :root{color-scheme:dark;--ink:#f3f1ff;--dim:#a9a7c9;--gold:#ffc873;--line:rgba(255,255,255,.14);--glass:rgba(12,12,28,.62)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -35,7 +35,7 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 #members{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}#members li{flex:none;display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line);font-size:13px;font-weight:600}#members em{font-style:normal;font-weight:500}
 .go{display:flex;gap:10px}#go,#again{background:linear-gradient(#ffd48a,#f0a23c);color:#2a1600;border-color:#ffe1ae;font-weight:800}#go{flex:1;font-size:18px;min-height:54px}#reroll{min-height:54px}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#05060f;color:var(--dim);transition:opacity .6s}#load.off{opacity:0;pointer-events:none}
-.looks{display:flex;gap:8px;margin-bottom:12px}.looks .seg{flex:1;margin:0}#mpo{border-radius:16px;font-weight:700;line-height:1.15;color:#ffe2ae;border-color:rgba(255,200,115,.55);white-space:nowrap}#mpo small{display:block;font-size:11px;font-weight:500;color:var(--dim)}#mpo[aria-pressed=true]{background:rgba(255,200,115,.2)}
+#mpo{border-radius:16px;font-weight:700;line-height:1.15;color:#ffe2ae;border-color:rgba(255,200,115,.55);white-space:nowrap}#mpo small{display:block;font-size:11px;font-weight:500;color:var(--dim)}#mpo[aria-pressed=true]{background:rgba(255,200,115,.2)}
 #mp label{display:block;font-size:13px;color:var(--dim);margin:0 0 6px 2px}#mp input:not([type=checkbox]){font:inherit;font-size:17px;color:var(--ink);background:rgba(0,0,0,.42);border:1px solid var(--line);border-radius:14px;height:50px;padding:0 14px;width:100%;min-width:0;margin-bottom:12px;user-select:text;-webkit-user-select:text}#mp input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .gold{background:linear-gradient(#ffd48a,#f0a23c);color:#2a1600;border-color:#ffe1ae;font-weight:800;min-height:54px;font-size:17px}#mk{width:100%;margin-bottom:18px}#mp .go input{margin:0;flex:1}#jn{flex:none;font-weight:700}.plain{border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--dim);width:100%;margin-top:6px}#mgo{flex:1}#mgo:disabled{background:var(--glass);color:var(--dim);border-color:var(--line);font-weight:600;font-size:15px}#lv{min-height:54px}
 .code{display:flex;align-items:center;gap:10px;margin-bottom:12px}.code span{color:var(--dim);font-size:13px}.code b{font-size:30px;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--gold);flex:1}
@@ -68,11 +68,10 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 <div class="lobby-ui" id="lob"><div>
 <h1>우주 지렁이 레이스 3D</h1>
 <p id="how">화면을 끌면 둘러보고, 두 손가락으로 확대해요. 두 번 누르면 원래 시점으로 돌아와요.</p>
-<div class="looks"><div class="seg" role="group" aria-label="화면 느낌"><button data-look="photo" aria-pressed="true">실사 사진</button><button data-look="space" aria-pressed="false">우주</button></div><button id="mpo">멀티 <small>최대 8명</small></button></div>
 <div id="solo">
 <div class="row"><button id="minus" aria-label="한 명 줄이기">−</button><span id="n"></span><button id="plus" aria-label="한 명 늘리기">+</button><input id="nr" type="range" min="1" max="50" aria-label="참가자 수"></div>
 <ul id="members"></ul>
-<div class="go"><button id="go">레이스 시작</button></div>
+<div class="go"><button id="mpo">멀티 <small>최대 8명</small></button><button id="go">레이스 시작</button></div>
 </div>
 <div id="mp" hidden>
 <div id="mpin"><label for="nick">내 이름</label><input id="nick" maxlength="6" autocomplete="off" placeholder="6글자까지">
@@ -87,6 +86,6 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 </div>
 </div></div>
 <div id="load">3D 트랙을 준비하고 있어요…</div>
-<script type="module" src="./plinko-3d/game.js?v=11"></script>
+<script type="module" src="./plinko-3d/game.js?v=12"></script>
 </body>
 </html>

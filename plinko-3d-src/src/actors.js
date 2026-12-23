@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { fracture, Debris, PIECES } from './crumble.js';
 import { Kit, G, merge } from './kit.js';
-import { tex } from './space.js';
+import { tex } from './env.js';
 const NOISE = `float hh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));} float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 const LEDF = `vec3 ledc(float x,float t,float alarm){ vec3 c=mix(vec3(.25,1.25,1.5),vec3(1.35,.45,1.45),.5-.5*cos(x/6.*3.14159-1.57)); float f=fract(x/42.-t*.55); c*=.75+2.6*smoothstep(.0,.25,f)*smoothstep(.45,.2,f); return mix(c,vec3(3.2,1.1,.15)*(.35+.65*step(.5,fract(t*4.))),alarm); }`;
 const WOOD = { value: null };

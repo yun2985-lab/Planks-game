@@ -7,7 +7,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { plinko_sim } from './simmod.js';
 import { S, Sweep, Fx, Beams, FLOOR } from './kit.js';
-import { Space, studioEnv } from './space.js';
+import { studioEnv } from './env.js';
 import { wearRules } from './crumble.js';
 import { makeMulti, SPEED } from './multi.js';
 import { Hazards } from './hazards.js';
@@ -21,11 +21,11 @@ const sim = new plinko_sim(); let count = 8, seed = TEST ? 4242 : (Math.random()
 const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: DEV });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 5, 2000);
-const envSpace = studioEnv(renderer); scene.environment = envSpace; scene.environmentIntensity = 0.85;
+const envPlain = studioEnv(renderer); scene.environment = envPlain; scene.environmentIntensity = 0.85;
 const sun = new THREE.DirectionalLight(0xffecd2, 5.0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
 const rim = new THREE.DirectionalLight(0x6aa8ff, 0.8); rim.position.set(60, 20, 18); scene.add(rim);
 const lamps = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffffff, 0, 34, 1.6); scene.add(l); return l; });
-const space = new Space(scene), mat = materials(), K = makeActors(scene, mat), balls = makeBalls(scene, 50, K.shard), tags = makeTags(scene, 50), fin = makeFinish(scene);
+const mat = materials(), K = makeActors(scene, mat), balls = makeBalls(scene, 50, K.shard), tags = makeTags(scene, 50), fin = makeFinish(scene);
 const decals = makeDecals(scene), over = new THREE.Scene(); over.add(tags.mesh);
 const main = new Sweep(scene, 340, mat), ext = new Sweep(scene, 260, mat), fx = new Fx(scene), beams = new Beams(scene);
 const setMaterials = makeTheme(mat, decals, fin);
@@ -60,17 +60,15 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value
 			 vec2 g=floor(u*vec2(asp,1.)*760.); float n=h(g+fract(t*7.13)*91.)+h(g*1.7+fract(t*3.7)*53.)-1.; c+=n*.021*(1.-abs(l-.42)*1.1); } else c+=(h(u*917.+fract(t))-.5)*.022; c=mix(c,vec3(1.),flash*.05); gl_FragColor=vec4(c,1.); }` });
 comp.addPass(view3); comp.addPass(bloom); comp.addPass(new OutputPass()); comp.addPass(grade);
 let W = 1, H = 1, q = { pr: Math.min(devicePixelRatio || 1, 2), bloom: true }, qBase = q.pr;
-function resize() { W = innerWidth; H = innerHeight; renderer.setPixelRatio(q.pr); renderer.setSize(W, H, false); comp.setPixelRatio(q.pr); comp.setSize(W, H); bloom.resolution.set(W * q.pr / 2, H * q.pr / 2); space.stars.material.uniforms.pr.value = q.pr; cam.aspect = W / H; cam.updateProjectionMatrix(); }
+function resize() { W = innerWidth; H = innerHeight; renderer.setPixelRatio(q.pr); renderer.setSize(W, H, false); comp.setPixelRatio(q.pr); comp.setSize(W, H); bloom.resolution.set(W * q.pr / 2, H * q.pr / 2); cam.aspect = W / H; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
-// ---------- look: 'photo' = wooden toy photographed at home, 'space' = original set
-let look = 'space', envPhoto = null, roomTex = null, shake2 = 0; const LIGHT = SUN.clone(), SUNP = new THREE.Vector3(-0.60, 0.50, 0.62).normalize();
-const store = { get: () => { try { return localStorage.getItem('look3d'); } catch { return null; } }, set: v => { try { localStorage.setItem('look3d', v); } catch { } } };
-async function setLook(v) {
-	if (v === 'photo' && !envPhoto) { roomTex = await new EXRLoader().loadAsync('./plinko-3d/apartment.exr'); roomTex.mapping = THREE.EquirectangularReflectionMapping; roomTex.minFilter = roomTex.magFilter = THREE.LinearFilter; roomTex.generateMipmaps = false; const g = new THREE.PMREMGenerator(renderer); envPhoto = g.fromEquirectangular(roomTex).texture; g.dispose(); }
-	look = v; const p = v === 'photo'; setMaterials(p, [main, ext]); space.far.visible = !p; scene.environment = p ? envPhoto : envSpace; scene.background = p ? roomTex : null; scene.environmentRotation.set(0, p ? ROOM : 0, 0); scene.backgroundRotation.set(0, p ? ROOM : 0, 0); scene.backgroundIntensity = 0.21; scene.backgroundBlurriness = 0.03; scene.environmentIntensity = p ? 0.5 : 0.85;
-	sun.color.set(p ? 0xffdcb0 : 0xffecd2); sun.intensity = p ? 4.6 : 5; sun.shadow.radius = p ? 4.5 : 1; rim.intensity = p ? 0 : 0.8; LIGHT.copy(p ? SUNP : SUN); renderer.toneMapping = p ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = p ? 1.5 : 0.95; bloom.strength = p ? 0.03 : 0.22; view3.lens = p; grade.uniforms.photo.value = p ? 1 : 0; fx.gain = p ? 0.55 : 1;
-	store.set(v); document.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === v));
+// ---------- the wooden toy, photographed at home
+const SUNP = new THREE.Vector3(-0.60, 0.50, 0.62).normalize(), LIGHT = SUNP.clone();
+async function setRoom() {
+	setMaterials(true, [main, ext]); sun.color.set(0xffdcb0); sun.intensity = 4.6; sun.shadow.radius = 4.5; rim.intensity = 0; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.5; bloom.strength = 0.03; view3.lens = true; grade.uniforms.photo.value = 1; fx.gain = 0.55; scene.background = new THREE.Color(0x2b2520); scene.environmentIntensity = 0.5;
+	const t = await new EXRLoader().loadAsync('./plinko-3d/apartment.exr'); t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; const g = new THREE.PMREMGenerator(renderer); scene.environment = g.fromEquirectangular(t).texture; g.dispose();
+	scene.background = t; scene.environmentRotation.set(0, ROOM, 0); scene.backgroundRotation.set(0, ROOM, 0); scene.backgroundIntensity = 0.21; scene.backgroundBlurriness = 0.03;
 }
 const ROOM = 4.2;
 
@@ -135,10 +133,10 @@ function camera(dt) {
 	const asp = W / H, tan = Math.tan(cam.fov * Math.PI / 360); let dist = Math.max(view.half / (tan * Math.min(asp, 1.15)), 26 / tan * (asp > 1 ? 1 : 0.6)) * view.zoom; const ok_ = 1 - sst(0, 1, MP.over_k), yaw = (view.yaw + (MP.on ? 0 : view.uy)) * ok_, pit = (view.pitch + (MP.on ? 0 : view.up)) * ok_;
 	const sh = sim.shake * 0.035, sx = Math.sin(clock * 71) * sh, sy = Math.cos(clock * 83) * sh;
 	const cx = view.x + sx, cy = -view.y + sy; cam.position.set(cx + Math.sin(yaw) * Math.cos(pit) * dist, cy + Math.sin(pit) * dist, Math.cos(yaw) * Math.cos(pit) * dist); cam.lookAt(cx, cy, 0);
-	const vh = tan * dist, R = Math.max(vh, view.half) * 1.12; sun.target.position.set(cx, cy, 0); sun.position.set(cx - 34, cy + 38, 62); const o = sun.shadow.camera; sun.position.set(cx + LIGHT.x * 85, cy + LIGHT.y * 85, LIGHT.z * 85); o.left = o.bottom = -R; o.right = o.top = R; o.near = 10; o.far = 170; o.updateProjectionMatrix(); if (look === 'photo') { cam.rotation.z += Math.sin(clock * 0.7) * 0.0016; cam.rotation.x += Math.sin(clock * 0.9 + 1) * 0.0007; cam.rotation.y += Math.sin(clock * 0.6 + 2) * 0.0008; } view3.f.value = dist - 0.5; view3.A.value = 14 * view3.mx.value / 15 * Math.sqrt(120 / dist) * ok_; grade.uniforms.asp.value = W / H; povUpdate(dt, l); const out = povApply({ cx, cy, dist, vh }); skyFlip(pov.k > 0.5); grade.uniforms.speed.value = pov.k * pov.k * pov.v; return out;
+	const vh = tan * dist, R = Math.max(vh, view.half) * 1.12; sun.target.position.set(cx, cy, 0); sun.position.set(cx - 34, cy + 38, 62); const o = sun.shadow.camera; sun.position.set(cx + LIGHT.x * 85, cy + LIGHT.y * 85, LIGHT.z * 85); o.left = o.bottom = -R; o.right = o.top = R; o.near = 10; o.far = 170; o.updateProjectionMatrix(); { cam.rotation.z += Math.sin(clock * 0.7) * 0.0016; cam.rotation.x += Math.sin(clock * 0.9 + 1) * 0.0007; cam.rotation.y += Math.sin(clock * 0.6 + 2) * 0.0008; } view3.f.value = dist - 0.5; view3.A.value = 14 * view3.mx.value / 15 * Math.sqrt(120 / dist) * ok_; grade.uniforms.asp.value = W / H; povUpdate(dt, l); const out = povApply({ cx, cy, dist, vh }); skyFlip(pov.k > 0.5); grade.uniforms.speed.value = pov.k * pov.k * pov.v; return out;
 }
 // the room / the sky keeps its floor below the rider
-let flipped = false; function skyFlip(v) { if (v === flipped) return; flipped = v; scene.backgroundRotation.set(0, look === 'photo' ? ROOM : 0, 0); if (v) { const f = pov.d; scene.backgroundRotation.set(Math.PI / 2, look === 'photo' ? ROOM : 0, 0, 'XYZ'); mA.lookAt(pB.set(0, 0, 0), pA.set(f.x, f.y, -0.12), Z); space.far.quaternion.setFromRotationMatrix(mA); } else space.far.rotation.set(-0.24, -0.20, 0, 'YXZ'); }
+let flipped = false; function skyFlip(v) { if (v === flipped) return; flipped = v; scene.backgroundRotation.set(0, ROOM, 0); if (v) { scene.backgroundRotation.set(Math.PI / 2, ROOM, 0, 'XYZ'); } }
 // ---------- track
 let sigV = '', goalShown = 0; const HX = 340, NV = 152, NE = 22;
 function track(dt) {
@@ -165,8 +163,8 @@ let prevEl = 0;
 function warpPath(b, k) { const e = k * k * (3 - 2 * k), d = sim.FOX_WARP_DROP; return [lerp(b.warp_from_x, d.x, e), lerp(b.warp_from_y, d.y, e) - 260 * Math.sin(Math.PI * e), 3.5 * Math.sin(Math.PI * e)]; }
 const inside = (x, y) => { if (y < 1400) { const w = sim.funnel_bounds(y); return x > w.left + 8 && x < w.right - 8; } if (x < 340) { const d = Math.hypot(x - 340, y - 1420); return d > 80 && d < 140; } if (x < sim.FINISH_X) { const w = sim.horizontal_bounds(x); return y > w.top + 8 && y < w.bot - 8; } const l = sim.has_extension() ? sim.ext_centerline() : []; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], dx = b.x - a.x, dy = b.y - a.y, k = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); if (Math.hypot(a.x + dx * k - x, a.y + dy * k - y) < 32) return true; } return false; };
 function draw(dt) {
-	const t = clock, E = sim.events, racing = sim.state.mode === 'RACING', el = sim.state.elapsed, end = track(dt); pegs(); const cv = camera(dt); space.update(t, cam, { x: view.x, y: -view.y }, look === 'photo');
-	fx.begin(); beams.begin(t); beams.u.g.value = look === 'photo' ? 0.75 : 1; let li = 0; const light = (x, y, z, c, i) => { if (li < 3 && Math.abs(x - cv.cx) < 40 && Math.abs(y - cv.cy) < cv.vh * 1.3) { const l = lamps[li++]; l.position.set(x, y, z); l.color.set(c); l.intensity = Math.min(46, i * 0.07); } };
+	const t = clock, E = sim.events, racing = sim.state.mode === 'RACING', el = sim.state.elapsed, end = track(dt); pegs(); const cv = camera(dt);
+	fx.begin(); beams.begin(t); beams.u.g.value = 0.75; let li = 0; const light = (x, y, z, c, i) => { if (li < 3 && Math.abs(x - cv.cx) < 40 && Math.abs(y - cv.cy) < cv.vh * 1.3) { const l = lamps[li++]; l.position.set(x, y, z); l.color.set(c); l.intensity = Math.min(46, i * 0.07); } };
 	const ws = sim.worker_shake_state(), warn = racing && el > 2 && ws.next_trigger - el < 0.9 && !ws.active; mat.led.uniforms.t.value = t; mat.led.uniforms.alarm.value = (ws.active || warn) && view.x > 30 ? 1 : 0;
 	// mills, bombs
 	K.mill.begin(); for (const w of sim.windmills) { const k = 0.35 + 0.65 * w.hp / 100; K.mill.add(w.x * S, -w.y * S, 0, k, k, 1, -(w.a + (alpha - 1) * w.s * STEP)); } K.mill.end();
@@ -234,7 +232,7 @@ function draw(dt) {
 			return; }
 		const p = pos(b), r = b.r * S, X = p.x * S, Y = -p.y * S, z = FLOOR + r * 0.98 + MP.air(b), on = done >= 0 && done < 0.6 ? sst(0, 0.35, done) : 1; const hid = pov.b === b && pov.k > 0.62, i = balls.add(X, Y, hid ? -999 : z, hid ? 0.001 : r * on, undefined, undefined, -p.rot); balls.color(i, col); if (i !== b.id) console.warn('order');
 		if (done >= 0 && done < 0.6) { const f = done / 0.6; fx.add(0, X, Y, 1, r * (8 - f * 4), 0.7, 3, 2.8, 1.3 * (1 - f)); fx.add(1, X, Y, 1, r + 5 * (1 - f), 0.8, 3, 2.8, 1 - f); }
-		const mine = pov.b === b && pov.k > 0.35; if (!mine) pov.k > 0.5 ? tags.add(X, Y, z + r + 0.95, col, b.id, 1) : tags.add(X, Y + r + (MP.on ? 1.5 : zoomTag * 0.95), z + r + 0.4, col, b.id, 1); fx.add(0, X + r * 0.95, Y - r * 0.9, FLOOR + 0.05 + r * 0.12, r * 0.8, col.r * 0.9 + 0.12, col.g * 0.9 + 0.12, col.b * 0.9 + 0.12, look === 'photo' ? 0.7 : 0.8);
+		const mine = pov.b === b && pov.k > 0.35; if (!mine) pov.k > 0.5 ? tags.add(X, Y, z + r + 0.95, col, b.id, 1) : tags.add(X, Y + r + (MP.on ? 1.5 : zoomTag * 0.95), z + r + 0.4, col, b.id, 1); fx.add(0, X + r * 0.95, Y - r * 0.9, FLOOR + 0.05 + r * 0.12, r * 0.8, col.r * 0.9 + 0.12, col.g * 0.9 + 0.12, col.b * 0.9 + 0.12, 0.7);
 		if (MP.on && el < (b.safe_until ?? -1)) { const k = clamp((b.safe_until - el) / 0.3, 0, 1); fx.add(1, X, Y, z, r + 0.45 + Math.sin(t * 9) * 0.06, 1.2, 2.6, 3, 0.8 * k, 0, 1, 0.09); }
 		if (b.freeze > 0) K.ice.add(X, Y, z, r * 1.65, undefined, undefined, b.id, b.id * 2);
 		if (b.magnetTime > 0) { const T = sim.ball_by_id(b.magnetTarget); if (T && !T.landed && !(T.warp_t >= 0)) { const a = X, c = Y, u = pos(T); beams.add(1, a, c, z, u.x * S, -u.y * S, FLOOR + T.r * S, 0.9, 0.5, 1.1, 3.2, 1); } }
@@ -285,7 +283,7 @@ const MP = makeMulti({ sim, cam, css, clock: () => clock, alpha: () => alpha, sn
 function setAuto(v) { pov.auto = v; $('#cam').setAttribute('aria-pressed', v || MP.on); $('#cam').textContent = MP.on ? (v ? '위에서 보기' : '1인칭 보기') : v ? '1인칭 자동' : '1인칭 끔'; }
 function setCount(n) { count = clamp(n, 1, 50); lobby(); } function toLobby() { page = 'lobby'; setAuto(true); sim.reset(count, seed = (Math.random() * 1e9) | 0); prev.clear(); goalShown = 0; peek = null; foxSeen = -1; strikes = []; balls.debris.clear(); breaks.length = 0; pov.on = false; pov.k = 0; pov.b = null; pov.fresh = true; pov.hold = 0; pegSig = -1; sigV = ''; document.body.className = 'lobby'; $('#rank').hidden = true; lobby(); }
 function start() { sim.reset(count, TEST ? seed : (Math.random() * 1e9) | 0); prev.clear(); lastSerial = 0; goalShown = 0; peek = null; foxSeen = -1; strikes = []; pov.on = false; pov.k = 0; pov.b = null; pov.fresh = true; pov.hold = 0; pegSig = -1; sigV = ''; sim.set_course(0); sim.start_race(); snap(); acc = 0; view.uy = view.up = 0; view.zoom = 1; page = 'race'; document.body.className = 'race'; $('#rank').hidden = true; }
-$('#minus').onclick = () => setCount(count - 1); $('#plus').onclick = () => setCount(count + 1); $('#nr').oninput = e => setCount(+e.target.value); $('#go').onclick = start; $('#again').onclick = () => MP.on ? MP.again() : start(); document.querySelectorAll('[data-look]').forEach(b => b.onclick = () => setLook(b.dataset.look)); $('#back').onclick = () => MP.on ? MP.leave() : toLobby(); $('#home').onclick = () => MP.on ? MP.leave() : toLobby(); $('#rb').onclick = () => { $('#rank').hidden = !$('#rank').hidden; }; $('#cam').onclick = () => { if (MP.on) MP.swap(!pov.auto, view); setAuto(!pov.auto); }; $('#rc').onclick = () => { $('#rank').hidden = true; };
+$('#minus').onclick = () => setCount(count - 1); $('#plus').onclick = () => setCount(count + 1); $('#nr').oninput = e => setCount(+e.target.value); $('#go').onclick = start; $('#again').onclick = () => MP.on ? MP.again() : start(); $('#back').onclick = () => MP.on ? MP.leave() : toLobby(); $('#home').onclick = () => MP.on ? MP.leave() : toLobby(); $('#rb').onclick = () => { $('#rank').hidden = !$('#rank').hidden; }; $('#cam').onclick = () => { if (MP.on) MP.swap(!pov.auto, view); setAuto(!pov.auto); }; $('#rc').onclick = () => { $('#rank').hidden = true; };
 // drag to look around, pinch / wheel to zoom, double-tap to reset
 const pt = new Map(); let pin = 0, tap = 0; const cvs = $('#c');
 cvs.addEventListener('pointerdown', e => { cvs.setPointerCapture(e.pointerId); pt.set(e.pointerId, [e.clientX, e.clientY]); pin = 0; if (pt.size === 1) { if (performance.now() - tap < 300 && !(MP.on && aiming())) { view.uy = view.up = 0; view.zoom = 1; } tap = performance.now(); } MP.touch(pt.size === 1 && aiming() === 'top' ? [e.clientX, e.clientY] : null); });
@@ -295,7 +293,7 @@ for (const k of ['pointerup', 'pointercancel']) cvs.addEventListener(k, e => { p
 let last = 0, slow = 0, fast = 0, frames = 0;
 function tune(ms) { frames++; if (frames < 40) return; if (ms > 24) { slow++; fast = 0; } else { fast++; slow = Math.max(0, slow - 0.5); } if (slow > 45) { slow = 0; if (q.pr > 1.01) { q.pr = Math.max(1, q.pr - 0.25); resize(); } else if (view3.lens && ms > 40) view3.lens = false; else if (view3.ao) view3.ao = false; else if (bloom.enabled && ms > 34) bloom.enabled = false; else if (q.pr > 0.8) { q.pr = 0.75; resize(); } } }
 function frame(now) { const ms = now - last; last = now; const dt = Math.min(0.1, ms / 1000); clock += dt; if (MP.on) MP.rest(dt, view, pt.size > 0); if (page !== 'lobby') advance(dt); else { sim.time_ms += dt * 1000; for (const w of sim.windmills) w.a += w.s * dt; } draw(dt); hud(); if (ms < 200) tune(ms); requestAnimationFrame(frame); }
-lobby(); document.body.className = 'lobby'; const ready = setLook(url.get('look') ?? store.get() ?? 'photo').catch(() => setLook('space'));
-if (DEV) window.T = { hazards, MP, riding, aiming, setAuto, peg: pt, tags, mrun(sec) { goalShown = sim.finish_extra; for (let i = 0; i < sec * 60; i++) { clock += STEP; MP.force(); alpha = 1; MP.shake = Math.max(0, MP.shake - STEP * 2.2); camera(STEP); for (const q of sim.mp.shots) { const r = q.tr ??= []; if (!(i % 2)) r.push([q.x * S, -q.y * S, 1.6]); if (r.length > 26) r.shift(); } } }, get peek() { return peek; }, look(o) { peek = { ...o, t: 9 }; }, sim, pov, setLook, mat, K, balls, scene, comp, view3, sun, fx, beams, lamps, bloom, space, main, ext, cam, start, setCount, view, renderer, THREE, run(sec) { for (let i = 0; i < sec * 60; i++) { clock += STEP; acc = STEP + 1e-9; advance(0); if (i > sec * 60 - 40 || i % 6 === 0) { camera(i > sec * 60 - 40 ? STEP : 0.1); } for (const p of sim.events.projectiles) { const q = p.tr ??= []; if (!(i % 2)) q.push([p.x * S, -p.y * S]); if (q.length > 15) q.shift(); } } goalShown = Math.min(sim.finish_extra, goalShown + sec * 260); acc = 0; alpha = 1; snap(); }, shot(dt = STEP) { clock += dt; draw(dt); hudAt = -1; hud(); }, far() { renderer.render(space.far, cam); return cvs.toDataURL('image/jpeg', .9); }, find(fn, max = 200) { for (let i = 0; i < max * 60; i++) { this.run(STEP); if (fn(sim)) return sim.state.elapsed; } return -1; } };
+lobby(); document.body.className = 'lobby'; const ready = setRoom().catch(() => { }); // without the room picture the game still runs, on a plain backdrop
+if (DEV) window.T = { hazards, MP, riding, aiming, setAuto, peg: pt, tags, mrun(sec) { goalShown = sim.finish_extra; for (let i = 0; i < sec * 60; i++) { clock += STEP; MP.force(); alpha = 1; MP.shake = Math.max(0, MP.shake - STEP * 2.2); camera(STEP); for (const q of sim.mp.shots) { const r = q.tr ??= []; if (!(i % 2)) r.push([q.x * S, -q.y * S, 1.6]); if (r.length > 26) r.shift(); } } }, get peek() { return peek; }, look(o) { peek = { ...o, t: 9 }; }, sim, pov, mat, K, balls, scene, comp, view3, sun, fx, beams, lamps, bloom, main, ext, cam, start, setCount, view, renderer, THREE, run(sec) { for (let i = 0; i < sec * 60; i++) { clock += STEP; acc = STEP + 1e-9; advance(0); if (i > sec * 60 - 40 || i % 6 === 0) { camera(i > sec * 60 - 40 ? STEP : 0.1); } for (const p of sim.events.projectiles) { const q = p.tr ??= []; if (!(i % 2)) q.push([p.x * S, -p.y * S]); if (q.length > 15) q.shift(); } } goalShown = Math.min(sim.finish_extra, goalShown + sec * 260); acc = 0; alpha = 1; snap(); }, shot(dt = STEP) { clock += dt; draw(dt); hudAt = -1; hud(); }, find(fn, max = 200) { for (let i = 0; i < max * 60; i++) { this.run(STEP); if (fn(sim)) return sim.state.elapsed; } return -1; } };
 if (!TEST) ready.then(() => requestAnimationFrame(t => { last = t; frame(t); setTimeout(() => $('#load').classList.add('off'), 700); }));
 if (TEST) $('#load').classList.add('off');
