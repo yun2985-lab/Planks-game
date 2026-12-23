@@ -103,14 +103,14 @@ export function makeBalls(scene, max, crumbKit) {
 /** Upright name plates. */
 export function makeTags(scene, max) {
 	const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 448; const x = cv.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
-	for (let i = 0; i < 50; i++) { const X = (i % 8) * 128, Y = (i >> 3) * 64; x.font = '800 46px system-ui,"Noto Sans KR",Arial,sans-serif'; x.fillStyle = '#fff'; x.fillText('P' + (i + 1), X + 64, Y + 34); }
+	const paint = N => { x.clearRect(0, 0, 1024, 448); for (let i = 0; i < 50; i++) { const X = (i % 8) * 128, Y = (i >> 3) * 64, w = N?.[i] ?? 'P' + (i + 1); let f = 46; do x.font = `800 ${f}px system-ui,"Noto Sans KR",Arial,sans-serif`; while (x.measureText(w).width > 98 && (f -= 2) > 14); x.fillStyle = '#fff'; x.fillText(w, X + 64, Y + 34); } }; paint();
 	const map = new THREE.CanvasTexture(cv); map.anisotropy = 4; const q = new THREE.PlaneGeometry(2, 1), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
 	const at = {}; for (const k of ['aP', 'aC']) g.setAttribute(k, at[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage));
-	const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { map: { value: map }, s: { value: 1 } },
-		vertexShader: 'attribute vec4 aP,aC; uniform float s; varying vec2 u,q; varying vec4 c; void main(){ q=uv; float i=floor(aC.w); u=(vec2(mod(i,8.),6.-floor(i/8.))+uv)/vec2(8.,7.); c=vec4(aC.rgb,aP.w); vec4 m=viewMatrix*vec4(aP.xyz,1.); m.xy+=position.xy*s*vec2(1.05,1.15); gl_Position=projectionMatrix*m; }',
+	const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { map: { value: map }, s: { value: 1 }, mn: { value: 0 } },
+		vertexShader: 'attribute vec4 aP,aC; uniform float s,mn; varying vec2 u,q; varying vec4 c; void main(){ q=uv; float i=floor(aC.w); u=(vec2(mod(i,8.),6.-floor(i/8.))+uv)/vec2(8.,7.); c=vec4(aC.rgb,aP.w); vec4 m=viewMatrix*vec4(aP.xyz,1.); m.xy+=position.xy*clamp(-m.z*mn,s,9.)*vec2(1.05,1.15); gl_Position=projectionMatrix*m; }',
 		fragmentShader: 'uniform sampler2D map; varying vec2 u,q; varying vec4 c; void main(){ vec2 p=(q-.5)*vec2(2.,1.); vec2 d=abs(p)-vec2(.88-.36,.0); float r=length(max(d,0.))-.36; float f=smoothstep(.03,.0,r); float b=smoothstep(.03,.0,abs(r+.02)-.022); float t=texture2D(map,u).a; vec3 k=mix(c.rgb*.42,vec3(1.),max(b*.8,t)); gl_FragColor=vec4(k,f*c.a*.93); }' }));
 	mesh.frustumCulled = false; mesh.renderOrder = 30; scene.add(mesh); let n = 0;
-	return { mesh, begin() { n = 0; }, add(px, py, pz, col, id, a) { at.aP.array.set([px, py, pz, a], n * 4); at.aC.array.set([col.r, col.g, col.b, id + 0.01], n * 4); n++; }, end(scale) { g.instanceCount = n; at.aP.needsUpdate = at.aC.needsUpdate = true; mesh.material.uniforms.s.value = scale; mesh.visible = n > 0; } };
+	return { mesh, names(N) { paint(N); mesh.material.uniforms.mn.value = N ? 0.038 : 0; map.needsUpdate = true; }, begin() { n = 0; }, add(px, py, pz, col, id, a) { at.aP.array.set([px, py, pz, a], n * 4); at.aC.array.set([col.r, col.g, col.b, id + 0.01], n * 4); n++; }, end(scale) { g.instanceCount = n; at.aP.needsUpdate = at.aC.needsUpdate = true; mesh.material.uniforms.s.value = scale; mesh.visible = n > 0; } };
 }
 const barGeo = () => { const s = new THREE.Shape(); const p = [[-0.875, -0.35], [0.72, -0.35], [0.83, -0.31], [0.875, -0.22], [0.875, 0.22], [0.83, 0.31], [0.72, 0.35], [-0.875, 0.35]]; p.forEach((q, i) => i ? s.lineTo(...q) : s.moveTo(...q)); return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5).rotateY(-Math.PI / 2); };
 export function makeActors(scene, m) {
@@ -145,7 +145,7 @@ export function makeActors(scene, m) {
 	k.walker = new Kit(scene, 3, [[[G.box(0.95, 0.8, 0.85, 0, 0.35, 0, 0, 0.2)], m.paint], [[G.box(1.2, 0.4, 1, 0, -0.25, 0, 0, 0.17), G.box(0.5, 0.28, 0.2, 0.18, 0.42, 0.44)], m.rubber], [G.sph(0.09, 0.2, 0.42, 0.55, 1, 1, 1, 8), m.cyanGlow]]);
 	k.medic = new Kit(scene, 1, [[[G.sph(0.72, 0, 0, 0, 1, 0.8, 1), G.cyl(0.95, 0.95, 0.1, 0, 0.55, 0, 'y')], m.ceramic], [[G.box(0.62, 0.2, 0.14, 0, 0, 0.7), G.box(0.2, 0.62, 0.14, 0, 0, 0.7)], m.red]]);
 	k.mole = new Kit(scene, 1, [[[G.sph(0.66, 0, -0.1, 0)], m.paint], [[new THREE.ConeGeometry(0.42, 1, 18, 5).translate(0, 0.8, 0), G.tor(0.42, 0.09, 0, 0.34, 0, Math.PI / 2)], m.steel]]);
-	k.rocket = new Kit(scene, 12, [[[G.lathe([[0, 0.75], [0.12, 0.62], [0.22, 0.35], [0.24, -0.4], [0.17, -0.55], [0, -0.55]], 'y', 20)], m.ceramic], [[0, 1, 2].map(i => G.box(0.32, 0.36, 0.05, 0.3, -0.38, 0).rotateY(i * 2.09)), m.red]]);
+	k.rocket = new Kit(scene, 32, [[[G.lathe([[0, 0.75], [0.12, 0.62], [0.22, 0.35], [0.24, -0.4], [0.17, -0.55], [0, -0.55]], 'y', 20)], m.ceramic], [[0, 1, 2].map(i => G.box(0.32, 0.36, 0.05, 0.3, -0.38, 0).rotateY(i * 2.09)), m.red]]);
 	k.ice = new Kit(scene, 50, [[new THREE.DodecahedronGeometry(1, 0), m.ice]], { cast: false });
 	k.shard = new Kit(scene, 800, [[new THREE.TetrahedronGeometry(1, 0), m.shard]]);
 	k.clamp = new Kit(scene, 260, [[[G.box(0.55, 1.65, 0.62, 0, 0, 1.05, 0, 0.12)], m.dark], [[-0.5, 0.5].map(y => G.cyl(0.12, 0.12, 0.12, 0, y, 1.4, 'z', 6)), m.pin]]);

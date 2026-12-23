@@ -1,10 +1,11 @@
 // Marbles that break: past a damage threshold real pieces come off, one after another, and stay on the course for a while.
 import * as THREE from 'three';
 import { Kit, FLOOR } from './kit.js';
+import * as D from './dmath.js';
 
 export const PIECES = 18, MAX_LOST = 13, THRESHOLD = 0.13; // THRESHOLD: share of the outline already chipped away (0.26 is the most the rules allow)
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-export const SITES = [[0.02, -0.03, 0]]; for (let i = 0; i < PIECES - 1; i++) { const y = 1 - (i + 0.5) / (PIECES - 1) * 2, a = i * 2.39996 + rnd() * 0.5, r = Math.sqrt(1 - y * y), q = 0.62 + rnd() * 0.16; SITES.push([Math.cos(a) * r * q, y * q + (rnd() - 0.5) * 0.12, Math.sin(a) * r * q]); }
+export const SITES = [[0.02, -0.03, 0]]; for (let i = 0; i < PIECES - 1; i++) { const y = 1 - (i + 0.5) / (PIECES - 1) * 2, a = i * 2.39996 + rnd() * 0.5, r = Math.sqrt(1 - y * y), q = 0.62 + rnd() * 0.16; SITES.push([D.cos(a) * r * q, y * q + (rnd() - 0.5) * 0.12, D.sin(a) * r * q]); }
 
 /** Cut a unit sphere into convex pieces (one per site). aC = piece centre + number, aI = 1 on the broken faces. */
 export function fracture(detail = 11) {
@@ -34,10 +35,10 @@ export function wearRules(sim, onBreak) {
 		if (b.landed || b.recorded || !(b.shape_damage >= THRESHOLD)) return; const k = b.crumb ??= { on: new Float32Array(PIECES).fill(1), lost: 0, wear: 0.75, cool: -1, rev: 1 }; k.wear += w;
 		const need = 1 + k.lost * 0.10; if (k.wear < need || sim.state.elapsed < k.cool || k.lost >= MAX_LOST) return; k.wear = Math.min(k.wear - need, 0.6); k.cool = sim.state.elapsed + 0.45;
 		// the piece nearest to the hit goes first (local frame: the marble turns by b.rot, screen y is down)
-		const a = dir ? Math.atan2(dir.y, dir.x) - b.rot : Math.random() * 6.283, ux = Math.cos(a), uy = -Math.sin(a); let best = -1, m = -9; for (let i = 1; i < PIECES; i++) if (k.on[i] > 0) { const S = SITES[i], v = S[0] * ux + S[1] * uy + Math.abs(S[2]) * 0.25 + Math.sin(i * 12.9 + b.id * 7.7) * 0.18; if (v > m) { m = v; best = i; } } if (best < 0) return;
-		k.on[best] = 0; k.lost++; k.rev++; const S = SITES[best], flat = Math.hypot(S[0], S[1]), c = Math.atan2(-S[1], S[0]);
+		const a = dir ? D.atan2(dir.y, dir.x) - b.rot : (sim.state.elapsed * 977.1 + b.id * 3.7) % 6.283, ux = D.cos(a), uy = -D.sin(a); let best = -1, m = -9; for (let i = 1; i < PIECES; i++) if (k.on[i] > 0) { const S = SITES[i], v = S[0] * ux + S[1] * uy + Math.abs(S[2]) * 0.25 + D.sin(i * 12.9 + b.id * 7.7) * 0.18; if (v > m) { m = v; best = i; } } if (best < 0) return;
+		k.on[best] = 0; k.lost++; k.rev++; const S = SITES[best], flat = D.hypot(S[0], S[1]), c = D.atan2(-S[1], S[0]);
 		onBreak(b, best); if (sim.balls.length > 24) return; // in a crowd lighter, lumpier marbles drag the race out: there it is looks only
-		if (b.shape && flat > 0.3) { for (let i = 0; i < 32; i++) { let d = Math.abs(((i / 32 * 6.28318 - c) % 6.28318 + 9.42478) % 6.28318 - 3.14159); b.shape[i] = Math.max(0.64, b.shape[i] - 0.10 * flat * Math.exp(-d * d / 0.09)); } b.shape_revision++; b.irregularity = sim.shape_irregularity(b.shape); }
+		if (b.shape && flat > 0.3) { for (let i = 0; i < 32; i++) { let d = Math.abs(((i / 32 * 6.28318 - c) % 6.28318 + 9.42478) % 6.28318 - 3.14159); b.shape[i] = Math.max(0.64, b.shape[i] - 0.10 * flat * D.exp(-d * d / 0.09)); } b.shape_revision++; b.irregularity = sim.shape_irregularity(b.shape); }
 		b.r = Math.max(4, b.r * 0.993); sim._sync_body(b);
 	};
 	sim.chip_ball = (b, n, i) => { const r = chip(b, n, i); if (i > 65) knock(b, n, 0.10 + 0.5 * Math.min(1, (i - 65) / 260)); return r; };

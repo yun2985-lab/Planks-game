@@ -1,2 +1,3 @@
 Room light: "apartment" HDRI from @pmndrs/assets (CC0-1.0, originally Poly Haven).
 Wood, metal and planet textures: generated for this game (plinko-3d-src/*.c).
+Multiplayer connection: PeerJS 1.5.5 (MIT), using its public matching server.

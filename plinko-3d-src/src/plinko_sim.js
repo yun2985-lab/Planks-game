@@ -1,5 +1,6 @@
 // generated from plinko_sim.gd by gd2js.py - edit the .gd file, not this one
 import { $ } from './rt.js';
+import * as D from "./dmath.js";
 const W = 460.0;
 const VH = 640.0;
 const PLAY_L = 70.0;
@@ -256,7 +257,7 @@ export class plinko_sim {
 		}
 		for (let i = 0, i$e = 2; i < i$e; i += 1) {
 			let a = [2.78, 2.05][i];
-			this.windmills.push({"x": (ELBOW_CX + (Math.cos(a) * ELBOW_R)), "y": (ELBOW_CY + (Math.sin(a) * ELBOW_R)), "a": 0.0, "s": ((i === 0) ? 1.1 : (-1.15)), "hp": 100.0, "player": false});
+			this.windmills.push({"x": (ELBOW_CX + (D.cos(a) * ELBOW_R)), "y": (ELBOW_CY + (D.sin(a) * ELBOW_R)), "a": 0.0, "s": ((i === 0) ? 1.1 : (-1.15)), "hp": 100.0, "player": false});
 		}
 		this.ufos = [];
 		this._reset_giant_ufo();
@@ -560,7 +561,7 @@ export class plinko_sim {
 		let t = $.clampf((y / ELBOW_START_Y), 0.0, 1.0);
 		let full = ((PLAY_R - PLAY_L) / 2.0);
 		let neck = (NECK_W / 2.0);
-		let wave = ((Math.cos(((t * Math.PI) * 6.0)) * 54.0) * (1.0 - (t * 0.82)));
+		let wave = ((D.cos(((t * Math.PI) * 6.0)) * 54.0) * (1.0 - (t * 0.82)));
 		let half = $.clampf(((full + ((neck - full) * t)) + wave), neck, full);
 		let chamber = ($.smoothstep(590.0, 675.0, y) * (1.0 - $.smoothstep(850.0, 960.0, y)));
 		half += (Math.max(0.0, (136.0 - half)) * chamber);
@@ -578,7 +579,7 @@ export class plinko_sim {
 			t = this.time_ms;
 		}
 		let u = $.clampf(((x - HORIZ_START_X) / 180.0), 0.0, 1.0);
-		return ((((Math.sin((((x - HORIZ_START_X) / 165.0) - (t / 520.0))) * 14.0) * u) * u) * (3.0 - (2.0 * u)));
+		return ((((D.sin((((x - HORIZ_START_X) / 165.0) - (t / 520.0))) * 14.0) * u) * u) * (3.0 - (2.0 * u)));
 	}
 	worker_shake_state(t = (-1.0)) {
 		let sample_ms = ((t < 0.0) ? ((this._wall_time_ms >= 0.0) ? this._wall_time_ms : this.time_ms) : t);
@@ -594,10 +595,10 @@ export class plinko_sim {
 			return result;
 		}
 		let u = (phase / WORKER_SHAKE_DURATION);
-		let envelope = (Math.sin((Math.PI * u)) * Math.sin((Math.PI * u)));
-		let wave = Math.sin((($.TAU * WORKER_SHAKE_OSCILLATIONS) * u));
-		let envelope_velocity = ((Math.PI / WORKER_SHAKE_DURATION) * Math.sin(($.TAU * u)));
-		let wave_velocity = ((($.TAU * WORKER_SHAKE_OSCILLATIONS) / WORKER_SHAKE_DURATION) * Math.cos((($.TAU * WORKER_SHAKE_OSCILLATIONS) * u)));
+		let envelope = (D.sin((Math.PI * u)) * D.sin((Math.PI * u)));
+		let wave = D.sin((($.TAU * WORKER_SHAKE_OSCILLATIONS) * u));
+		let envelope_velocity = ((Math.PI / WORKER_SHAKE_DURATION) * D.sin(($.TAU * u)));
+		let wave_velocity = ((($.TAU * WORKER_SHAKE_OSCILLATIONS) / WORKER_SHAKE_DURATION) * D.cos((($.TAU * WORKER_SHAKE_OSCILLATIONS) * u)));
 		result.envelope = envelope;
 		result.offset = ((WORKER_SHAKE_AMPLITUDE * envelope) * wave);
 		result.velocity = (WORKER_SHAKE_AMPLITUDE * ((envelope_velocity * wave) + (envelope * wave_velocity)));
@@ -675,7 +676,7 @@ export class plinko_sim {
 		for (let _i = 0, _i$e = n; _i < _i$e; _i += 1) {
 			let a = this.rand(0.0, $.TAU);
 			let speed = this.rand(50.0, 180.0);
-			this.particles.push({"x": x, "y": y, "vx": (Math.cos(a) * speed), "vy": (Math.sin(a) * speed), "age": 0.0, "life": this.rand(0.25, 0.55), "c": c});
+			this.particles.push({"x": x, "y": y, "vx": (D.cos(a) * speed), "vy": (D.sin(a) * speed), "age": 0.0, "life": this.rand(0.25, 0.55), "c": c});
 		}
 	}
 	_reset_deformation() {
@@ -753,7 +754,7 @@ export class plinko_sim {
 			if ((d > (spread * 2.2))) {
 				continue;
 			}
-			let falloff = Math.exp(((-(d * d)) / (((2.0 * spread) * spread) * 0.45)));
+			let falloff = D.exp(((-(d * d)) / (((2.0 * spread) * spread) * 0.45)));
 			let jag = this._deformation_rng.randf_range(0.55, 1.35);
 			let loss = Math.min(((depth * falloff) * jag), budget);
 			loss = Math.min(loss, (shape[i] - BALL_SHAPE_MIN));
@@ -824,7 +825,7 @@ export class plinko_sim {
 			let particle = (!($.empty(this._deformation_particle_pool)) ? this._deformation_particle_pool.pop() : {});
 			let angle = this._deformation_rng.randf_range(0.0, $.TAU);
 			let speed = this._deformation_rng.randf_range(30.0, 100.0);
-			Object.assign(particle, {"x": at.x, "y": at.y, "vx": (Math.cos(angle) * speed), "vy": (Math.sin(angle) * speed), "age": 0.0, "life": this._deformation_rng.randf_range(0.18, 0.42), "c": color, "debris": true, "chip": true, "angle": angle, "size": 1.5});
+			Object.assign(particle, {"x": at.x, "y": at.y, "vx": (D.cos(angle) * speed), "vy": (D.sin(angle) * speed), "age": 0.0, "life": this._deformation_rng.randf_range(0.18, 0.42), "c": color, "debris": true, "chip": true, "angle": angle, "size": 1.5});
 			this.particles.push(particle);
 			this._deformation_particle_count += 1;
 		}
@@ -965,8 +966,8 @@ export class plinko_sim {
 		} else if ((ball.zone === "horizontal")) {
 			direction = $.V.LEFT();
 		} else if ((ball.zone === "elbow")) {
-			let angle = $.clampf(Math.atan2((ball.y - ELBOW_CY), (ball.x - ELBOW_CX)), (Math.PI / 2.0), Math.PI);
-			direction = $.V((-Math.sin(angle)), Math.cos(angle));
+			let angle = $.clampf(D.atan2((ball.y - ELBOW_CY), (ball.x - ELBOW_CX)), (Math.PI / 2.0), Math.PI);
+			direction = $.V((-D.sin(angle)), D.cos(angle));
 		} else {
 			let delta = GIANT_UFO_POSITION.sub($.V(ball.x, ball.y));
 			direction = delta.div(Math.max(40.0, delta.length()));
@@ -1207,9 +1208,9 @@ export class plinko_sim {
 	}
 	fox_beam_end() {
 		let m = this.fox_mouth();
-		let dir = $.V(Math.sin(FOX_BEAM_TILT), (-Math.cos(FOX_BEAM_TILT)));
+		let dir = $.V(D.sin(FOX_BEAM_TILT), (-D.cos(FOX_BEAM_TILT)));
 		let top = ((HORIZ_CY - TUBE_HALF) - 30.0);
-		return m.add(dir.mul(((m.y - top) / Math.cos(FOX_BEAM_TILT))));
+		return m.add(dir.mul(((m.y - top) / D.cos(FOX_BEAM_TILT))));
 	}
 	fox_step() {
 		if (!(this.fox_firing())) {
@@ -1270,7 +1271,7 @@ export class plinko_sim {
 		let k = $.clampf((Number(ball.warp_t) / FOX_WARP_TIME), 0.0, 1.0);
 		let from = $.V(ball.warp_from_x, ball.warp_from_y);
 		let e = ((k * k) * (3.0 - (2.0 * k)));
-		let pos = from.lerp(FOX_WARP_DROP, e).add($.V(0, ((-260.0) * Math.sin((Math.PI * e)))));
+		let pos = from.lerp(FOX_WARP_DROP, e).add($.V(0, ((-260.0) * D.sin((Math.PI * e)))));
 		ball.x = pos.x;
 		ball.y = pos.y;
 		ball.vx = 0.0;
@@ -1452,8 +1453,8 @@ export class plinko_sim {
 		}
 		for (let i = 0, i$e = 4; i < i$e; i += 1) {
 			let a = (windmill.a + ((i * Math.PI) / 2.0));
-			let c = Math.cos(a);
-			let s = Math.sin(a);
+			let c = D.cos(a);
+			let s = D.sin(a);
 			let dx = (ball.x - windmill.x);
 			let dy = (ball.y - windmill.y);
 			let lx = ((dx * c) + (dy * s));
@@ -1502,7 +1503,7 @@ export class plinko_sim {
 			ball.zone = "vertical";
 			return;
 		}
-		let raw_angle = $.fposmod(Math.atan2(dy, dx), $.TAU);
+		let raw_angle = $.fposmod(D.atan2(dy, dx), $.TAU);
 		let angle = $.clampf(raw_angle, (Math.PI / 2.0), Math.PI);
 		let distance = Math.max(1.0, $.V(dx, dy).length());
 		let radial_normal = $.V.from_angle(angle);
@@ -1526,8 +1527,8 @@ export class plinko_sim {
 			this._surface_impulse(ball, radial_normal.neg(), $.V.ZERO(), WALL_REST, WALL_FRICTION);
 		}
 		let guide = (($.fposmod(this.state.elapsed, 6.0) < 2.0) ? (-220.0) : 95.0);
-		ball.vx += ((Math.sin(angle) * guide) * dt);
-		ball.vy += (((-Math.cos(angle)) * guide) * dt);
+		ball.vx += ((D.sin(angle) * guide) * dt);
+		ball.vy += (((-D.cos(angle)) * guide) * dt);
 		if ((ball.x >= (HORIZ_START_X - 1e-05))) {
 			ball.zone = "horizontal";
 			let horizontal = this.horizontal_bounds(ball.x);
@@ -1622,12 +1623,12 @@ export class plinko_sim {
 		}
 		this._sync_body(ball);
 		let lumpy = Number($.get(ball, "irregularity", 0.0));
-		ball.omega = ($.clampf(ball.omega, (-MAX_ANGULAR_SPEED), MAX_ANGULAR_SPEED) * Math.exp(((-(ANGULAR_DRAG + (lumpy * 0.9))) * dt)));
+		ball.omega = ($.clampf(ball.omega, (-MAX_ANGULAR_SPEED), MAX_ANGULAR_SPEED) * D.exp(((-(ANGULAR_DRAG + (lumpy * 0.9))) * dt)));
 		if (((lumpy > 0.0) && ((this.state.elapsed - Number($.get(ball, "last_touch", (-Infinity)))) < 0.06))) {
-			let roll_loss = Math.exp((((-lumpy) * 0.35) * dt));
+			let roll_loss = D.exp((((-lumpy) * 0.35) * dt));
 			ball.vx *= roll_loss;
 			if ((Math.abs(ball.omega) > 1.0)) {
-				let bump = (((Math.sin(((ball.rot * 3.0) + ball.id)) * lumpy) * Math.abs(ball.omega)) * 1.4);
+				let bump = (((D.sin(((ball.rot * 3.0) + ball.id)) * lumpy) * Math.abs(ball.omega)) * 1.4);
 				ball.vy -= ((Math.abs(bump) * dt) * 6.0);
 				ball.vx += ((bump * dt) * 2.0);
 			}
@@ -1697,7 +1698,7 @@ export class plinko_sim {
 		} else {
 			this._horizontal_wall_contacts(ball);
 			ball.vx += (145.0 * dt);
-			ball.vy += ((Math.sin(((this.time_ms / 520.0) + ball.id)) * 30.0) * dt);
+			ball.vy += ((D.sin(((this.time_ms / 520.0) + ball.id)) * 30.0) * dt);
 			if ((ball.x < HORIZ_START_X)) {
 				ball.x = HORIZ_START_X;
 				ball.vx = Math.max(45.0, (Math.abs(ball.vx) * 0.65));
@@ -1947,8 +1948,8 @@ export class plinko_sim {
 			let angle = this.rand(0.0, $.TAU);
 			let magnitude = this.rand(0.0, 145.0);
 			let wind_scale = [1.0, 1.35, 0.65][this.course_index];
-			this.windX = (((Math.cos(angle) * magnitude) * wind_scale) + ((this.course_index === 1) ? 45.0 : 0.0));
-			this.windY = ((Math.sin(angle) * magnitude) * wind_scale);
+			this.windX = (((D.cos(angle) * magnitude) * wind_scale) + ((this.course_index === 1) ? 45.0 : 0.0));
+			this.windY = ((D.sin(angle) * magnitude) * wind_scale);
 		}
 	}
 	wind_label() {
@@ -1968,7 +1969,7 @@ export class plinko_sim {
 		if ((ball.zone === "ext")) {
 			return ((((ELBOW_START_Y + ((ELBOW_R * Math.PI) / 2.0)) + FINISH_X) - HORIZ_START_X) + Number(this.ext_project($.V(ball.x, ball.y)).along));
 		}
-		let angle = $.clampf(Math.atan2(Math.max(0.0, (ball.y - ELBOW_CY)), (ball.x - ELBOW_CX)), (Math.PI / 2.0), Math.PI);
+		let angle = $.clampf(D.atan2(Math.max(0.0, (ball.y - ELBOW_CY)), (ball.x - ELBOW_CX)), (Math.PI / 2.0), Math.PI);
 		return (ELBOW_START_Y + (ELBOW_R * (Math.PI - angle)));
 	}
 	_reset_overtakes() {

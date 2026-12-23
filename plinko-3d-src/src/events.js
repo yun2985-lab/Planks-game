@@ -1,5 +1,6 @@
 // generated from events.gd by gd2js.py - edit the .gd file, not this one
 import { $ } from './rt.js';
+import * as D from "./dmath.js";
 const WALKER_SPEED = 82.0;
 const MAX_WALKERS = 2;
 const LEFT_BOSS_SPAWN_SECONDS = 60.0;
@@ -237,7 +238,7 @@ export class events {
 		this.belcatActionB = "R";
 		let sx = (this.sim.HORIZ_START_X + 120.0);
 		let sy = (this.sim.HORIZ_CY - 84.0);
-		this.laser = {"age": 0.0, "life": 2.2, "x": sx, "y": sy, "targetId": target.id, "angle": Math.atan2((target.y - sy), (target.x - sx)), "locked": false};
+		this.laser = {"age": 0.0, "life": 2.2, "x": sx, "y": sy, "targetId": target.id, "angle": D.atan2((target.y - sy), (target.x - sx)), "locked": false};
 		this.sim.announce($.fmt("🔮 벨켓 R 조준 → %s", target.name));
 	}
 	projectiles_step(dt) {
@@ -249,10 +250,10 @@ export class events {
 				this.projectiles.splice(i, 1);
 				continue;
 			}
-			let angle = (Math.atan2((target.y - p.y), (target.x - p.x)) + $.get(p, "angleOff", 0.0));
+			let angle = (D.atan2((target.y - p.y), (target.x - p.x)) + $.get(p, "angleOff", 0.0));
 			let speed = ((p.type === "fire") ? 285.0 : 340.0);
-			let mx = ((Math.cos(angle) * speed) * dt);
-			let my = ((Math.sin(angle) * speed) * dt);
+			let mx = ((D.cos(angle) * speed) * dt);
+			let my = ((D.sin(angle) * speed) * dt);
 			let length_squared = ((mx * mx) + (my * my));
 			let denominator = ((length_squared !== 0.0) ? length_squared : 1.0);
 			let u = $.clampf(((((target.x - p.x) * mx) + ((target.y - p.y) * my)) / denominator), 0.0, 1.0);
@@ -276,12 +277,12 @@ export class events {
 		let exposure_dt = Math.max(0.0, (Math.min(this.laser.age, this.laser.life) - Math.max(previous_age, 0.55)));
 		let target = this._target_by_id(this.laser.targetId);
 		if ((($.t(target) && ((target.zone === "horizontal") || (target.zone === "elbow"))) && (this.laser.age < 0.55))) {
-			let desired = Math.atan2((target.y - this.laser.y), (target.x - this.laser.x));
+			let desired = D.atan2((target.y - this.laser.y), (target.x - this.laser.x));
 			let diff = ($.fmod(((desired - this.laser.angle) + (Math.PI * 3.0)), $.TAU) - Math.PI);
 			this.laser.angle += (diff * Math.min(1.0, (dt * 8.5)));
 		}
-		let dx = Math.cos(this.laser.angle);
-		let dy = Math.sin(this.laser.angle);
+		let dx = D.cos(this.laser.angle);
+		let dy = D.sin(this.laser.angle);
 		for (let b of this.sim.balls) {
 			if (($.t(b.landed) || !((b.zone === "horizontal") || (b.zone === "elbow")))) {
 				continue;
@@ -439,8 +440,8 @@ export class events {
 			return;
 		}
 		let angle = this.sim.rand(0.0, $.TAU);
-		target.vx = (Math.cos(angle) * 260.0);
-		target.vy = (Math.sin(angle) * 260.0);
+		target.vx = (D.cos(angle) * 260.0);
+		target.vy = (D.sin(angle) * 260.0);
 		this.sim.burst(target.x, target.y, "180,220,255", 15);
 		this.sim.announce($.fmt("🌪️ 회오리 → %s", target.name));
 	}
@@ -586,7 +587,7 @@ export class events {
 	goal_belcat_pos() {
 		let t = $.get(this.goalBelcatEvent, "t", 0.0);
 		let enter = $.clampf((t / 4.2), 0.0, 1.0);
-		return {"x": ((this.sim.GOAL_X + 160.0) - (enter * 108.0)), "y": (((this.sim.HORIZ_CY - 8.0) + (Math.sin((t * 4.2)) * 4.0)) + ((Math.sin((t * 10.0)) * 3.0) * (1.0 - enter)))};
+		return {"x": ((this.sim.GOAL_X + 160.0) - (enter * 108.0)), "y": (((this.sim.HORIZ_CY - 8.0) + (D.sin((t * 4.2)) * 4.0)) + ((D.sin((t * 10.0)) * 3.0) * (1.0 - enter)))};
 	}
 	pick_goal_belcat_target() {
 		let candidates = [];
@@ -697,7 +698,7 @@ export class events {
 	left_belcat_pos() {
 		let t = $.get(this.leftBelcatEvent, "t", 0.0);
 		let enter = $.clampf((t / 4.2), 0.0, 1.0);
-		return {"x": ((this.sim.HORIZ_START_X - 214.0) + (enter * 108.0)), "y": (((this.sim.HORIZ_CY - 8.0) + (Math.sin((t * 4.2)) * 4.0)) + ((Math.sin((t * 10.0)) * 3.0) * (1.0 - enter)))};
+		return {"x": ((this.sim.HORIZ_START_X - 214.0) + (enter * 108.0)), "y": (((this.sim.HORIZ_CY - 8.0) + (D.sin((t * 4.2)) * 4.0)) + ((D.sin((t * 10.0)) * 3.0) * (1.0 - enter)))};
 	}
 	left_belcat_beam() {
 		let position = this.left_belcat_pos();

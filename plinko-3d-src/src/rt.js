@@ -1,3 +1,4 @@
+import * as D from './dmath.js';
 // Runtime for the compiled simulation: Godot-compatible vectors, RNG and helpers.
 const fr = Math.fround;
 class Vec {
@@ -12,9 +13,9 @@ class Vec {
 	length() { return fr(Math.sqrt(this.x * this.x + this.y * this.y)); }
 	length_squared() { return fr(this.x * this.x + this.y * this.y); }
 	normalized() { const l = this.length(); return l === 0 ? new Vec(0, 0) : new Vec(this.x / l, this.y / l); }
-	rotated(a) { const s = Math.sin(a), c = Math.cos(a); return new Vec(this.x * c - this.y * s, this.x * s + this.y * c); }
-	angle() { return Math.atan2(this.y, this.x); }
-	distance_to(o) { return Math.hypot(this.x - o.x, this.y - o.y); }
+	rotated(a) { const s = D.sin(a), c = D.cos(a); return new Vec(this.x * c - this.y * s, this.x * s + this.y * c); }
+	angle() { return D.atan2(this.y, this.x); }
+	distance_to(o) { return D.hypot(this.x - o.x, this.y - o.y); }
 	lerp(o, k) { return new Vec(this.x + (o.x - this.x) * k, this.y + (o.y - this.y) * k); }
 	clamp(a, b) { return new Vec(clampf(this.x, a.x, b.x), clampf(this.y, a.y, b.y)); }
 	limit_length(m) { const l = this.length(); return l > m && l > 0 ? this.mul(m / l) : this; }
@@ -22,7 +23,7 @@ class Vec {
 }
 const V = (x, y) => new Vec(x, y);
 V.ZERO = () => new Vec(0, 0); V.LEFT = () => new Vec(-1, 0); V.RIGHT = () => new Vec(1, 0);
-V.UP = () => new Vec(0, -1); V.DOWN = () => new Vec(0, 1); V.from_angle = a => new Vec(Math.cos(a), Math.sin(a));
+V.UP = () => new Vec(0, -1); V.DOWN = () => new Vec(0, 1); V.from_angle = a => new Vec(D.cos(a), D.sin(a));
 class VecI { constructor(x, y) { this.x = x | 0; this.y = y | 0; } add(o) { return new VecI(this.x + o.x, this.y + o.y); } toString() { return this.x + ',' + this.y; } }
 class Color { constructor(r, g, b, a = 1) { this.r = r; this.g = g; this.b = b; this.a = a; } }
 const C = (r, g, b, a) => new Color(r, g, b, a); C.WHITE = new Color(1, 1, 1);
