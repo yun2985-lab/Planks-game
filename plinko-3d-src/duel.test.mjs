@@ -1,5 +1,5 @@
-import { plinko_sim } from './src/simmod.js'; import { wearRules } from './src/crumble.js'; import { Duel, freeze, thaw, print, lockOn } from './src/duel.js'; import { gzipSync } from 'zlib';
-const mk = () => { const s = new plinko_sim(); wearRules(s, () => {}); const st = { fire: 0, hit: 0, miss: 0, by: {} }; const d = new Duel(s, { fire: () => st.fire++, hit: (b, m) => { st.hit++; }, fizzle: () => st.miss++, ray: () => st.ray = (st.ray || 0) + 1, blast: () => st.bl = (st.bl || 0) + 1 }); return { s, d, st }; };
+import { plinko_sim } from './src/simmod.js'; import { wearRules } from './src/crumble.js'; import { Hazards } from './src/hazards.js'; import { Duel, freeze, thaw, print, lockOn } from './src/duel.js'; import { gzipSync } from 'zlib';
+const mk = () => { const s = new plinko_sim(); new Hazards(s); wearRules(s, () => {}); const st = { fire: 0, hit: 0, miss: 0, by: {} }; const d = new Duel(s, { fire: () => st.fire++, hit: (b, m) => { st.hit++; }, fizzle: () => st.miss++, ray: () => st.ray = (st.ray || 0) + 1, blast: () => st.bl = (st.bl || 0) + 1 }); return { s, d, st }; };
 const begin = (g, n, h, seed) => { g.s.reset(n, seed); for (let i = 0; i < n; i++) g.s.skill_choices[i] = ['magnet', 'ice', 'grow'][(i + seed) % 3]; g.s.set_course(0); g.s.start_race(); g.d.begin(h, seed); };
 let ok = true;
 for (const [n, h, seed] of [[8, 1, 11], [8, 3, 22], [8, 8, 33], [2, 2, 44], [4, 2, 55], [8, 4, 66]]) {

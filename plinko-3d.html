@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05060f">
-<title>우주 지렁이 레이스 3D · v9</title>
+<title>우주 지렁이 레이스 3D · v10</title>
 <style>
 :root{color-scheme:dark;--ink:#f3f1ff;--dim:#a9a7c9;--gold:#ffc873;--line:rgba(255,255,255,.14);--glass:rgba(12,12,28,.62)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -72,7 +72,7 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 <div id="solo">
 <div class="row"><button id="minus" aria-label="한 명 줄이기">−</button><span id="n"></span><button id="plus" aria-label="한 명 늘리기">+</button><input id="nr" type="range" min="1" max="50" aria-label="참가자 수"></div>
 <ul id="members"></ul>
-<div class="go"><button id="reroll">스킬 다시 뽑기</button><button id="go">레이스 시작</button></div>
+<div class="go"><button id="go">레이스 시작</button></div>
 </div>
 <div id="mp" hidden>
 <div id="mpin"><label for="nick">내 이름</label><input id="nick" maxlength="6" autocomplete="off" placeholder="6글자까지">
@@ -81,13 +81,12 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 <button id="mpx" class="plain">혼자 하기로 돌아가기</button></div>
 <div id="mprm" hidden><div class="code"><span>방 번호</span><b id="rcode"></b><button id="inv">초대 링크 보내기</button></div>
 <ul id="seats"></ul>
-<div class="seg" role="group" aria-label="내 스킬"><button data-skill="magnet">자석</button><button data-skill="ice">얼리기</button><button data-skill="grow">커져라</button></div>
 <label class="chk" id="botl"><input type="checkbox" id="bots" checked> 빈자리는 컴퓨터로 채우기</label>
 <div class="go"><button id="lv">나가기</button><button id="mgo" class="gold">게임 시작</button></div></div>
 <p id="mpe" role="alert"></p>
 </div>
 </div></div>
 <div id="load">3D 트랙을 준비하고 있어요…</div>
-<script type="module" src="./plinko-3d/game.js?v=9"></script>
+<script type="module" src="./plinko-3d/game.js?v=10"></script>
 </body>
 </html>

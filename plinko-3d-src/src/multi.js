@@ -1,13 +1,13 @@
 // Multiplayer: room screens, clock following, aiming and firing. The race itself is run by duel.js.
 import * as THREE from 'three';
 import { Duel, freeze, thaw, print, lockOn, airZ, RELOAD, STACK, SPEED } from './duel.js';
-const NET = './net.js?v=9', $ = q => document.querySelector(q), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), STEP = 1 / 60, DELAY = 5;
+const NET = './net.js?v=10', $ = q => document.querySelector(q), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), STEP = 1 / 60, DELAY = 5;
 const mem = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 export function makeMulti(ctx) {
 	const { sim, css } = ctx, M = { on: false, me: -1, net: null, names: [], info: null, booms: [], dir: [0, -1], shake: 0, over_k: 0, stat: { copies: 0, checks: 0, bad: 0 } };
-	let conf = 0, fires = new Map(), prints = new Map(), acc = 0, last = 0, goAt = 0, pend = [], sentAt = 0, skill = mem.get('mp-skill') ?? 'magnet', leaveAt = 0, busy = false, wake = null, idle = 0, target = null;
+	let conf = 0, fires = new Map(), prints = new Map(), acc = 0, last = 0, goAt = 0, pend = [], sentAt = 0, leaveAt = 0, busy = false, wake = null, idle = 0, target = null;
 	const mine = () => M.on && M.me >= 0 ? sim.balls[M.me] : null, name = i => M.names[i] ?? 'P' + (i + 1); M.name = name; M.mine = mine; M.alive = () => { const b = mine(); return b && !b.landed ? b : null; }; M.text = s => M.on ? s.replace(/P(\d+)/g, (m, i) => M.names[i - 1] ?? m) : s; M.esc = esc;
 	const duel = new Duel(sim, {
 		fire: (b, T) => { if (b.id === M.me) navigator.vibrate?.(25); },
@@ -16,7 +16,7 @@ export function makeMulti(ctx) {
 		blast: (b, q) => { M.booms.push({ x: b.x, y: b.y, r: b.r, at: ctx.clock(), big: true }); if (b.id === M.me) { M.shake = 1.4; navigator.vibrate?.([120, 40, 160]); ctx.say(`⚡ ${name(q.p)}의 광선에 맞았어요`); } else if (q.p === M.me) ctx.say(`⚡ ${name(b.id)} 광선 명중!`); },
 		fizzle: s => { M.booms.push({ x: s.x, y: s.y, r: 5, at: ctx.clock(), small: true }); },
 	});
-	M.air = b => b.air_t >= 0 ? airZ({ big: b.big, air_t: Math.max(0, b.air_t + (ctx.alpha() - 1) * STEP) }) : 0;
+	M.air = b => b.pull ? 1.5 * Math.min(1, b.pull.t * 5) : b.air_t >= 0 ? airZ({ big: b.big, air_t: Math.max(0, b.air_t + (ctx.alpha() - 1) * STEP) }) : 0;
 
 	// ---------- clock: the host runs freely, the others stay a few steps behind what it has confirmed
 	function one(list) { ctx.snap(); duel.step(list, STEP); ctx.after(); }
@@ -37,7 +37,7 @@ export function makeMulti(ctx) {
 	function begin(me, names, wait) { M.on = true; M.me = me; M.names = names; M.booms = []; conf = 0; fires.clear(); prints.clear(); acc = 0; pend = []; if (M.net?.host) M.net.inbox.length = 0; last = performance.now(); goAt = last + wait; target = null; topA = null; stick = -1; hold = null; ctx.enter(names); lock(); hud(); }
 	function startRace() {
 		const ps = M.info.players, n = M.info.bots ? 8 : ps.length, seed = (Math.random() * 1e9) | 0, names = Array.from({ length: n }, (_, i) => ps[i]?.name ?? '컴퓨터' + (i + 1)); { const seen = {}; ps.forEach((p, i) => { seen[p.name] = (seen[p.name] ?? 0) + 1; if (seen[p.name] > 1) names[i] = p.name.slice(0, 5) + seen[p.name]; }); }
-		const SK = ['magnet', 'ice', 'grow']; sim.mp = null; sim.reset(n, seed); for (let i = 0; i < n; i++) sim.skill_choices[i] = ps[i]?.skill ?? SK[(seed + i) % 3]; sim.set_course(0); sim.start_race(); duel.begin(ps.length, seed); M.net?.start(freeze(sim), names); begin(0, names, 3000);
+		sim.mp = null; sim.reset(n, seed); sim.set_course(0); sim.start_race(); duel.begin(ps.length, seed); M.net?.start(freeze(sim), names); begin(0, names, 3000);
 	}
 	M.test = players => { M.info = { players, bots: true, you: 0 }; startRace(); }; M.force = () => one(pend.splice(0)); // used by the picture tests
 	const on = {
@@ -60,13 +60,13 @@ export function makeMulti(ctx) {
 	function panel(k) { $('#solo').hidden = k !== 'off'; $('#mp').hidden = k === 'off'; $('#mpin').hidden = k !== 'in'; $('#mprm').hidden = k !== 'room'; $('#mpo').setAttribute('aria-pressed', k !== 'off'); note(''); $('#how').textContent = k === 'off' ? how : '화면을 끌어 조준하고 발사 버튼을 눌러요. 미사일은 5초마다 한 발씩 모이고, 10발이 되면 강력한 광선으로 바뀌어요. 맞은 구슬은 위로 튕겨 올라가요. 경기 중에 1인칭과 위에서 보기를 바꿀 수 있어요.'; M.panel = k; if (k === 'room') seats(); }
 	function seats() {
 		const i = M.info; if (!i) return; const n = i.bots ? 8 : i.players.length, H = M.net?.host ?? i.you === 0; $('#rcode').textContent = i.code; $('#seats').innerHTML = Array.from({ length: 8 }, (_, k) => { const p = i.players[k], bot = !p && i.bots; return `<li class="${p ? '' : 'off'}"><i style="background:${p || bot ? css(sim.player_color(k, n)) : 'transparent'}"></i>${p ? esc(p.name) : bot ? '컴퓨터' : '빈자리'}<em>${k === i.you ? '나' : k === 0 ? '방장' : ''}</em></li>`; }).join('');
-		$('#botl').hidden = !H; $('#bots').checked = i.bots; document.querySelectorAll('[data-skill]').forEach(b => b.setAttribute('aria-pressed', b.dataset.skill === i.players[i.you]?.skill)); const g = $('#mgo'), few = !i.bots && i.players.length < 2; g.disabled = !H || few; g.textContent = !H ? (i.busy ? '경기 중 · 다음 판에 같이 해요' : '방장이 시작하면 출발해요') : few ? '친구를 기다리는 중' : '게임 시작';
+		$('#botl').hidden = !H; $('#bots').checked = i.bots; const g = $('#mgo'), few = !i.bots && i.players.length < 2; g.disabled = !H || few; g.textContent = !H ? (i.busy ? '경기 중 · 다음 판에 같이 해요' : '방장이 시작하면 출발해요') : few ? '친구를 기다리는 중' : '게임 시작';
 	}
-	async function go(fn, label, b) { if (busy) return; busy = true; const old = b.textContent; b.textContent = label; note(''); const nick = $('#nick').value.trim(); mem.set('mp-name', nick); try { const net = await import(NET); M.net = await fn(net, { name: nick, skill }); if (!M.on) panel('room'); if (M.net.host) M.net.room(); } catch (e) { note(e.message || '연결하지 못했어요. 다시 해주세요.'); } busy = false; b.textContent = old; }
+	async function go(fn, label, b) { if (busy) return; busy = true; const old = b.textContent; b.textContent = label; note(''); const nick = $('#nick').value.trim(); mem.set('mp-name', nick); try { const net = await import(NET); M.net = await fn(net, { name: nick }); if (!M.on) panel('room'); if (M.net.host) M.net.room(); } catch (e) { note(e.message || '연결하지 못했어요. 다시 해주세요.'); } busy = false; b.textContent = old; }
 	const code = v => (v.match(/\d{5}/) ?? [''])[0]; $('#nick').value = mem.get('mp-name') ?? '';
 	$('#mpo').onclick = () => { if (M.net) return; panel(M.panel === 'in' ? 'off' : 'in'); }; $('#mpx').onclick = () => panel('off'); $('#mk').onclick = () => go((n, me) => n.host(me, on), '방을 만드는 중…', $('#mk'));
 	$('#jn').onclick = () => { const c = code($('#code').value); if (!c) return note('방 번호 5자리를 넣어 주세요.'); go((n, me) => n.join(c, me, on), '연결 중…', $('#jn')); }; $('#code').onkeydown = e => { if (e.key === 'Enter') $('#jn').click(); };
-	$('#lv').onclick = () => { M.net?.close(); M.net = null; M.info = null; panel('in'); }; $('#mgo').onclick = () => { if (M.net?.host) startRace(); }; $('#bots').onchange = e => M.net?.host && M.net.setBots(e.target.checked); document.querySelectorAll('[data-skill]').forEach(b => b.onclick = () => { skill = b.dataset.skill; mem.set('mp-skill', skill); M.net?.setSkill(skill); });
+	$('#lv').onclick = () => { M.net?.close(); M.net = null; M.info = null; panel('in'); }; $('#mgo').onclick = () => { if (M.net?.host) startRace(); }; $('#bots').onchange = e => M.net?.host && M.net.setBots(e.target.checked);
 	$('#inv').onclick = async () => { const u = new URL(location.href); u.hash = ''; u.searchParams.set('room', M.info.code); const d = { title: '우주 지렁이 레이스 3D', text: `같이 해요! 방 번호 ${M.info.code}`, url: u.href }; try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(`${d.text}\n${d.url}`); note('초대 링크를 복사했어요. 친구에게 붙여넣어 보내세요.'); } } catch (e) { if (e.name !== 'AbortError') note(`링크: ${u.href}`); } };
 	{ const r = code(new URLSearchParams(location.search).get('room') ?? ''); panel(r ? 'in' : 'off'); if (r) { $('#code').value = r; note(''); $('#mk').hidden = true; } }
 	addEventListener('pagehide', () => M.net?.close());

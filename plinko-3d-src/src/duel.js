@@ -40,8 +40,8 @@ export class Duel {
 			if (q.t < CHARGE) return true; const c = D.cos(q.a), s = D.sin(q.a); for (const o of sim.balls) { if (o === b || !alive(o) || o.air_t >= 0 || q.hit.includes(o.id)) continue; const x = o.x - b.x, y = o.y - b.y, l = x * c + y * s; if (l > 0 && l < BEAM_LEN && Math.abs(x * s - y * c) < o.r + 15) { q.hit.push(o.id); this.blast(o, q, c, s); } } return true; });
 	}
 	/** Thrown high and far back along the course, whichever side the beam came from. */
-	blast(b, q, c, s) { const { sim } = this; b.air_t = 0; b.big = true; b.freeze = 0; const v = 165; b.vx = b.zone === 'vertical' ? c * 40 : -v; b.vy = b.zone === 'vertical' ? -v : s * 30; b.omega = -14; b.hit_by = q.p; for (let i = 0; i < 3; i++) sim.chip_ball(b, $.V(-c, -s), 330); this.on.blast?.(b, q); }
-	hit(b, s) { const { sim } = this, c = D.cos(s.a), n = D.sin(s.a); b.air_t = 0; b.big = false; b.freeze = 0; b.vx = c * 46; b.vy = n * 46; b.omega = c * 9; b.hit_by = s.p; b.hit_at_mp = sim.state.elapsed; sim.chip_ball(b, $.V(-c, -n), 330); this.on.hit?.(b, s); }
+	blast(b, q, c, s) { const { sim } = this; b.air_t = 0; b.big = true; b.freeze = 0; b.pull = null; const v = 165; b.vx = b.zone === 'vertical' ? c * 40 : -v; b.vy = b.zone === 'vertical' ? -v : s * 30; b.omega = -14; b.hit_by = q.p; for (let i = 0; i < 3; i++) sim.chip_ball(b, $.V(-c, -s), 330); this.on.blast?.(b, q); }
+	hit(b, s) { const { sim } = this, c = D.cos(s.a), n = D.sin(s.a); b.air_t = 0; b.big = false; b.freeze = 0; b.pull = null; b.vx = c * 46; b.vy = n * 46; b.omega = c * 9; b.hit_by = s.p; b.hit_at_mp = sim.state.elapsed; sim.chip_ball(b, $.V(-c, -n), 330); this.on.hit?.(b, s); }
 	/** In the air: no gravity along the board, no pegs, only the side walls. Comes down where it went up, its speed gone. */
 	fly(b, dt) {
 		const { sim } = this; b.air_t += dt; b.rot += b.omega * dt; b.knockTime = Math.max(0, b.knockTime - dt); const A = airT(b); if (b.air_t >= A + HOP) { b.air_t = -1; b.safe_until = sim.state.elapsed + SAFE; b.vx *= 0.5; b.vy *= 0.5; return; } if (b.air_t >= A) return;
