@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05060f">
-<title>우주 지렁이 레이스 3D · v6</title>
+<title>우주 지렁이 레이스 3D · v7</title>
 <style>
 :root{color-scheme:dark;--ink:#f3f1ff;--dim:#a9a7c9;--gold:#ffc873;--line:rgba(255,255,255,.14);--glass:rgba(12,12,28,.62)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -41,7 +41,7 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 .code{display:flex;align-items:center;gap:10px;margin-bottom:12px}.code span{color:var(--dim);font-size:13px}.code b{font-size:30px;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--gold);flex:1}
 #seats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}#seats li{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line);font-size:14px;font-weight:600}#seats i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -2px -3px 5px rgba(0,0,0,.45),inset 2px 2px 3px rgba(255,255,255,.55)}#seats em{font-style:normal;font-weight:500;font-size:12px;color:var(--dim);margin-left:auto}#seats .off{opacity:.5}
 .chk{display:flex!important;align-items:center;gap:10px;min-height:44px;font-size:14px!important;color:var(--ink)!important}.chk input{width:22px;height:22px;accent-color:var(--gold)}#mpe{color:#ffb4a6!important;margin:10px 0 0!important;min-height:0}#mpe:empty{display:none}
-#aim{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none}#aim i{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.75);box-shadow:0 0 6px rgba(0,0,0,.6),inset 0 0 6px rgba(0,0,0,.4)}#aim i:before{content:"";position:absolute;left:19px;top:19px;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 4px #000}#aim.dim i{opacity:.45}
+#aim{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none}#aim i{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.75);box-shadow:0 0 6px rgba(0,0,0,.6),inset 0 0 6px rgba(0,0,0,.4)}#aim i:before{content:"";position:absolute;left:19px;top:19px;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 4px #000}#aim.dim i{opacity:.45}#aim.top>i{display:none}
 #lock{position:absolute;width:58px;height:58px;margin:-29px;border:3px solid #ff4b3e;border-radius:12px;opacity:0;box-shadow:0 0 10px rgba(255,60,40,.7)}#aim.hot #lock{opacity:1}#aim.hot i{border-color:#ff6a58}
 #fire{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 78px);width:96px;height:96px;min-height:0;padding:0;border-radius:50%;border:0;background:radial-gradient(circle at 38% 30%,#ff8a70,#c81e14 68%);font-size:22px;font-weight:800;touch-action:none;box-shadow:0 6px 22px rgba(0,0,0,.5)}#fire:disabled{background:rgba(20,16,30,.72);color:var(--dim)}#fire svg{position:absolute;inset:0;transform:rotate(-90deg)}#fire circle{fill:none;stroke:rgba(255,255,255,.18);stroke-width:6}#fire #ring{stroke:#ffc873;stroke-dasharray:0 100}#fire b{position:relative}
 #warnm{position:fixed;left:50%;top:27%;transform:translateX(-50%);padding:9px 16px;border-radius:12px;background:rgba(200,24,14,.88);font-weight:800;pointer-events:none;white-space:nowrap}#warnm:before{content:"";position:fixed;left:-50vw;right:-50vw}
@@ -87,6 +87,6 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 </div>
 </div></div>
 <div id="load">3D 트랙을 준비하고 있어요…</div>
-<script type="module" src="./plinko-3d/game.js?v=6"></script>
+<script type="module" src="./plinko-3d/game.js?v=7"></script>
 </body>
 </html>

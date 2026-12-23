@@ -6,7 +6,7 @@ const mem = { get: k => { try { return localStorage.getItem(k); } catch { return
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 export function makeMulti(ctx) {
-	const { sim, css } = ctx, M = { on: false, me: -1, net: null, names: [], info: null, booms: [], dir: [0, -1], shake: 0, stat: { copies: 0, checks: 0, bad: 0 } };
+	const { sim, css } = ctx, M = { on: false, me: -1, net: null, names: [], info: null, booms: [], dir: [0, -1], shake: 0, over_k: 0, stat: { copies: 0, checks: 0, bad: 0 } };
 	let conf = 0, fires = new Map(), prints = new Map(), acc = 0, last = 0, goAt = 0, pend = [], sentAt = 0, skill = mem.get('mp-skill') ?? 'magnet', leaveAt = 0, busy = false, wake = null, idle = 0, target = null;
 	const mine = () => M.on && M.me >= 0 ? sim.balls[M.me] : null, name = i => M.names[i] ?? 'P' + (i + 1); M.name = name; M.mine = mine; M.alive = () => { const b = mine(); return b && !b.landed ? b : null; }; M.text = s => M.on ? s.replace(/P(\d+)/g, (m, i) => M.names[i - 1] ?? m) : s; M.esc = esc;
 	const duel = new Duel(sim, {
@@ -32,7 +32,7 @@ export function makeMulti(ctx) {
 	document.addEventListener('visibilitychange', () => { if (!document.hidden && M.on) lock(); });
 	async function lock() { try { wake = await navigator.wakeLock?.request('screen'); } catch { } }
 
-	function begin(me, names, wait) { M.on = true; M.me = me; M.names = names; M.booms = []; conf = 0; fires.clear(); prints.clear(); acc = 0; pend = []; if (M.net?.host) M.net.inbox.length = 0; last = performance.now(); goAt = last + wait; target = null; ctx.enter(names); lock(); hud(); }
+	function begin(me, names, wait) { M.on = true; M.me = me; M.names = names; M.booms = []; conf = 0; fires.clear(); prints.clear(); acc = 0; pend = []; if (M.net?.host) M.net.inbox.length = 0; last = performance.now(); goAt = last + wait; target = null; topA = null; stick = -1; hold = null; ctx.enter(names); lock(); hud(); }
 	function startRace() {
 		const ps = M.info.players, n = M.info.bots ? 8 : ps.length, seed = (Math.random() * 1e9) | 0, names = Array.from({ length: n }, (_, i) => ps[i]?.name ?? '컴퓨터' + (i + 1)); { const seen = {}; ps.forEach((p, i) => { seen[p.name] = (seen[p.name] ?? 0) + 1; if (seen[p.name] > 1) names[i] = p.name.slice(0, 5) + seen[p.name]; }); }
 		const SK = ['magnet', 'ice', 'grow']; sim.mp = null; sim.reset(n, seed); for (let i = 0; i < n; i++) sim.skill_choices[i] = ps[i]?.skill ?? SK[(seed + i) % 3]; sim.set_course(0); sim.start_race(); duel.begin(ps.length, seed); M.net?.start(freeze(sim), names); begin(0, names, 3000);
@@ -55,7 +55,7 @@ export function makeMulti(ctx) {
 	// ---------- room screens
 	const how = $('#how').textContent;
 	function note(s) { $('#mpe').textContent = s; }
-	function panel(k) { $('#solo').hidden = k !== 'off'; $('#mp').hidden = k === 'off'; $('#mpin').hidden = k !== 'in'; $('#mprm').hidden = k !== 'room'; $('#mpo').setAttribute('aria-pressed', k !== 'off'); note(''); $('#how').textContent = k === 'off' ? how : '화면을 끌어 조준하고 발사 버튼을 눌러요. 미사일은 10초에 한 발씩 장전되고, 맞은 구슬은 위로 튕겨 올라가요.'; M.panel = k; if (k === 'room') seats(); }
+	function panel(k) { $('#solo').hidden = k !== 'off'; $('#mp').hidden = k === 'off'; $('#mpin').hidden = k !== 'in'; $('#mprm').hidden = k !== 'room'; $('#mpo').setAttribute('aria-pressed', k !== 'off'); note(''); $('#how').textContent = k === 'off' ? how : '화면을 끌어 조준하고 발사 버튼을 눌러요. 미사일은 10초에 한 발씩 장전되고, 맞은 구슬은 위로 튕겨 올라가요. 경기 중에 1인칭과 위에서 보기를 바꿀 수 있어요.'; M.panel = k; if (k === 'room') seats(); }
 	function seats() {
 		const i = M.info; if (!i) return; const n = i.bots ? 8 : i.players.length, H = M.net?.host ?? i.you === 0; $('#rcode').textContent = i.code; $('#seats').innerHTML = Array.from({ length: 8 }, (_, k) => { const p = i.players[k], bot = !p && i.bots; return `<li class="${p ? '' : 'off'}"><i style="background:${p || bot ? css(sim.player_color(k, n)) : 'transparent'}"></i>${p ? esc(p.name) : bot ? '컴퓨터' : '빈자리'}<em>${k === i.you ? '나' : k === 0 ? '방장' : ''}</em></li>`; }).join('');
 		$('#botl').hidden = !H; $('#bots').checked = i.bots; document.querySelectorAll('[data-skill]').forEach(b => b.setAttribute('aria-pressed', b.dataset.skill === i.players[i.you]?.skill)); const g = $('#mgo'), few = !i.bots && i.players.length < 2; g.disabled = !H || few; g.textContent = !H ? (i.busy ? '경기 중 · 다음 판에 같이 해요' : '방장이 시작하면 출발해요') : few ? '친구를 기다리는 중' : '게임 시작';
@@ -70,17 +70,23 @@ export function makeMulti(ctx) {
 	addEventListener('pagehide', () => M.net?.close());
 
 	// ---------- aiming and firing
+	// From above: touch a spot to aim there; touch a marble to keep the aim on it.
+	let topA = null, stick = -1, hold = null; const world = (a) => Math.atan2(-a[1], a[0]);
+	M.likesTop = () => mem.get('mp-view') === 'top'; M.target = () => target; M.touch = p => { hold = p; if (p) { idle = 0; point(); } };
+	M.angle = () => { if (ctx.aiming() !== 'top') return world(M.dir); const b = mine(); if (stick >= 0) { const o = sim.balls[stick]; if (o && !o.landed && !(o.warp_t >= 0) && Math.hypot(o.x - b.x, o.y - b.y) < 1650) return Math.atan2(o.y - b.y, o.x - b.x); stick = -1; } return topA ?? world(ctx.forward()); };
+	function point() { const b = mine(), o = ctx.cam.position; ctx.cam.updateMatrixWorld(); P.set(hold[0] / innerWidth * 2 - 1, 1 - hold[1] / innerHeight * 2, 0.5).unproject(ctx.cam).sub(o); const k = -o.z / P.z, x = (o.x + P.x * k) * 10, y = -(o.y + P.y * k) * 10; if (Math.hypot(x - b.x, y - b.y) < b.r + 6) return; let near = -1, m = 48; for (const q of sim.balls) if (q !== b && !q.landed && !(q.warp_t >= 0)) { const d = Math.hypot(q.x - x, q.y - y); if (d < m) { m = d; near = q.id; } } topA = Math.atan2(y - b.y, x - b.x); stick = near; }
+	M.swap = (toPov, v) => { mem.set('mp-view', toPov ? 'pov' : 'top'); hold = null; if (!M.alive()) return; if (toPov) { const f = ctx.forward(), a = M.angle(); let d = Math.atan2(f[1], f[0]) + a; d = Math.atan2(Math.sin(d), Math.cos(d)); v.uy = topA === null && stick < 0 ? 0 : d / 1.2; v.up = 0; topA = null; stick = -1; } else { topA = Math.abs(v.uy) > 0.05 ? world(M.dir) : null; stick = -1; } idle = 0; };
 	M.turn = (dx, dy, v) => { v.uy += dx * 0.0042; if (v.uy > 2.618) v.uy -= 5.236; if (v.uy < -2.618) v.uy += 5.236; v.up = clamp(v.up + dy * 0.004, -0.5, 0.55); idle = 0; }; // yaw is uy * 1.2, so one full turn = 5.236
-	M.rest = (dt, v, held) => { if (keys.size) { const s = dt * 1.5 / 0.0042; M.turn((keys.has('ArrowRight') - keys.has('ArrowLeft')) * s, (keys.has('ArrowDown') - keys.has('ArrowUp')) * s * 0.5, v); } idle = held ? 0 : idle + dt; if (idle > 4) { const e = Math.exp(-dt * 2); v.uy *= e; v.up *= e; } };
+	M.rest = (dt, v, held) => { if (ctx.aiming() === 'top') { if (hold) point(); const k = keys.has('ArrowRight') - keys.has('ArrowLeft'); if (k) { topA = M.angle() + k * dt * 2; stick = -1; idle = 0; } idle += dt; if (idle > 8 && !held) { topA = null; } return; } if (keys.size) { const s = dt * 1.5 / 0.0042; M.turn((keys.has('ArrowRight') - keys.has('ArrowLeft')) * s, (keys.has('ArrowDown') - keys.has('ArrowUp')) * s * 0.5, v); } idle = held ? 0 : idle + dt; if (idle > 4) { const e = Math.exp(-dt * 2); v.uy *= e; v.up *= e; } };
 	const keys = new Set(); addEventListener('keydown', e => { if (!M.on || e.target.tagName === 'INPUT') return; if (e.key === ' ') { e.preventDefault(); if (!e.repeat) shoot(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); keys.add(e.key); } }); addEventListener('keyup', e => keys.delete(e.key)); addEventListener('blur', () => keys.clear());
 	const ready = () => { const b = M.alive(); return b && sim.mp && sim.state.mode === 'RACING' && sim.mp.tick >= sim.mp.ready[M.me] && !(b.warp_t >= 0) && !M.sent; };
-	function shoot() { if (!ready() || !ctx.riding()) return; const a = Math.atan2(-M.dir[1], M.dir[0]); M.sent = performance.now(); idle = 0; if (M.net) M.net.fire(a); else pend.push([M.me, Math.round(a * 1e4) / 1e4]); } M.shoot = shoot;
+	function shoot() { if (!ready() || !ctx.aiming()) return; const a = M.angle(); M.sent = performance.now(); idle = 0; if (M.net) M.net.fire(a); else pend.push([M.me, Math.round(a * 1e4) / 1e4]); } M.shoot = shoot; M.ready = ready;
 	$('#fire').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); shoot(); });
 	const P = new THREE.Vector3(); let shown = '';
 	const hud = M.hud = () => {
-		const b = M.alive(), ride = b && ctx.riding(), F = $('#fire'); $('#aim').hidden = !ride; F.hidden = !b; const cd = M.on && !(sim.mp?.tick > 0) ? Math.ceil((goAt - performance.now()) / 1000) : 0; $('#cd').hidden = cd <= 0; if (cd > 0) $('#cd').textContent = cd; if (!b || !sim.mp) { $('#warnm').hidden = true; return; }
+		const b = M.alive(), ride = b && ctx.aiming(), F = $('#fire'); $('#aim').hidden = !ride; $('#aim').classList.toggle('top', ride === 'top'); F.hidden = !b; const cd = M.on && !(sim.mp?.tick > 0) ? Math.ceil((goAt - performance.now()) / 1000) : 0; $('#cd').hidden = cd <= 0; if (cd > 0) $('#cd').textContent = cd; if (!b || !sim.mp) { $('#warnm').hidden = true; return; }
 		const left = sim.mp.ready[M.me] - sim.mp.tick; if (M.sent && (left > 0 || performance.now() - M.sent > 1500)) M.sent = 0; const ok = ready(), txt = left > 0 ? String(Math.ceil(left / 60)) : '발사'; if (txt !== shown) $('#ft').textContent = shown = txt; F.disabled = !ok || !ride; $('#ring').style.strokeDasharray = `${clamp(100 - left / RELOAD * 100, 0, 100)} 100`; $('#aim').classList.toggle('dim', !ok);
-		target = ride ? lockOn(sim, b, Math.atan2(-M.dir[1], M.dir[0])) : null; let hot = false; if (target) { const [x, y, z] = ctx.at(target); ctx.cam.updateMatrixWorld(); P.set(x, y, z).project(ctx.cam); if (P.z < 1 && Math.abs(P.x) < 1.1) { hot = true; $('#lock').style.transform = `translate(${P.x * innerWidth / 2}px,${clamp(-P.y, -0.8, 0.7) * innerHeight / 2}px)`; } } $('#aim').classList.toggle('hot', hot);
+		target = ride ? lockOn(sim, b, M.angle()) : null; let hot = false; if (target) { const [x, y, z] = ctx.at(target); ctx.cam.updateMatrixWorld(); P.set(x, y, z).project(ctx.cam); if (P.z < 1 && Math.abs(P.x) < 1.1) { hot = true; $('#lock').style.transform = `translate(${P.x * innerWidth / 2}px,${clamp(-P.y, -0.8, 0.7) * innerHeight / 2}px)`; } } $('#aim').classList.toggle('hot', hot);
 		$('#warnm').hidden = !sim.mp.shots.some(s => s.to === M.me && Math.hypot(s.x - b.x, s.y - b.y) < 1000);
 	};
 	return M;
