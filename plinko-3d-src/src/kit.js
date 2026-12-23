@@ -91,7 +91,7 @@ export class Fx {
 		this.a = new Float32Array(max * 4); this.c = new Float32Array(max * 4); this.d = new Float32Array(max * 4);
 		for (const [k, v] of [['aP', this.a], ['aC', this.c], ['aD', this.d]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(v, 4).setUsage(THREE.DynamicDrawUsage));
 		this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-			vertexShader: `attribute vec4 aP,aC,aD; varying vec2 vU; varying vec4 vC; varying vec4 vD; void main(){ vU=position.xy; vC=aC; vD=aD; float c=cos(aD.y),s=sin(aD.y); vec2 p=mat2(c,s,-s,c)*(position.xy*vec2(aD.z,1.))*aP.w; vec4 m=viewMatrix*vec4(aP.xyz,1.); m.xy+=p; m.z+=.4; gl_Position=projectionMatrix*m; }`,
+			vertexShader: `attribute vec4 aP,aC,aD; varying vec2 vU; varying vec4 vC; varying vec4 vD; void main(){ vU=position.xy; vC=aC; vD=aD; float c=cos(aD.y),s=sin(aD.y); vec2 p=mat2(c,s,-s,c)*(position.xy*vec2(aD.z,1.))*aP.w; vec4 m=viewMatrix*vec4(aP.xyz,1.); if(aD.x<.5) vC.a*=mix(.42,1.,smoothstep(.3,1.4,-m.z/aP.w)); m.xy+=p; m.z+=.4; gl_Position=projectionMatrix*m; }`,
 			fragmentShader: `varying vec2 vU; varying vec4 vC; varying vec4 vD; void main(){ float r=length(vU), a; if(vD.x<.5) { a=exp(-r*r*5.)*smoothstep(1.,.6,r); } else if(vD.x<1.5) { float w=vD.w; a=smoothstep(w,0.,abs(r-(1.-w)))*smoothstep(1.,.97,r); } else if(vD.x<2.5) { a=exp(-abs(vU.y)*26.)*exp(-abs(vU.x)*3.5)+exp(-abs(vU.x)*26.)*exp(-abs(vU.y)*3.5)+exp(-r*r*18.); a*=smoothstep(1.,.5,r);} else { a=smoothstep(1.,.2,r); } gl_FragColor=vec4(vC.rgb*vC.a*a,1.); }` }));
 		this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; scene.add(this.mesh);
 	}

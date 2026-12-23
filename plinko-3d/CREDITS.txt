@@ -1,3 +1,39 @@
+우주 지렁이 레이스 3D - 사진과 재료의 출처 / picture and material credits
+=====================================================================
+
+SPACE BACKGROUND
+The pictures below were cropped, recoloured, enlarged and combined for this game.
+
+Milky Way, star positions and star colours:
+  NASA/Goddard Space Flight Center Scientific Visualization Studio, "Deep Star Maps 2020". Gaia DR2: ESA/Gaia/DPAC.
+  https://svs.gsfc.nasa.gov/4851
+
+Galaxies:
+  Andromeda (M31): LEE ang HG731GZ, CC BY 3.0
+  NGC 1566: Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA; image processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab),
+    J. Miller (Gemini Observatory/NSF NOIRLab), M. Zamani & D. de Martin (NSF NOIRLab); post-processing: Sun Shuwei, CC BY 4.0
+    https://noirlab.edu/public/images/noirlab2208a/
+  M83: TRAPPIST/E. Jehin/ESO, CC BY 4.0, https://www.eso.org/public/images/eso1023d/
+  NGC 1232: ESO, CC BY 4.0, https://www.eso.org/public/images/ngc1232b/
+  NGC 1365: ESO/IDA/Danish 1.5 m/R. Gendler, J-E. Ovaldsen, C. Thoene, and C. Feron; post-processing: Sun Shuwei, CC BY 4.0
+    https://www.eso.org/public/images/potw1037a/
+
+Nebulae:
+  Orion Nebula (M42): HG731GZ, CC BY 3.0
+  Rho Ophiuchi: ESO/S. Guisard, CC BY 4.0, https://www.eso.org/public/images/eso0934a/
+  NGC 6188: Ivan Bok, CC BY 3.0, https://commons.wikimedia.org/wiki/File:The_Rim_Nebula.jpg
+  NGC 6726, IC 434: Manuel Peitsch; post-processing: Sun Shuwei, CC BY 4.0, https://manuel-astro.ch/
+  NGC 3603: ESO/La Silla Observatory, CC BY 4.0, https://www.eso.org/public/news/eso1425/
+  M8, M17, NGC 6334, NGC 6357, IC 4628, IC 2944: Dylan O'Donnell (public domain), http://deography.com/
+  NGC 2264, IC 1805, IC 1848: Giuseppe Donatiello; post-processing: Sun Shuwei (CC0)
+
+The galaxy and nebula pictures come from the collection of the Stellarium project (https://stellarium.org).
+Licences: https://creativecommons.org/licenses/by/3.0/ and https://creativecommons.org/licenses/by/4.0/
+
+The black hole, the sun and the meteors are computed for this game (plinko-3d-src/src/cosmos.js, plinko-3d-src/sky/).
+
+EVERYTHING ELSE
 Room light: "apartment" HDRI from @pmndrs/assets (CC0-1.0, originally Poly Haven).
-Wood, metal and planet textures: generated for this game (plinko-3d-src/*.c).
+Wood, metal and rock textures: generated for this game (plinko-3d-src/*.c).
+3D engine: three.js (MIT), see THREE-LICENSE.txt.
 Multiplayer connection: PeerJS 1.5.5 (MIT), using its public matching server.

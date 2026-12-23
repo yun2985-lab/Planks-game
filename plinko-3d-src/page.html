@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05060f">
-<title>우주 지렁이 레이스 3D · v13</title>
+<title>우주 지렁이 레이스 3D · v14</title>
 <style>
 :root{color-scheme:dark;--ink:#f3f1ff;--dim:#a9a7c9;--gold:#ffc873;--line:rgba(255,255,255,.14);--glass:rgba(12,12,28,.62)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -21,6 +21,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 #say{position:fixed;top:calc(env(safe-area-inset-top) + 66px);left:12px;right:156px;padding:10px 14px;border-radius:14px;background:var(--glass);border:1px solid var(--line);font-size:14px;line-height:1.35;opacity:0;pointer-events:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #say.on{animation:say 2.6s both}@keyframes say{0%{opacity:0;transform:translateY(-6px)}8%,78%{opacity:1;transform:none}100%{opacity:0}}
 #pov{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 26px);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;text-shadow:0 1px 8px #000;opacity:0;transition:opacity .3s;pointer-events:none}#pov.on{opacity:1}#pov i{width:9px;height:9px;border-radius:50%;background:#ff4b3e;box-shadow:0 0 8px #ff4b3e}
+#src{white-space:nowrap;color:inherit;text-underline-offset:3px;pointer-events:auto}
 #cam[aria-pressed=false]{color:var(--dim)}
 #map{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;width:132px;height:112px;border-radius:14px;background:rgba(8,8,22,.66);border:1px solid rgba(140,240,255,.5);touch-action:none}
 #bot{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:flex-end;gap:10px;pointer-events:none}#bot>*{pointer-events:auto}
@@ -67,7 +68,7 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 </div>
 <div class="lobby-ui" id="lob"><div>
 <h1>우주 지렁이 레이스 3D</h1>
-<p id="how">화면을 끌면 둘러보고, 두 손가락으로 확대해요. 두 번 누르면 원래 시점으로 돌아와요.</p>
+<p><span id="how">화면을 끌면 둘러보고, 두 손가락으로 확대해요. 두 번 누르면 원래 시점으로 돌아와요.</span> <a id="src" href="./plinko-3d/CREDITS.txt" target="_blank" rel="noopener">사진 출처</a></p>
 <div id="solo">
 <div class="row"><button id="minus" aria-label="한 명 줄이기">−</button><span id="n"></span><button id="plus" aria-label="한 명 늘리기">+</button><input id="nr" type="range" min="1" max="50" aria-label="참가자 수"></div>
 <ul id="members"></ul>
@@ -86,6 +87,6 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 </div>
 </div></div>
 <div id="load">3D 트랙을 준비하고 있어요…</div>
-<script type="module" src="./plinko-3d/game.js?v=13"></script>
+<script type="module" src="./plinko-3d/game.js?v=14"></script>
 </body>
 </html>
