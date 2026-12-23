@@ -1,12 +1,14 @@
 // Things that come to the course from outside, in place of the marbles' own skills: a neodymium magnet, an alien, a blizzard. Rules only, no drawing.
 import { $ } from './rt.js';
 import * as D from './dmath.js';
+export const GROW = { from: 30, every: 3.5, max: 2200 }; // the course gets longer: twice as often as in the 2D game (7 s), up to the same length
 export const MAG = { first: 8, stay: 30, every: 5, gap: 10, reach: 1100, speed: 640, max: 1.35 }, ALIEN = { first: 20, every: 40, zap: 1.3, stay: 2.8 }, SNOW = { first: 30, every: 45, warn: 1.4, stay: 3.0, r: 150, freeze: 3 };
 const live = b => !b.landed && !b.recorded && !(b.warp_t >= 0);
 export class Hazards {
 	constructor(sim) {
 		this.sim = sim; const phys = sim.physics.bind(sim), go = sim.start_race.bind(sim), res = sim.resolve_balls.bind(sim), knock = sim.skill_knockback.bind(sim);
 		sim.update_player_skills = dt => this.step(dt); sim.events.trigger_sky_light = () => { }; sim.events.apply_laser_hit = (b, dx, dy) => knock(b, dx, dy, 800, true);
+		sim.update_extension = () => { const el = sim.state.elapsed; if (el < GROW.from) return; const n = Math.floor((el - GROW.from) / GROW.every) + 1; while (sim.extend_count < n && sim.finish_extra < GROW.max - 0.5) sim._add_extension(); };
 		sim.start_race = () => { const r = go(); if (r) sim.hz = { rs: ((sim.initial_seed ^ 0x5bd1e995) >>> 0) || 1, mag: null, mag_at: MAG.first, alien: null, alien_at: ALIEN.first, snow: null, snow_at: SNOW.first, n: 0 }; return r; };
 		sim.resolve_balls = () => { const up = sim.balls.filter(b => b.pull && !b.landed); for (const b of up) b.landed = true; res(); for (const b of up) b.landed = false; }; // a dragged marble passes over the others
 		sim.physics = (b, dt, src) => { if (b.pull) { if (!live(b) || b.air_t >= 0 || b.freeze > 0) b.pull = null; else return this.drag(b, dt); } phys(b, dt, src); };

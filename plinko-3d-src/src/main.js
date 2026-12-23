@@ -92,6 +92,7 @@ const V = { x: 0, y: 0, rot: 0 };
 function pos(b) { const p = prev.get(b.id); if (!p || Math.abs(p.x - b.x) + Math.abs(p.y - b.y) > 60) { V.x = b.x; V.y = b.y; V.rot = b.rot; } else { V.x = lerp(p.x, b.x, alpha); V.y = lerp(p.y, b.y, alpha); V.rot = lerp(p.rot, b.rot, alpha); } return V; }
 const clean = s => s.replace(/벨켓/g, '파수꾼').replace('고양이 광선', '빨간 UFO 광선').replace('레이저 직격! 분해되어 UFO로 전송', '빨간 UFO 레이저 직격! 분해되어 위로 전송');
 function onAnnounce(s) {
+	if (s.includes('골 지점이') && sim.extend_count % 2 === 0) return; // it grows every 3.5 s: leave room for the other messages
 	const e = $('#say'); e.textContent = MP.text(clean(s)); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on');
 	const m = s.match(/^(⚡ 낙뢰|🌪️ 회오리) → (P\d+)$/u); if (m) { const b = sim.balls.find(b => b.name === m[2]); if (b) strikes.push({ k: m[1][0] === '⚡' ? 0 : 1, b, at: clock, x: b.x, y: b.y }); }
 }

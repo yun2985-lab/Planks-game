@@ -1,7 +1,7 @@
 // Multiplayer: room screens, clock following, aiming and firing. The race itself is run by duel.js.
 import * as THREE from 'three';
 import { Duel, freeze, thaw, print, lockOn, airZ, RELOAD, STACK, SPEED } from './duel.js';
-const NET = './net.js?v=10', $ = q => document.querySelector(q), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), STEP = 1 / 60, DELAY = 5;
+const NET = './net.js?v=11', $ = q => document.querySelector(q), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), STEP = 1 / 60, DELAY = 5;
 const mem = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
