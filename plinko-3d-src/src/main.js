@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { plinko_sim } from './simmod.js';
 import { S, Sweep, Fx, Beams, FLOOR } from './kit.js';
 import { Space, studioEnv } from './space.js';
-import { materials, makeActors, makeBalls, makeTags, makeCat, makeFinish } from './actors.js';
+import { materials, makeActors, makeBalls, makeTags, makeCat, makeFinish, makeDecals, SUN } from './actors.js';
 const $ = q => document.querySelector(q), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const url = new URLSearchParams(location.search), TEST = url.has('test');
 const sim = new plinko_sim(); let count = 8, seed = TEST ? 4242 : (Math.random() * 1e9) | 0; sim.reset(count, seed);
@@ -16,15 +16,34 @@ const sim = new plinko_sim(); let count = 8, seed = TEST ? 4242 : (Math.random()
 const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 5, 2000);
-scene.environment = studioEnv(renderer); scene.environmentIntensity = 0.7;
-const sun = new THREE.DirectionalLight(0xfff0dd, 3.9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
-const rim = new THREE.DirectionalLight(0x6aa8ff, 1.3); rim.position.set(60, 20, 18); scene.add(rim);
+scene.environment = studioEnv(renderer); scene.environmentIntensity = 0.85;
+const sun = new THREE.DirectionalLight(0xffecd2, 5.0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
+const rim = new THREE.DirectionalLight(0x6aa8ff, 0.8); rim.position.set(60, 20, 18); scene.add(rim);
 const lamps = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffffff, 0, 34, 1.6); scene.add(l); return l; });
 const space = new Space(scene), mat = materials(), K = makeActors(scene, mat), balls = makeBalls(scene, 50), tags = makeTags(scene, 50), cat = makeCat(scene), fin = makeFinish(scene);
+const decals = makeDecals(scene), over = new THREE.Scene(); over.add(tags.mesh);
 const main = new Sweep(scene, 340, mat), ext = new Sweep(scene, 260, mat), fx = new Fx(scene), beams = new Beams(scene);
-const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), comp = new EffectComposer(renderer, rt), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.22, 0.4, 1.3);
+/** Scene -> ambient occlusion from depth -> composite. */
+class ScenePass extends Pass {
+	constructor() {
+		super(); this.needsSwap = false; this.ao = true; this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); this.half = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
+		const vs = 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', lin = 'uniform vec2 nf; float lz(vec2 p){ float d=texture2D(tDepth,p).r*2.-1.; return 2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x)); }';
+		this.a = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tDepth: { value: this.rt.depthTexture }, nf: { value: new THREE.Vector2() }, k: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() } }, vertexShader: vs, fragmentShader: `uniform sampler2D tDepth; uniform vec2 k,px; varying vec2 u; ${lin}
+			vec3 P(vec2 p){ float z=lz(p); return vec3((p*2.-1.)*k*z,-z); }
+			void main(){ vec3 p=P(u); if(-p.z>260.){ gl_FragColor=vec4(1.); return; } vec3 a=P(u+vec2(px.x,0.))-p,b=p-P(u-vec2(px.x,0.)),c=P(u+vec2(0.,px.y))-p,d=p-P(u-vec2(0.,px.y)); vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
+			 float r0=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853, o=0.; float R=2.6; vec2 s=R/(k*-p.z)*.5;
+			 for(int i=0;i<14;i++){ float f=(float(i)+.5)/14.; float an=r0+f*6.2831853*3.; vec3 q=P(u+vec2(cos(an),sin(an))*s*f)-p; float l=length(q); o+=max(0.,dot(q,n)/max(l,1e-3)-.10)*smoothstep(R*1.25,R*.3,l); }
+			 gl_FragColor=vec4(vec3(clamp(1.-o/14.*2.7,0.,1.)),1.); }` }));
+		this.c = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.rt.texture }, tAo: { value: this.half.texture }, tDepth: { value: this.rt.depthTexture }, nf: this.a.material.uniforms.nf, px: { value: new THREE.Vector2() }, on: { value: 1 } }, vertexShader: vs, fragmentShader: `uniform sampler2D t,tAo,tDepth; uniform vec2 px; uniform float on; varying vec2 u; ${lin}
+			void main(){ vec3 c=max(texture2D(t,u).rgb,0.); if(on>.5){ float z=lz(u),s=0.,w=0.; for(int x=-2;x<2;x++)for(int y=-2;y<2;y++){ vec2 q=u+(vec2(x,y)+.5)*px; float k=exp(-abs(lz(q)-z)*1.6); s+=texture2D(tAo,q).r*k; w+=k; } float a=w>1e-3?s/w:1.; float l=max(c.r,max(c.g,c.b)); a=mix(a,1.,smoothstep(.9,2.2,l)); c*=mix(vec3(a),pow(vec3(a),vec3(.80,.88,1.)),.7); }
+			 float m=max(c.r,max(c.g,c.b)); c*=m>1.2?(1.2+(1.-exp(-(m-1.2)/2.6))*2.6)/m:1.; gl_FragColor=vec4(c,1.); }` }));
+	}
+	setSize(w, h) { this.rt.setSize(w, h); const a = Math.max(1, w >> 1), b = Math.max(1, h >> 1); this.half.setSize(a, b); this.a.material.uniforms.px.value.set(1 / a, 1 / b); this.c.material.uniforms.px.value.set(1 / a, 1 / b); }
+	render(r, w, read) { r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); const u = this.a.material.uniforms; u.nf.value.set(cam.near, cam.far); const t = Math.tan(cam.fov * Math.PI / 360); u.k.value.set(t * cam.aspect, t); if (this.ao) { r.setRenderTarget(this.half); this.a.render(r); } this.c.material.uniforms.on.value = this.ao ? 1 : 0; r.setRenderTarget(read); this.c.render(r); const ac = r.autoClear; r.autoClear = false; r.render(over, cam); r.autoClear = ac; }
+}
+const view3 = new ScenePass(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), comp = new EffectComposer(renderer, rt), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.22, 0.4, 1.3);
 const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, flash: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D tDiffuse; uniform float t,flash; varying vec2 u; float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);} void main(){ vec2 d=u-.5; float r=dot(d,d); vec2 o=d*r*.006; vec3 c=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b); c*=1.-r*.55; c+=(h(u*917.+fract(t))-.5)*.022; c=mix(c,vec3(1.),flash*.05); gl_FragColor=vec4(c,1.); }' });
-comp.addPass(new RenderPass(scene, cam)); comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 u; void main(){ vec3 c=max(texture2D(tDiffuse,u).rgb,0.); float m=max(c.r,max(c.g,c.b)); c*=m>1.2?(1.2+(1.-exp(-(m-1.2)/2.6))*2.6)/m:1.; gl_FragColor=vec4(c,1.); }' })); comp.addPass(bloom); comp.addPass(new OutputPass()); comp.addPass(grade);
+comp.addPass(view3); comp.addPass(bloom); comp.addPass(new OutputPass()); comp.addPass(grade);
 let W = 1, H = 1, q = { pr: Math.min(devicePixelRatio || 1, 2), bloom: true }, qBase = q.pr;
 function resize() { W = innerWidth; H = innerHeight; renderer.setPixelRatio(q.pr); renderer.setSize(W, H, false); comp.setPixelRatio(q.pr); comp.setSize(W, H); bloom.resolution.set(W * q.pr / 2, H * q.pr / 2); space.stars.material.uniforms.pr.value = q.pr; cam.aspect = W / H; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -35,7 +54,7 @@ const STEP = 1 / 60;
 function snap() { for (const b of sim.balls) { let p = prev.get(b.id); if (!p) prev.set(b.id, p = {}); p.x = b.x; p.y = b.y; p.rot = b.rot; } }
 function advance(dt) {
 	acc = Math.min(acc + dt, 0.12);
-	while (acc >= STEP) { snap(); sim.step(STEP); acc -= STEP; if (sim.announcement_serial !== lastSerial) { lastSerial = sim.announcement_serial; onAnnounce(sim.announcement); } }
+	while (acc >= STEP) { snap(); sim.step(STEP); acc -= STEP; for (const b of sim.balls) if (b.recorded && !b.landed) { b.landed = true; b.vx = b.vy = b.omega = 0; b.magnetTime = 0; b.goneAt = clock; if (follow === b && !peek) peek = { x: b.x, y: b.y, t: 0.85 }; b.place = sim.state.finishOrder.findIndex(o => o.id === b.id) + 1; } if (sim.announcement_serial !== lastSerial) { lastSerial = sim.announcement_serial; onAnnounce(sim.announcement); } }
 	alpha = acc / STEP;
 }
 const V = { x: 0, y: 0, rot: 0 };
@@ -47,10 +66,10 @@ function onAnnounce(s) {
 }
 
 // ---------- camera
-const view = { x: 23, y: 20, half: 21, yaw: -0.20, pitch: 0.24, uy: 0, up: 0, zoom: 1, vx: 0, vy: 0 }; let peek = null, foxSeen = -1;
+const view = { x: 23, y: 20, half: 21, yaw: -0.20, pitch: 0.24, uy: 0, up: 0, zoom: 1, vx: 0, vy: 0 }; let peek = null, foxSeen = -1, follow = null;
 function leader() { let l = null, m = -1e9; for (const b of sim.balls) { if (b.landed) continue; const p = sim.camera_progress(b); if (p > m) { m = p; l = b; } } return l; }
 function camera(dt) {
-	let tx = 230, ty = 210, half = 205; const l = leader(), B = sim.events.goalBelcatEvent;
+	let tx = 230, ty = 210, half = 205; const l = follow = leader(), B = sim.events.goalBelcatEvent;
 	if (page === 'lobby') { ty = 330 + Math.sin(clock * 0.18) * 170; half = 215; }
 	else if (B.active && B.t < 4.2) { const p = sim.events.goal_belcat_pos(); tx = p.x - 70; ty = p.y; half = 170; }
 	else if (l) { const u = l.zone === 'vertical' ? 0 : l.zone === 'elbow' ? sst(0, 1, (sim.camera_progress(l) - 1420) / 172.8) : 1; const v = { x: 230 + (l.x - 230) * 0.25, y: l.y + 60, h: Math.max(100, sim.funnel_rest_half(l.y) + 24) }, h = l.zone === 'ext' ? { x: l.x, y: l.y, h: 118 } : { x: l.x + 25, y: 1535, h: 120 }; tx = lerp(v.x, h.x, u); ty = lerp(v.y, h.y, u); half = lerp(v.h, h.h, u); }
@@ -61,7 +80,7 @@ function camera(dt) {
 	const asp = W / H, tan = Math.tan(cam.fov * Math.PI / 360); let dist = Math.max(view.half / (tan * Math.min(asp, 1.15)), 26 / tan * (asp > 1 ? 1 : 0.6)) * view.zoom; const yaw = view.yaw + view.uy, pit = view.pitch + view.up;
 	const sh = sim.shake * 0.035, sx = Math.sin(clock * 71) * sh, sy = Math.cos(clock * 83) * sh;
 	const cx = view.x + sx, cy = -view.y + sy; cam.position.set(cx + Math.sin(yaw) * Math.cos(pit) * dist, cy + Math.sin(pit) * dist, Math.cos(yaw) * Math.cos(pit) * dist); cam.lookAt(cx, cy, 0);
-	const vh = tan * dist, R = Math.max(vh, view.half) * 1.12; sun.target.position.set(cx, cy, 0); sun.position.set(cx - 34, cy + 38, 62); const o = sun.shadow.camera; o.left = o.bottom = -R; o.right = o.top = R; o.near = 10; o.far = 170; o.updateProjectionMatrix(); return { cx, cy, dist, vh };
+	const vh = tan * dist, R = Math.max(vh, view.half) * 1.12; sun.target.position.set(cx, cy, 0); sun.position.set(cx - 34, cy + 38, 62); const o = sun.shadow.camera; sun.position.set(cx + SUN.x * 85, cy + SUN.y * 85, SUN.z * 85); o.left = o.bottom = -R; o.right = o.top = R; o.near = 10; o.far = 170; o.updateProjectionMatrix(); return { cx, cy, dist, vh };
 }
 // ---------- track
 let sigV = '', goalShown = 0; const HX = 340, NV = 152, NE = 22;
@@ -112,7 +131,7 @@ function draw(dt) {
 	if (E.laser) { const L = E.laser, dx = Math.cos(L.angle), dy = Math.sin(L.angle), ax = L.x * S, ay = -L.y * S; if (L.age < 0.55) { beams.add(2, ax, ay, 1, ax + dx * 65, ay - dy * 65, 0, 0.5, 3, 1.2, 0.3, 0.9); fx.add(0, ax, ay, 1.6, 1 + L.age * 5, 3, 1.3, 0.3, 1.2); } else laser(ax, ay, 1.1, ax + dx * 65, ay - dy * 65, 0, 1.5, 2.6, 0.75, 0.12, 0xff8a2a); }
 	for (const p of E.projectiles) { const X = p.x * S, Y = -p.y * S, tr = p.tr ??= []; while (tr.length > 15) tr.shift(); if (!tr.length || Math.hypot(tr.at(-1)[0] - X, tr.at(-1)[1] - Y) > 0.22) tr.push([X, Y]); tr.forEach((q, i) => fx.add(0, q[0], q[1], 0.4, 0.22 + i * 0.035, 2.4, 0.8 + i * 0.02, 0.15, i / tr.length * 0.6)); fx.add(0, X, Y, 0.6, 1.25, 3.2, 1.5, 0.4, 1); fx.add(0, X, Y, 0.6, 0.45, 6, 5, 3, 1); light(X, Y, 1.8, 0xff9a40, 60); }
 	// the cat
-	const fp = sim.fox_position(), f = sim.fox_timing(), bobY = Math.sin(t * 1.1) * 0.25; if (!racing) f.phase = t % f.charge; cat.m.position.set(fp.x * S, -fp.y * S + 9.5 + bobY, 0.4); cat.frame(foxFrame(f)); K.deck.begin(); K.deck.add(fp.x * S, -fp.y * S + 0.3 + bobY, 0, 1, 1, 0.62, 0, 0.12); K.deck.end(); fx.add(0, fp.x * S, -fp.y * S - 1.2 + bobY, 0, 7, 0.9, 0.45, 1.5, 0.5, 0, 1.5);
+	const fp = sim.fox_position(), f = sim.fox_timing(), bobY = Math.sin(t * 1.1) * 0.25; if (!racing) f.phase = t % f.charge; cat.m.position.set(fp.x * S, -fp.y * S + 9.5 + bobY, 0.4); cat.m.rotation.y = Math.atan2(cam.position.x - cat.m.position.x, cam.position.z) * 0.85; cat.frame(foxFrame(f)); K.deck.begin(); K.deck.add(fp.x * S, -fp.y * S + 0.3 + bobY, 0, 1, 1, 0.62, 0, 0.12); K.deck.end(); fx.add(0, fp.x * S, -fp.y * S - 1.2 + bobY, 0, 7, 0.9, 0.45, 1.5, 0.5, 0, 1.5);
 	if (racing && f.phase >= f.charge && f.phase < f.end) { const a = sim.fox_mouth(), b = sim.fox_beam_end(), ax = a.x * S, ay = -a.y * S + bobY, bx = b.x * S, by = -b.y * S, shr = sim.fox_shrink_mode(), c = shr ? [0.5, 2.6, 3.2] : [2.4, 0.7, 3.4]; if (f.phase < f.fire) { const q = (f.phase - f.charge) / (f.fire - f.charge); beams.add(2, ax, ay, 1, bx, by, 0.4, 0.5, ...c, 0.8); fx.add(0, ax, ay, 1.5, 1 + q * 4, ...c, 1); for (let i = 0; i < 18; i++) { const a = i * 2.4 + t * 3, k = 1 - ((t * 1.7 + i / 18) % 1); fx.add(3, ax + Math.cos(a) * k * 6, ay + Math.sin(a) * k * 6, 1.4, 0.15, c[0] * 2, c[1] * 2, c[2] * 2, q); } } else laser(ax, ay, 1, bx, by, 0.3, 2.3, ...c, shr ? 0x50e0ff : 0xb060ff); }
 	// workers
 	K.bot.begin(); K.arm.begin(); [386, 438, 490, 542].forEach((x, i) => { const hb = sim.horizontal_bounds(x), ef = ws.envelope * Math.sin(ws.phase / 1.6 * Math.PI * 6), wy = -hb.bot * S - 1.2, by = wy - 5.2 - ef * 0.5 + Math.sin(t * 1.4 + i) * 0.12; K.bot.add(x * S, by, 0.9, 0.95, 0.95, 0.95, ef * 0.08, 0, Math.sin(t * 0.7 + i * 2) * 0.22); for (const s of [-1, 1]) { const ax = x * S + s * 0.95, ay = by + 0.4, bx = x * S + s * 1.5, d = Math.hypot(bx - ax, wy - ay); K.arm.add(ax, ay, 0.9, 1, d, 1, Math.atan2(wy - ay, bx - ax) - Math.PI / 2); } fx.add(0, x * S, by - 2.6, 0.6, 0.9, 0.5, 1.5, 3, 0.8, 0, 0.7); if (warn) fx.add(2, x * S, by + 2.9, 2, 1.8, 4, 2, 0.4, Math.sin(t * 22) > 0 ? 1 : 0.2); }); K.bot.end(); K.arm.end();
@@ -135,16 +154,23 @@ function draw(dt) {
 			for (let j = 0; j < 16; j++) { const ks = clamp((wk - j / 16 * 0.28) / 0.72, 0, 1), a0 = j * 0.3927, sc = Math.sin(ks * Math.PI) * (3.4 + 1.8 * Math.sin(j * 1.7)), sp = a0 + ks * 7 + t * 2, [px, py, pz] = warpPath(b, ks), Z = pz + 0.6; const sx = px * S + Math.cos(sp) * sc + (ks <= 0 ? Math.cos(a0) * r * 0.5 : 0), sy = -py * S + Math.sin(sp) * sc + (ks <= 0 ? Math.sin(a0) * r * 0.5 : 0), sz = Z + Math.sin(sp * 1.3) * sc * 0.6; const q = K.shard.add(sx, sy, sz, r * (0.70 - 0.22 * ks), undefined, undefined, a0 + ks * 12, ks * 9 + j, j * 2); if (q >= 0) K.shard.color(q, col); fx.add(0, sx, sy, sz, 1.1, 1.5, 0.7, 2.6, 0.8); for (let g = 1; g < 7; g++) { const kk = Math.max(0, ks - g * 0.012), s2 = a0 + kk * 7 + t * 2 - g * 0.05, w = warpPath(b, kk), c2 = Math.sin(kk * Math.PI) * (3.4 + 1.8 * Math.sin(j * 1.7)); fx.add(3, w[0] * S + Math.cos(s2) * c2, -w[1] * S + Math.sin(s2) * c2, w[2] + 0.6 + Math.sin(s2 * 1.3) * c2 * 0.6, 0.17 - g * 0.02, 1.8, 0.9, 3, 0.7 - g * 0.1); } }
 			return;
 		}
+		if (b.landed) { // through the goal: the marble bursts into light and is gone
+			const g = clock - (b.goneAt ?? -9), f = clamp(g / 0.75, 0, 1), dx = end.dx, dy = -end.dy, r = b.r * S, X = b.x * S + dx * g * 7, Y = -b.y * S + dy * g * 7, k = 1 - sst(0, 0.38, f), i = balls.add(f < 1 ? X : 0, Y, f < 1 ? FLOOR + r : -999, Math.max(0.001, r * k), undefined, undefined, -b.rot - g * 14); balls.color(i, col);
+			if (f < 1) { const a = 1 - f, c = [col.r * 2.4 + 0.5, col.g * 2.4 + 0.45, col.b * 2.4 + 0.4]; fx.add(0, X, Y, 1, r * 4 + 2, ...c, a * 2); fx.add(2, X, Y, 1.4, (3 + f * 5) * (1 - f * 0.4), 3, 2.3, 1.3, a * 1.8, 0.4); fx.add(1, X, Y, 0.8, r + f * 6.5, 3, 2, 0.8, a * 1.6, 0, 1, 0.09); fx.add(1, X, Y, 0.8, r + f * 4, ...c, a * 1.5, 0, 1, 0.05);
+				for (let j = 0; j < 34; j++) { const h = Math.sin(j * 91.7 + b.id * 7.1) * 0.5 + 0.5, an = j * 2.4 + h, d = (1 - (1 - f) ** 2.2) * (2 + h * 6), px = X + Math.cos(an) * d + dx * f * 3, py = Y + Math.sin(an) * d + dy * f * 3 - f * f * 2; fx.add(3, px, py, 0.6 + h * 3 * f, 0.17 * a + 0.03, c[0] * 2, c[1] * 2, c[2] * 2, a); if (j < 12) { const q = K.shard.add(px, py, 0.4 + h * 2, r * 0.3 * a, undefined, undefined, an + g * 9, g * 7 + j); if (q >= 0) K.shard.color(q, col); } } light(X, Y, 3.4, 0xffc070, 900 * a);
+				if (f < 0.9) tags.add(X, Y + 2.4 + f * 3.4, 3, col, b.id, a * 1.4 > 1 ? 1 : a * 1.4); }
+			if (b.zone === 'ext' && g < 0.8) { const h = g / 0.8; K.ufo.add(b.x * S, -b.y * S + 5 + h * h * 26, FLOOR + r + 2.4, 1.9, 1.9, 1.9, 0, 0.3, t + b.id); }
+			return; }
 		const p = pos(b), r = b.r * S, X = p.x * S, Y = -p.y * S, z = FLOOR + r * 0.98, on = done >= 0 && done < 0.6 ? sst(0, 0.35, done) : 1; const i = balls.add(X, Y, z, r * on, undefined, undefined, -p.rot); balls.color(i, col); if (i !== b.id) console.warn('order');
 		if (done >= 0 && done < 0.6) { const f = done / 0.6; fx.add(0, X, Y, 1, r * (8 - f * 4), 0.7, 3, 2.8, 1.3 * (1 - f)); fx.add(1, X, Y, 1, r + 5 * (1 - f), 0.8, 3, 2.8, 1 - f); }
-		tags.add(X, Y + r + zoomTag * 0.95, z + r + 0.4, col, b.id, b.landed ? 0.35 : b.recorded ? 0.55 : 1);
+		tags.add(X, Y + r + zoomTag * 0.95, z + r + 0.4, col, b.id, 1); fx.add(0, X + r * 0.95, Y - r * 0.9, FLOOR + 0.02 - 0.4, r * 0.8, col.r * 0.9 + 0.12, col.g * 0.9 + 0.12, col.b * 0.9 + 0.12, 0.8);
 		if (b.freeze > 0) K.ice.add(X, Y, z, r * 1.65, undefined, undefined, b.id, b.id * 2);
 		if (b.magnetTime > 0) { const T = sim.ball_by_id(b.magnetTarget); if (T && !T.landed && !(T.warp_t >= 0)) { const a = X, c = Y, u = pos(T); beams.add(1, a, c, z, u.x * S, -u.y * S, FLOOR + T.r * S, 0.9, 0.5, 1.1, 3.2, 1); } }
 		const sk = el - (b.shrink_hit_at ?? -10); if (sk >= 0 && sk < 0.9) { const f = sk / 0.9; fx.add(0, X, Y, 1, r * (9 - f * 6), 0.5, 2.6, 3.2, 1.2 * (1 - f)); for (let j = 0; j < 3; j++) fx.add(1, X, Y, 1, Math.max(r + 0.2, (7 - j * 1.8) * (1 - f)), 0.7, 3, 3.4, (1 - f) * (1 - j * 0.2), 0, 1, 0.07); for (let j = 0; j < 8; j++) { const a = j * 0.785 + t * 4, d = 6 * (1 - f) + r; fx.add(3, X + Math.cos(a) * d, Y + Math.sin(a) * d, 1, 0.22, 2, 4, 5, 1 - f, a, 3); } }
 		if (b.burn > 0) for (let j = 0; j < 4; j++) fx.add(0, X + Math.sin(t * 9 + j * 2) * r * 0.5, Y + r * 0.5 + ((t * 2 + j * 0.25) % 1) * 1.4, z + r, 0.5, 3, 1.1, 0.2, 0.7);
 		if (b.knockTime > 0.6 && Math.hypot(b.vx, b.vy) > 260) for (let j = 1; j < 8; j++) fx.add(0, X - b.vx * S * j * 0.009, Y + b.vy * S * j * 0.009, z, r * (1.3 - j * 0.12), 2.6, 1.2, 0.4, 0.5 - j * 0.06);
-		if (b.zone === 'ext' && !b.landed || b.landed && b.zone === 'ext' && el - (b.landedAt ??= el) < 0.8) { // escort saucer with tractor beam
-			const s = el - (b.escort_at ?? el), d = clamp(s / 0.45, 0, 1), fade = b.landed ? 1 - (el - b.landedAt) / 0.8 : 1, hx = X + Math.sin(t * 2.3 + b.id) * 0.4, hy = Y + 5 + (1 - d) * 20 + (1 - fade) * 14 + Math.sin(t * 3.1 + b.id) * 0.25, hz = z + 2.4 + (b.id % 3) * 0.7; K.ufo.add(hx, hy, hz, 1.9, 1.9, 1.9, Math.sin(t * 1.7 + b.id) * 0.08, 0.3, t + b.id); if (d > 0.5) { beams.add(0, hx, hy - 0.75, hz, X, Y, z, r * 1.5, 0.2, 1.0, 0.95, 0.4 * fade); for (let j = 0; j < 3; j++) { const k = (t * 1.4 + j / 3) % 1; fx.add(1, lerp(X, hx, k), lerp(Y, hy - 0.7, k), lerp(z, hz, k) + 0.3, lerp(r * 1.5, 0.6, k), 0.3, 1.5, 1.4, (1 - k) * 0.6 * fade, 0, 1, 0.06); } } }
+		if (b.zone === 'ext') { // escort saucer with tractor beam
+			const s = el - (b.escort_at ?? el), d = clamp(s / 0.45, 0, 1), fade = 1, hx = X + Math.sin(t * 2.3 + b.id) * 0.4, hy = Y + 5 + (1 - d) * 20 + (1 - fade) * 14 + Math.sin(t * 3.1 + b.id) * 0.25, hz = z + 2.4 + (b.id % 3) * 0.7; K.ufo.add(hx, hy, hz, 1.9, 1.9, 1.9, Math.sin(t * 1.7 + b.id) * 0.08, 0.3, t + b.id); if (d > 0.5) { beams.add(0, hx, hy - 0.75, hz, X, Y, z, r * 1.5, 0.2, 1.0, 0.95, 0.4 * fade); for (let j = 0; j < 3; j++) { const k = (t * 1.4 + j / 3) % 1; fx.add(1, lerp(X, hx, k), lerp(Y, hy - 0.7, k), lerp(z, hz, k) + 0.3, lerp(r * 1.5, 0.6, k), 0.3, 1.5, 1.4, (1 - k) * 0.6 * fade, 0, 1, 0.06); } } }
 	}); if (dirty) balls.shape.needsUpdate = true; balls.end(); tags.end(zoomTag); K.ice.end(); K.shard.end(); K.ufo.end();
 	// sky strikes
 	strikes = strikes.filter(s => t - s.at < 0.55); for (const s of strikes) { const f = (t - s.at) / 0.55, p = pos(s.b), X = p.x * S, Y = -p.y * S; if (s.k === 0) { const a = f < 0.5 ? 1 : 2 - f * 2; beams.add(1, X + 5, Y + 34, 12, X, Y, 0, 2.6, 1.6, 2.4, 4.2, a * 1.8); fx.add(0, X, Y, 1.4, 6, 1.6, 2.4, 4, a); fx.add(2, X, Y, 1.6, 7, 2, 3, 5, a); light(X, Y, 5, 0xa8ccff, 2200 * a); } else for (let j = 0; j < 40; j++) { const h = j / 40, a = j * 0.9 - t * 16, r = 0.4 + h * 2.4; fx.add(0, X + Math.cos(a) * r, Y - 1 + h * 6, Math.sin(a) * r + 0.6, 0.45 + h * 0.3, 0.9, 1.4, 2, 0.6 * (1 - f)); } }
@@ -153,7 +179,8 @@ function draw(dt) {
 	// wind dust in the channel
 	for (let i = 0; i < 46; i++) { const s = i * 37.7, lx = ((s * 7.3 + t * (0.5 + sim.windX * 0.05)) % 60 + 60) % 60 - 30, ly = ((s * 11.1 - t * (0.4 + sim.windY * 0.05)) % 90 + 90) % 90 - 45; fx.add(3, cv.cx + lx, cv.cy + ly, 3 + (i % 9) * 1.4, 0.035 + (i % 3) * 0.012, 0.7, 0.8, 1.2, 0.3 + 0.3 * Math.sin(t + i)); }
 	// finish gate
-	{ const X = end.x * S - end.dx * 4, Y = -end.y * S + end.dy * 4, a = Math.atan2(-end.dy, end.dx); fin.g.position.set(sim.has_extension() ? X : 184, sim.has_extension() ? Y : -((o => (o.top + o.bot) / 2)(sim.horizontal_bounds(1840))) * S, 0); fin.g.rotation.z = a; const gx = fin.g.position.x, gy = fin.g.position.y; fin.sign.position.set(gx, gy, 4.3); fin.sign.rotation.set(0.0, 0, Math.abs(end.dx) > 0.5 ? Math.PI / 2 : 0); K.post.begin(); for (const s of [-1, 1]) K.post.add(gx - Math.sin(a) * s * 5.4, gy + Math.cos(a) * s * 5.4, 0); K.post.end();
+	{ const X = end.x * S - end.dx * 4, Y = -end.y * S + end.dy * 4, a = Math.atan2(-end.dy, end.dx); fin.g.position.set(sim.has_extension() ? X : 184, sim.has_extension() ? Y : -((o => (o.top + o.bot) / 2)(sim.horizontal_bounds(1840))) * S, 0); fin.g.rotation.z = a; const gx = fin.g.position.x, gy = fin.g.position.y; fin.sign.position.set(gx, gy, 4.3); fin.sign.rotation.set(0.0, 0, Math.abs(end.dx) > 0.5 ? Math.PI / 2 : 0); K.post.begin(); for (const s of [-1, 1]) K.post.add(gx - Math.sin(a) * s * 5.4, gy + Math.cos(a) * s * 5.4, 0); K.post.end(); { const q = 0.75 + 0.25 * Math.sin(t * 5); for (const z of [-0.4, 2.6]) beams.add(0, gx - Math.sin(a) * 5, gy + Math.cos(a) * 5, z, gx + Math.sin(a) * 5, gy - Math.cos(a) * 5, z, 0.7, 2.4, 1.3, 0.35, q); }
+		for (const d of decals) if (d.userData.wave) { const o = sim.horizontal_bounds(d.userData.wave); d.position.y = -(o.top + o.bot) / 2 * S; }
 		const since = el - sim.extend_at, grow = sim.finish_extra - goalShown > 1; if (sim.has_extension() && (grow || since < 1.8)) { const f = grow ? 1 : clamp(1 - (since - 0.9) / 0.9, 0, 1), ex = end.x * S, ey = -end.y * S; fx.add(0, ex, ey, 0.5, 13, 2.4, 1.3, 0.35, f * 0.8); fx.add(1, ex, ey, 0.6, 3 + (t * 9 % 7), 3, 1.8, 0.5, f, 0, 1, 0.06); for (let i = 0; i < 18; i++) { const s = (i / 17 - 0.5) * 9, k = (t * 2 + i * 0.29) % 1; fx.add(3, ex - Math.sin(a) * s + Math.cos(a) * k * 4, ey + Math.cos(a) * s + Math.sin(a) * k * 4, 0.2, 0.13, 6, 3.4, 1, f * (1 - k)); } light(ex, ey, 4, 0xffb050, 900 * f); } }
 	for (; li < 3; li++) lamps[li].intensity = 0; fx.end(); beams.end(); grade.uniforms.t.value = t; grade.uniforms.flash.value = sim.globalFlash > 0.01 ? Math.min(1, sim.globalFlash) : 0;
 	comp.render(dt);
@@ -165,7 +192,7 @@ function minimap() {
 	mx.fillStyle = 'rgba(150,140,215,.34)'; mx.strokeStyle = '#cfc4ff'; mx.lineWidth = 1; mx.beginPath(); for (let y = 0; y <= 1420; y += 40) mx.lineTo(X(230 - sim.funnel_rest_half(y)), Y(y)); mx.lineTo(X(205), Y(1500)); mx.lineTo(X(300), Y(1571)); mx.lineTo(X(1840), Y(1571)); mx.lineTo(X(1840), Y(1489)); mx.lineTo(X(300), Y(1489)); for (let y = 1420; y >= 0; y -= 40) mx.lineTo(X(230 + sim.funnel_rest_half(y)), Y(y)); mx.closePath(); mx.fill(); mx.stroke();
 	if (sim.has_extension()) { mx.lineJoin = 'round'; for (const [c, g] of [['#cfc4ff', 82], ['#4a4375', 50]]) { mx.strokeStyle = c; mx.lineWidth = Math.max(g > 60 ? 3 : 1.4, g * k); mx.beginPath(); for (const p of sim.ext_path) mx.lineTo(X(p.x), Y(p.y)); mx.stroke(); } }
 	const e = sim.ext_end(), hot = sim.state.elapsed - sim.extend_at < 1.8; mx.fillStyle = '#ffc25e'; mx.beginPath(); mx.arc(X(e.x), Y(e.y), hot ? 4 + 2 * Math.sin(clock * 20) : 3, 0, 7); mx.fill(); mx.strokeStyle = 'rgba(140,240,255,.8)'; mx.lineWidth = 1; mx.strokeRect(X(view.x * 10 - view.half * 10), Y(view.y * 10 - 260), view.half * 20 * k, 520 * k);
-	const l = leader(); for (const b of sim.balls) { if (b === l) continue; mx.globalAlpha = b.recorded ? 0.4 : 1; mx.fillStyle = css(b.color); mx.beginPath(); mx.arc(X(b.x), Y(b.y), 2.6, 0, 7); mx.fill(); } mx.globalAlpha = 1; if (l) { mx.fillStyle = css(l.color); mx.beginPath(); mx.arc(X(l.x), Y(l.y), 3.6, 0, 7); mx.fill(); mx.strokeStyle = '#ffd98a'; mx.lineWidth = 1.6; mx.stroke(); mx.fillStyle = '#ffe2a6'; mx.font = '700 10px system-ui'; mx.textAlign = 'center'; mx.fillText(l.name, X(l.x), Y(l.y) - 6); }
+	const l = leader(); for (const b of sim.balls) { if (b === l || b.landed) continue; mx.globalAlpha = b.recorded ? 0.4 : 1; mx.fillStyle = css(b.color); mx.beginPath(); mx.arc(X(b.x), Y(b.y), 2.6, 0, 7); mx.fill(); } mx.globalAlpha = 1; if (l) { mx.fillStyle = css(l.color); mx.beginPath(); mx.arc(X(l.x), Y(l.y), 3.6, 0, 7); mx.fill(); mx.strokeStyle = '#ffd98a'; mx.lineWidth = 1.6; mx.stroke(); mx.fillStyle = '#ffe2a6'; mx.font = '700 10px system-ui'; mx.textAlign = 'center'; mx.fillText(l.name, X(l.x), Y(l.y) - 6); }
 }
 const css = c => `rgb(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0})`, TR = { heavy: '무거움', bouncy: '탄력', small: '작음' };
 mc.addEventListener('pointerdown', e => { e.stopPropagation(); const r = mc.getBoundingClientRect(); peek = { x: (e.clientX - r.left - 7) / mapT.k + 40, y: (e.clientY - r.top - 7) / mapT.k + mapT.y0, t: 2 }; });
@@ -189,9 +216,9 @@ cvs.addEventListener('pointermove', e => { const p = pt.get(e.pointerId); if (!p
 for (const k of ['pointerup', 'pointercancel']) cvs.addEventListener(k, e => { pt.delete(e.pointerId); pin = 0; }); addEventListener('wheel', e => { if (e.target === cvs) view.zoom = clamp(view.zoom * Math.exp(e.deltaY * 0.001), 0.4, 2.2); }, { passive: true });
 // ---------- loop with automatic quality
 let last = 0, slow = 0, fast = 0, frames = 0;
-function tune(ms) { frames++; if (frames < 40) return; if (ms > 24) { slow++; fast = 0; } else { fast++; slow = Math.max(0, slow - 0.5); } if (slow > 45) { slow = 0; if (q.pr > 1.01) { q.pr = Math.max(1, q.pr - 0.25); resize(); } else if (bloom.enabled && ms > 34) bloom.enabled = false; else if (q.pr > 0.8) { q.pr = 0.75; resize(); } } }
+function tune(ms) { frames++; if (frames < 40) return; if (ms > 24) { slow++; fast = 0; } else { fast++; slow = Math.max(0, slow - 0.5); } if (slow > 45) { slow = 0; if (q.pr > 1.01) { q.pr = Math.max(1, q.pr - 0.25); resize(); } else if (view3.ao) view3.ao = false; else if (bloom.enabled && ms > 34) bloom.enabled = false; else if (q.pr > 0.8) { q.pr = 0.75; resize(); } } }
 function frame(now) { const ms = now - last; last = now; const dt = Math.min(0.1, ms / 1000); clock += dt; if (page !== 'lobby') advance(dt); else { sim.time_ms += dt * 1000; for (const w of sim.windmills) w.a += w.s * dt; } draw(dt); hud(); if (ms < 200) tune(ms); requestAnimationFrame(frame); }
 lobby(); document.body.className = 'lobby';
-if (TEST) window.T = { sim, scene, comp, fx, beams, lamps, bloom, space, main, ext, cam, start, setCount, view, renderer, THREE, run(sec) { for (let i = 0; i < sec * 60; i++) { clock += STEP; acc = STEP + 1e-9; advance(0); if (i > sec * 60 - 40 || i % 6 === 0) { camera(i > sec * 60 - 40 ? STEP : 0.1); } for (const p of sim.events.projectiles) { const q = p.tr ??= []; if (!(i % 2)) q.push([p.x * S, -p.y * S]); if (q.length > 15) q.shift(); } } goalShown = Math.min(sim.finish_extra, goalShown + sec * 260); acc = 0; alpha = 1; snap(); }, shot(dt = STEP) { clock += dt; draw(dt); hudAt = -1; hud(); }, far() { renderer.render(space.far, cam); return cvs.toDataURL('image/jpeg', .9); }, find(fn, max = 200) { for (let i = 0; i < max * 60; i++) { this.run(STEP); if (fn(sim)) return sim.state.elapsed; } return -1; } };
+if (TEST) window.T = { sim, scene, comp, view3, sun, fx, beams, lamps, bloom, space, main, ext, cam, start, setCount, view, renderer, THREE, run(sec) { for (let i = 0; i < sec * 60; i++) { clock += STEP; acc = STEP + 1e-9; advance(0); if (i > sec * 60 - 40 || i % 6 === 0) { camera(i > sec * 60 - 40 ? STEP : 0.1); } for (const p of sim.events.projectiles) { const q = p.tr ??= []; if (!(i % 2)) q.push([p.x * S, -p.y * S]); if (q.length > 15) q.shift(); } } goalShown = Math.min(sim.finish_extra, goalShown + sec * 260); acc = 0; alpha = 1; snap(); }, shot(dt = STEP) { clock += dt; draw(dt); hudAt = -1; hud(); }, far() { renderer.render(space.far, cam); return cvs.toDataURL('image/jpeg', .9); }, find(fn, max = 200) { for (let i = 0; i < max * 60; i++) { this.run(STEP); if (fn(sim)) return sim.state.elapsed; } return -1; } };
 else requestAnimationFrame(t => { last = t; frame(t); });
 setTimeout(() => $('#load').classList.add('off'), TEST ? 0 : 900);

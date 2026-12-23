@@ -45,7 +45,7 @@ export class Sweep {
 		this.max = max; this.L = new Float32Array(max * 2); this.R = new Float32Array(max * 2); this.n = 0;
 		const np = PROFILE.length, rg = this.rail = new THREE.BufferGeometry(), fg = this.floor = new THREE.BufferGeometry(), lg = this.led = new THREE.BufferGeometry();
 		const mk = (g, v, a = ['position', 'normal']) => { for (const k of a) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(v * 2), 2).setUsage(THREE.DynamicDrawUsage)); };
-		mk(rg, max * np * 2); mk(fg, max * 2); mk(lg, max * 4);
+		mk(rg, max * np * 2); mk(fg, max * 2); fg.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(max * 6), 3).setUsage(THREE.DynamicDrawUsage)); mk(lg, max * 4);
 		const ri = [], fi = [], li = [];
 		for (let i = 0; i < max - 1; i++) {
 			for (let s = 0; s < 2; s++) for (let k = 0; k < np - 1; k++) { const a = (i * 2 + s) * np + k, b = a + np * 2; s ? ri.push(a, a + 1, b, a + 1, b + 1, b) : ri.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -75,11 +75,11 @@ export class Sweep {
 					const v = (i * 2 + s) * np + k, p = PROFILE[k], q = PN[k];
 					rp.position.array.set([x + nx * p[0], y + ny * p[0], p[1]], v * 3); rp.normal.array.set([nx * q[0], ny * q[0], q[1]], v * 3); rp.uv.array[v * 2] = len / 12; rp.uv.array[v * 2 + 1] = k / 7 * 0.35;
 				}
-				const f = i * 2 + s; fp.position.array.set([x + nx * 0.3, y + ny * 0.3, FLOOR], f * 3); fp.normal.array.set([0, 0, 1], f * 3); fp.uv.array[f * 2] = x / 25.6; fp.uv.array[f * 2 + 1] = y / 25.6;
+				const f = i * 2 + s; fp.position.array.set([x + nx * 0.3, y + ny * 0.3, FLOOR], f * 3); fp.normal.array.set([0, 0, 1], f * 3); fp.uv.array[f * 2] = x / 25.6; fp.uv.array[f * 2 + 1] = y / 25.6; { const w = Math.hypot(L[i * 2] - R[i * 2], L[i * 2 + 1] - R[i * 2 + 1]); fp.aE.array.set([s ? w : 0, s ? 0 : w, len], f * 3); }
 				for (let e = 0; e < 2; e++) { const v = i * 4 + s * 2 + e, o = 0.5 + e * 0.24; lp.position.array.set([x + nx * o, y + ny * o, 1.215], v * 3); lp.normal.array.set([0, 0, 1], v * 3); lp.uv.array[v * 2] = len; lp.uv.array[v * 2 + 1] = e; }
 			}
 		}
-		this.m.forEach((m, j) => { m.visible = n > 1; m.geometry.setDrawRange(0, Math.max(0, n - 1) * this.per[j]); for (const k of ['position', 'normal', 'uv']) m.geometry.attributes[k].needsUpdate = true; });
+		this.m.forEach((m, j) => { m.visible = n > 1; m.geometry.setDrawRange(0, Math.max(0, n - 1) * this.per[j]); for (const k in m.geometry.attributes) m.geometry.attributes[k].needsUpdate = true; });
 	}
 }
 export const FLOOR = -1.2;

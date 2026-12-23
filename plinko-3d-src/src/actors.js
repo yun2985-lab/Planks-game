@@ -1,13 +1,26 @@
 import * as THREE from 'three';
 import { Kit, G, merge } from './kit.js';
 import { tex } from './space.js';
+const NOISE = `float hh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));} float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+const LEDF = `vec3 ledc(float x,float t,float alarm){ vec3 c=mix(vec3(.25,1.25,1.5),vec3(1.35,.45,1.45),.5-.5*cos(x/6.*3.14159-1.57)); float f=fract(x/42.-t*.55); c*=.75+2.6*smoothstep(.0,.25,f)*smoothstep(.45,.2,f); return mix(c,vec3(3.2,1.1,.15)*(.35+.65*step(.5,fract(t*4.))),alarm); }`;
+/** Use marks: dust in patches, uneven polish, bare metal on worn edges. */
+function weather(m, dirt = 0.6, wear = 0.8, scale = 1) {
+	m.onBeforeCompile = s => {
+		s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp=position;\n#ifdef USE_INSTANCING\n vWp*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); vWp+=float(gl_InstanceID)*vec3(3.7,1.9,2.3);\n#endif');
+		s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;' + NOISE).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+			{ vec3 q=vWp*${(1.5 * scale).toFixed(2)}; float a=vn(q)*.6+vn(q*2.7)*.3+vn(q*7.)*.1, fine=vn(q*vec3(3.,26.,26.))*.6+vn(q*22.)*.4;
+			 float cu=length(fwidth(vNormal))/max(length(fwidth(vWp)),1e-4); float w=smoothstep(2.2,5.,cu)*smoothstep(.38,.62,a*.6+fine*.4)*${wear.toFixed(2)};
+			 float d=smoothstep(.46,.74,a)*${dirt.toFixed(2)}; diffuseColor.rgb*=mix(1.,.42,d)*(.86+.26*fine); roughnessFactor=clamp(roughnessFactor+(fine-.5)*.22+d*.34,.05,1.); metalnessFactor*=1.-d*.5;
+			 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.60,.58),w); metalnessFactor=mix(metalnessFactor,1.,w); roughnessFactor=mix(roughnessFactor,.32,w); }`);
+	}; return m;
+}
 const Std = o => new THREE.MeshStandardMaterial(o), Phy = o => new THREE.MeshPhysicalMaterial(o);
 export function materials() {
 	const panel = tex('panel', true, true), pn = tex('panel_n', false, true), pr = tex('panel_r', false, true), rn = tex('rock_n', false, true);
 	const m = {
-		floor: Std({ map: panel, normalMap: pn, roughnessMap: pr, metalnessMap: pr, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.92, metalness: 0.9, envMapIntensity: 1.25, color: 0x9a9cb8, side: THREE.DoubleSide }),
-		rail: Std({ color: 0xe6e4f2, metalness: 0.75, roughness: 0.55, roughnessMap: pr, envMapIntensity: 1.5, side: THREE.DoubleSide }),
-		steel: Std({ color: 0xd3d7e2, metalness: 0.9, roughness: 0.27 }), bar: Phy({ color: 0xbfa9ee, metalness: 0.3, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.12 }), dark: Std({ color: 0x23252e, metalness: 0.9, roughness: 0.42 }),
+		floor: Std({ map: panel, normalMap: pn, roughnessMap: pr, metalnessMap: pr, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.92, metalness: 0.9, envMapIntensity: 1.25, color: 0x8d90a6, side: THREE.DoubleSide }),
+		rail: Std({ color: 0x9599a8, metalness: 1, roughness: 0.62, roughnessMap: pr, normalMap: pn, normalScale: new THREE.Vector2(0.45, 0.45), envMapIntensity: 1.35, side: THREE.DoubleSide }),
+		steel: Std({ color: 0xd3d7e2, metalness: 0.9, roughness: 0.27 }), bar: Phy({ color: 0xa98fe6, metalness: 0.85, roughness: 0.36, clearcoat: 0.35, clearcoatRoughness: 0.12 }), dark: Std({ color: 0x23252e, metalness: 0.9, roughness: 0.42 }),
 		copper: Std({ color: 0xd98a5c, metalness: 1, roughness: 0.24 }), gold: Std({ color: 0xffc765, metalness: 1, roughness: 0.22 }),
 		paint: Phy({ color: 0xf2a81d, metalness: 0.1, roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.18, normalMap: rn, normalScale: new THREE.Vector2(0.05, 0.05) }),
 		ceramic: Phy({ color: 0xc9ccd4, metalness: 0, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 }),
@@ -20,35 +33,51 @@ export function materials() {
 		led: new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: { value: 0 }, alarm: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
 			fragmentShader: 'uniform float t,alarm; varying vec2 u; void main(){ float k=floor(u.x/6.); float d=step(.12,fract(u.x/6.))*step(fract(u.x/6.),.88); vec3 c=mod(k,2.)<.5?vec3(.25,1.25,1.5):vec3(1.35,.45,1.45); float run=smoothstep(.0,.25,fract(u.x/42.-t*.55))*smoothstep(.45,.2,fract(u.x/42.-t*.55)); c=c*(.75+run*2.6); c=mix(c,vec3(3.2,1.1,.15)*(.35+.65*step(.5,fract(t*4.))),alarm); float e=smoothstep(0.,.25,u.y)*smoothstep(1.,.75,u.y); gl_FragColor=vec4(c*d*e+vec3(.012),1.);}' }),
 	};
+	weather(m.steel, 0.45, 0.2); weather(m.dark, 0.5, 0.9); weather(m.copper, 0.6, 0.4); weather(m.gold, 0.5, 0.3); weather(m.paint, 0.55, 1); weather(m.ceramic, 0.38, 0.7); weather(m.bar, 0.6, 1); weather(m.red, 0.4, 0.8); weather(m.rail, 0.5, 0.0, 0.6);
+	m.floor.onBeforeCompile = s => { s.uniforms.t = m.led.uniforms.t; s.uniforms.alarm = m.led.uniforms.alarm;
+		s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aE; varying vec3 vE; varying vec2 vXY;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vE=aE; vXY=position.xy;');
+		s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float t,alarm; varying vec3 vE; varying vec2 vXY;' + NOISE + LEDF)
+			.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+			{ vec3 q=vec3(vXY*.16,3.); float a=vn(q)*.55+vn(q*2.6)*.3+vn(q*6.5)*.15; float oil=smoothstep(.62,.78,a); float dust=smoothstep(.52,.22,a)*.45; float worn=exp(-pow((min(vE.x,vE.y)-3.2)/2.2,2.))*.35; diffuseColor.rgb*=mix(1.,.80,oil)*(1.+dust*.35+worn); roughnessFactor=mix(roughnessFactor,.22,oil*.6); roughnessFactor=clamp(roughnessFactor+dust*.22-worn*.25,.08,1.); metalnessFactor*=1.-dust*.35;
+			 float e=min(vE.x,vE.y); diffuseColor.rgb*=1.-.62*exp(-e*.95)-.2*exp(-e*.25); }`)
+			.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=ledc(vE.z,t,alarm)*(exp(-vE.x*.42)+exp(-vE.y*.42))*(diffuseColor.rgb*.34+.004);`); };
 	return m;
 }
 /** Balls: polished resin marbles. Their outline comes from the simulation, so every dent is real. */
+export const SUN = new THREE.Vector3(-0.56, 0.52, 0.64).normalize();
 export function makeBalls(scene, max) {
 	const shape = new THREE.DataTexture(new Float32Array(32 * max).fill(1), 32, max, THREE.RedFormat, THREE.FloatType); shape.needsUpdate = true;
 	const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 896; const x = cv.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 896); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
 	for (let i = 0; i < 50; i++) { x.font = `800 ${i > 8 ? 78 : 96}px "Arial Black",Arial,sans-serif`; x.fillText(i + 1, (i % 8) * 128 + 64, (i >> 3) * 128 + 68); }
 	const num = new THREE.CanvasTexture(cv); num.anisotropy = 8;
-	const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.2 });
-	const u = { uShape: { value: shape }, uNum: { value: num } };
-	const head = `uniform sampler2D uShape; varying vec3 vO; varying float vId; varying float vDmg; float prof(float a){ float f=a/6.2831853*32.+64.; int i=int(floor(f)); float r0=texelFetch(uShape,ivec2(i%32,gl_InstanceID),0).r, r1=texelFetch(uShape,ivec2((i+1)%32,gl_InstanceID),0).r; return mix(r0,r1,smoothstep(0.,1.,fract(f))); }`;
+	const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.10, metalness: 0, ior: 1.5, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.25 });
+	const u = { uSun: { value: SUN }, uShape: { value: shape }, uNum: { value: num } };
+	const head = `uniform sampler2D uShape; varying vec3 vO; varying float vId; varying float vDmg; varying vec3 vV; varying vec2 vCS; float prof(float a){ float f=a/6.2831853*32.+64.; int i=int(floor(f)); float r0=texelFetch(uShape,ivec2(i%32,gl_InstanceID),0).r, r1=texelFetch(uShape,ivec2((i+1)%32,gl_InstanceID),0).r; return mix(r0,r1,smoothstep(0.,1.,fract(f))); }`;
 	const bv = `float k=length(position.xy); float an=atan(-position.y,position.x); float pr=prof(an); float mean=0.; for(int i=0;i<32;i+=4) mean+=texelFetch(uShape,ivec2(i,gl_InstanceID),0).r/8.; float w=smoothstep(.0,.95,k); float sc=mix(mean,pr,w); vO=position; vId=float(gl_InstanceID); vDmg=clamp((1.-mean)*3.4,0.,1.);`;
 	mat.onBeforeCompile = s => {
 		Object.assign(s.uniforms, u);
 		s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + head)
 			.replace('#include <beginnormal_vertex>', `${bv} float dr=(prof(an+.12)-prof(an-.12))/.24/max(pr,.3); vec2 tg=k>1e-4?vec2(position.y,-position.x)/k:vec2(0.); vec3 objectNormal=normalize(normal-vec3(tg*-1.,0.)*-dr*w*k);`)
-			.replace('#include <begin_vertex>', 'vec3 transformed=position*sc;');
+			.replace('#include <begin_vertex>', 'vec3 transformed=position*sc; { vec2 r=normalize(instanceMatrix[0].xy); vCS=vec2(r.x,r.y); vec3 w=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz-cameraPosition; vV=vec3(r.x*w.x+r.y*w.y,-r.y*w.x+r.x*w.y,w.z); }');
 		s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 			uniform sampler2D uNum; varying vec3 vO; varying float vId; varying float vDmg;
 			vec3 h3(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453);}
-			float vor(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z);float d=length(g+h3(i+g)-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
-			float gCrack=0.; float gLbl=0.;`)
+			float vor(vec3 p,out vec3 id){id=vec3(0.);vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z);float d=length(g+h3(i+g)-f);if(d<a){b=a;a=d;id=i+g;}else if(d<b)b=d;}return b-a;}
+			float gCrack=0.,gGlass=0.; vec3 gFac=vec3(0.); varying vec3 vV; varying vec2 vCS; uniform vec3 uSun;`)
 			.replace('#include <color_fragment>', `#include <color_fragment>
-			{ vec3 o=normalize(vO); vec3 base=diffuseColor.rgb; float sw=sin(o.x*3.+o.y*5.+sin(o.z*4.+vId)*1.6+sin(o.y*7.)*.5); base=mix(base*.55,base*1.12+.02,smoothstep(-.7,.8,sw)); float band=smoothstep(.05,.0,abs(sw-.1)-.10); base=mix(base,vec3(.93,.91,.86),band*.75);
-			 float d=length(vO.xy); float disc=smoothstep(.56,.53,d)*step(0.,vO.z); if(disc>0.){ vec2 q=vO.xy/.56*.5+.5; float id=vId; vec2 cell=vec2(mod(id,8.),floor(id/8.)); vec2 uvn=vec2((cell.x+clamp(q.x,.03,.97))/8.,1.-(cell.y+1.-clamp(q.y,.03,.97))/7.); float tx=texture2D(uNum,uvn).r; base=mix(base,mix(vec3(.94,.93,.90),vec3(.02),tx),disc);} 
-			 float v=vor(vO*2.6+vId*3.1); float w=.02+vDmg*.10; float g=smoothstep(.0,.7,vDmg*1.6-h3(floor(vO*1.7)+vId).x*.5); gCrack=smoothstep(w,w*.25,v)*g; base=mix(base,vec3(.018,.014,.02),gCrack*.95); base=mix(base,base*.72+vec3(.05),g*.35*smoothstep(.0,.4,v)); diffuseColor.rgb=base; }`)
-			.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor+vDmg*.28,.95,gCrack);')
-			.replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\n')
-			.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.clearcoat*=(1.-gCrack)*(1.-vDmg*.55);');
+			{ vec3 o=normalize(vO), V=normalize(vV); vec3 base=pow(diffuseColor.rgb,vec3(1.35))*.92; float ph=vId*1.7;
+			 vec3 d=refract(V,o,.66); float len=max(.02,-2.*dot(d,o)); vec3 acc=vec3(0.); float tr=1.;
+			 for(int i=0;i<9;i++){ vec3 p=o+d*len*(float(i)+.5)/9.; float tw=p.z*2.4+ph; vec2 q=mat2(cos(tw),-sin(tw),sin(tw),cos(tw))*p.xy; float core=smoothstep(.80,.45,length(p.xy)); float v1=exp(-abs(q.y+.10*sin(q.x*6.))*11.)*core; float v2=exp(-abs(q.x+.08*sin(q.y*7.))*16.)*core; float v3=exp(-abs(length(q-vec2(.34,.30))-.10)*20.)*core;
+			  float a=clamp(v1*.55+v2*.42+v3*.3,0.,.8); vec3 c=(mix(base*1.25+.04,vec3(.95,.93,.88),clamp(v2*1.4,0.,1.))*v1+vec3(.95,.93,.88)*v2+(base*.45+vec3(.25,.18,.05))*v3)/(v1+v2+v3+1e-3); acc+=tr*a*c; tr*=1.-a; tr*=.965; }
+			 vec3 e=o+d*len; vec3 L=vec3(vCS.x*uSun.x+vCS.y*uSun.y,-vCS.y*uSun.x+vCS.x*uSun.y,uSun.z); gGlass=pow(max(dot(e,-L),0.),3.)*tr+pow(max(dot(o,-L)*.5+.5,0.),4.)*.35;
+			 vec3 g=acc+tr*base*(.16+.30*pow(1.-abs(dot(V,o)),1.5)); float dd=length(vO.xy); float disc=smoothstep(.45,.43,dd)*step(0.,vO.z); float tx=0.;
+			 if(disc>0.){ vec2 q=vO.xy/.45*.5+.5; float id=vId; vec2 cell=vec2(mod(id,8.),floor(id/8.)); vec2 uvn=vec2((cell.x+clamp(q.x,.03,.97))/8.,1.-(cell.y+1.-clamp(q.y,.03,.97))/7.); tx=texture2D(uNum,uvn).r; float ring=smoothstep(.035,.0,abs(dd-.41)-.012); g=mix(g,mix(vec3(.90,.89,.85),vec3(.03),max(tx,ring*.7)),disc); gGlass*=1.-disc; }
+			 vec3 vp=vO*2.6+vId*3.1; vec3 cid; float v=vor(vp,cid); float w=(.008+vDmg*.05)*(.35+1.3*h3(floor(vO*4.)+cid).y); float on=smoothstep(.0,.7,vDmg*1.6-h3(floor(vO*1.7)+vId).x*.5); gCrack=smoothstep(w,w*.2,v)*on; gFac=(h3(cid)-.5)*on*1.0*(1.-disc*.7); float haze=on*(.04+.42*pow(h3(cid+3.).x,2.2))*smoothstep(.0,.35,v);
+			 g=mix(g,vec3(.80,.86,.90)*(.35+.65*base+.15),haze*.62); g=mix(g,vec3(.05,.05,.06)+base*.06,gCrack*.85); g+=vec3(.5,.55,.6)*smoothstep(w*2.2+.01,w,v)*(1.-gCrack)*on*.28; g=mix(g,g*.0+mix(vec3(.88,.87,.83),vec3(.03),tx),disc*.55*on); gGlass*=1.-gCrack; diffuseColor.rgb=g; }`)
+			.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor+vDmg*.12,.9,gCrack);')
+			.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+gFac*(1.-gCrack));')
+			.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor.rgb*gGlass*1.15;')
+			.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.clearcoat*=(1.-gCrack)*(1.-vDmg*.75);');
 	};
 	const kit = new Kit(scene, max, [[new THREE.SphereGeometry(1, 48, 32), mat]]); kit.shape = shape; return kit;
 }
@@ -103,8 +132,8 @@ export function makeActors(scene, m) {
 	return k;
 }
 export function makeCat(scene) {
-	const t = tex('cat', true); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.04, side: THREE.DoubleSide, color: new THREE.Color(0.92, 0.9, 0.98) });
-	const g = new THREE.PlaneGeometry(19, 19), m = new THREE.Mesh(g, mat); m.renderOrder = 5; scene.add(m);
+	const t = tex('cat', true); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const nm = tex('cat_n'); nm.generateMipmaps = false; nm.minFilter = THREE.LinearFilter; const mat = new THREE.MeshPhysicalMaterial({ map: t, normalMap: nm, color: 0x8a8494, normalScale: new THREE.Vector2(0.9, 0.9), envMapIntensity: 0.5, roughness: 0.8, sheen: 0.12, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xd8c4ff), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.16 });
+	const g = new THREE.PlaneGeometry(19, 19), m = new THREE.Mesh(g, mat); m.renderOrder = 5; m.castShadow = true; scene.add(m);
 	return { m, frame(i) { const u = g.attributes.uv, c = i % 6, r = i / 6 | 0, e = 2.5 / 1536; u.setXY(0, c / 6 + e, 1 - r / 6 - e); u.setXY(1, (c + 1) / 6 - e, 1 - r / 6 - e); u.setXY(2, c / 6 + e, 1 - (r + 1) / 6 + e); u.setXY(3, (c + 1) / 6 - e, 1 - (r + 1) / 6 + e); u.needsUpdate = true; } };
 }
 export function makeFinish(scene) {
@@ -113,4 +142,20 @@ export function makeFinish(scene) {
 	const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 1.76), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(2.1, 2.1, 2.1), side: THREE.DoubleSide })); sign.position.set(0, 0, 4.25);
 	const chk = document.createElement('canvas'); chk.width = 32; chk.height = 256; const y = chk.getContext('2d'); for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { y.fillStyle = (i + j) % 2 ? '#f4f4f4' : '#0c0c10'; y.fillRect(j * 16, i * 16, 16, 16); } const ct = new THREE.CanvasTexture(chk); ct.colorSpace = THREE.SRGBColorSpace; ct.magFilter = THREE.NearestFilter;
 	const line = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 8.4), new THREE.MeshStandardMaterial({ map: ct, roughness: 0.4, metalness: 0.1 })); line.position.z = -1.17; line.receiveShadow = true; g.add(line); scene.add(g, sign); return { g, sign, line };
+}
+
+/** Worn paint on the deck: sector numbers, arrows, hazard bands. */
+export function makeDecals(scene) {
+	const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+	const T = [['SECTOR 01', 0], ['SECTOR 02', 1], ['SECTOR 03', 2], ['DROP ZONE', 3], ['KEEP ROLLING', 4]]; x.font = '900 92px "Arial Black",Arial,sans-serif'; for (const [t, i] of T) x.fillText(t, 512, 64 + i * 128, 980);
+	x.save(); x.beginPath(); x.rect(0, 640, 1024, 128); x.clip(); for (let i = -2; i < 14; i++) { x.beginPath(); x.moveTo(i * 96, 768); x.lineTo(i * 96 + 48, 768); x.lineTo(i * 96 + 176, 640); x.lineTo(i * 96 + 128, 640); x.fill(); } x.restore();
+	for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(40 + i * 0, 800 + i * 70); x.lineTo(128, 860 + i * 70); x.lineTo(216, 800 + i * 70); x.lineTo(216, 832 + i * 70); x.lineTo(128, 892 + i * 70); x.lineTo(40, 832 + i * 70); x.fill(); }
+	x.lineWidth = 16; x.strokeStyle = '#fff'; x.beginPath(); x.arc(512, 896, 104, 0, 7); x.stroke(); x.lineWidth = 6; x.beginPath(); x.arc(512, 896, 78, 0, 7); x.stroke(); for (let i = 0; i < 4; i++) { x.save(); x.translate(512, 896); x.rotate(i * Math.PI / 2); x.fillRect(-7, -124, 14, 46); x.restore(); }
+	const map = new THREE.CanvasTexture(c); map.anisotropy = 8; const list = [], P = (x0, y0, w, h, u0, v0, u1, v1, col, o = {}) => { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; [[u0, v0], [u1, v0], [u0, v1], [u1, v1]].forEach((p, i) => u.setXY(i, p[0], 1 - p[1])); const m = new THREE.MeshStandardMaterial({ color: col, alphaMap: map, transparent: true, depthWrite: false, roughness: 0.62, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2 });
+		m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vXY;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vXY=(modelMatrix*vec4(position,1.)).xy;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vXY;' + NOISE).replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n { float a=vn(vec3(vXY*.9,1.))*.42+vn(vec3(vXY*5.1,2.))*.33+vn(vec3(vXY*17.,5.))*.25; diffuseColor.a*=smoothstep(.30,.50,a)*.62; }'); };
+		const q = new THREE.Mesh(g, m); q.position.set(x0, y0, -1.17); q.rotation.z = o.r ?? 0; q.receiveShadow = true; q.renderOrder = 1; q.userData = o; scene.add(q); list.push(q); };
+	const row = i => [0, i * 0.125, 1, (i + 1) * 0.125], W = 0xd9d6cc, Y = 0xe0a21c;
+	P(23, -6.2, 20, 2.5, ...row(3), W); P(23, -9.2, 24, 1.3, 0, 0.625, 1, 0.75, Y); P(23, -38.5, 15, 1.9, ...row(0), W); P(23, -76, 11, 11, 0.38, 0.76, 0.62, 1, Y); P(23, -98, 13, 1.6, ...row(1), W); for (const y of [-28, -58, -112, -132]) P(23, y, 3.4, 4.2, 0.03, 0.77, 0.22, 0.98, W);
+	for (const [x0, w, h, u, col, r] of [[62, 15, 1.9, row(2), W, 0], [98, 3.4, 4.2, [0.03, 0.77, 0.22, 0.98], W, Math.PI / 2], [128, 17, 2.1, row(4), W, 0], [158, 3.4, 4.2, [0.03, 0.77, 0.22, 0.98], W, Math.PI / 2], [180.5, 8, 1.3, [0, 0.625, 0.4, 0.75], Y, Math.PI / 2]]) P(x0, -153, w, h, ...u, col, { r, wave: x0 * 10 });
+	return list;
 }
