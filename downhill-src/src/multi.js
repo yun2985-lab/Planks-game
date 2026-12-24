@@ -1,13 +1,16 @@
 // The mountain for several phones: one clock for all, every phone tells the others about the marbles it steers.
 import { makeRoom } from './room.js';
-const NET = './net.js?v=3', N = 12, EVERY = 33;
+import { SIZE as N } from './race.js';
+const NET = './net.js?v=4', EVERY = 33;
 /** c: { race(), enter(o), exit(), say(text), color(i), over() } */
 export function makeMulti(c) {
 	const M = { on: false, me: -1, names: [], id: 0, at: 0, off: 0, stat: { sent: 0, got: 0 } }; let last = [], heard = [], sentAt = 0, backAt = 0;
-	const R = M.room = makeRoom({ net: NET, game: { id: 'planksdh-r1-', digits: 4, v: 1 }, other: { digits: 5, page: './plinko-3d.html' }, title: '우주 지렁이 다운힐', color: c.color, racing: () => M.on, start: (net, info) => startRace(net, info),
-		how: '친구들과 같은 산을 함께 달려요. 부딪쳐서 밀어낼 수도 있어요. 화면을 누른 채 좌우로 밀면 방향을 틀고, 주황 버튼은 부스터예요.', on: {
+	const R = M.room = makeRoom({ net: NET, game: { id: 'planksdh-r1-', digits: 4, v: 2 }, other: { digits: 5, page: './plinko-3d.html' }, title: '우주 지렁이 다운힐', color: c.color, racing: () => M.on, start: (net, info) => startRace(net, info),
+		how: '친구들과 같은 산을 함께 달려요. 화면을 누른 채 좌우로 밀면 방향을 틀어요. 상자에서 나온 아이템으로 앞사람을 따라잡아요.', on: {
 			start: begin, joined(n) { if (M.on) c.say(`${n} 들어왔어요`); }, places(A, id, seat) {
 				if (!M.on || id !== M.id) return; const race = c.race(); M.stat.got++; if (R.net?.host) { const b = race.balls[seat]; if (!b || A.length !== N || A[0] !== seat || b.gone) return; if (b.away) { b.away = false; b.net = true; } last[seat] = A; heard[seat] = performance.now(); race.hear(A, 0); if (document.hidden) M.pump(); } else for (let o = 0; o + N <= A.length; o += N) race.hear(A, o); },
+			/** Something was thrown, or came to its end. The host passes it on, but only what belongs to that seat. */
+			word(m, id, seat) { if (!M.on || id !== M.id || !m || typeof m !== 'object') return; if (R.net?.host) { if ((m.k === 'hit' ? m.to : m.by) !== seat) return; R.net.word(M.id, m, seat); } c.race().act(m); },
 			left(name, p) { if (!M.on) return; const b = c.race().balls[p]; if (b) { c.race().adopt(b); last[p] = null; } c.say(`${name} 나갔어요`); },
 			lobby() { leave(); }, lost(why) { if (!M.on) return false; for (const b of c.race().balls) if (b.net) c.race().adopt(b); c.say(M.over() ? why : '연결이 끊겨 남은 길은 혼자 달려요'); return true; } } });
 	Object.defineProperty(M, 'net', { get: () => R.net });
@@ -20,7 +23,7 @@ export function makeMulti(c) {
 	}
 	/** Called with every picture, and by every message while the page is out of sight. */
 	M.pump = () => {
-		const t = performance.now(), net = R.net; if (!M.on || !net) return; const race = c.race();
+		const t = performance.now(), net = R.net; if (!M.on || !net) return; const race = c.race(); for (const m of race.out.splice(0)) net.word(M.id, m);
 		if (net.host) for (let i = 1; i < race.humans; i++) { const b = race.balls[i]; if (b.net && race.t > 2 && t - (heard[i] ?? M.at) > 2500) { b.net = false; b.away = true; b.idle = 9; last[i] = null; } } // no word from that phone: it rolls on by itself until the phone is back
 		if (t - sentAt < EVERY - 4) return; sentAt = t; M.stat.sent++;
 		if (!net.host) { const A = new Float32Array(N); race.tell(race.balls[M.me], A, 0); net.places(M.id, A); return; }

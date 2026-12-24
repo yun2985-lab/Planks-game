@@ -22,3 +22,10 @@ Rooms here have 4 digits, rooms of the space track 5: a number typed in the wron
 
 `node net.test.mjs 4 60 0.02 3`: four people, 60 ms one way, 2 % lost, 3 races, without pictures.
 `python3 mp.py 3` and `python3 mp2.py`: real pages linked over WebRTC (needs a local PeerServer on port 9000 and the site on port 8772).
+
+## Coming back from behind
+
+`src/items.js`: rows of boxes (the further behind, the stronger the present: snowball, rocket, whirlwind, shield, one more boost) and the wind shadow of the marble in front. Whoever steers a marble decides whether it was hit and tells the others.
+`src/gifts.js`: what all that looks like.
+`gen/line.mjs in.bin out.bin`: lays the racing line (flags, rings, boxes, forest) where marbles really run.
+`node trace.mjs drama 60 steers|nobody`: how often the lead changes and what the place at half way still says about the end.

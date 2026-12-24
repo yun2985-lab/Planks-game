@@ -1,0 +1,15 @@
+// Lays the racing line (flags, rings, trees, everybody's aim) where marbles really run: rides with the forest of the moment, takes the middle of their ways, smooths, again.
+// node gen/line.mjs in.bin out.bin
+import fs from 'node:fs'; import zlib from 'node:zlib'; import { build } from 'esbuild';
+await build({ stdin: { contents: "export * from './src/land.js'; export * from './src/race.js'; export { plant } from './src/world.js';", resolveDir: process.cwd() }, bundle: true, format: 'esm', platform: 'node', outfile: '/tmp/siml.mjs', logLevel: 'error' });
+const L = await import('/tmp/siml.mjs?' + Date.now()), { decode, Race, NZ, CELL, S0, FINISH } = L, raw = zlib.gunzipSync(fs.readFileSync(process.argv[2])), buf = new Uint8Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), mid = new Float32Array(buf.buffer, NZ * 4, NZ), first = mid.slice();
+const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, blur = (a, r) => { let x = a.slice(); for (let p = 0; p < 3; p++) { const o = x.slice(); for (let i = 0; i < NZ; i++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const j = Math.min(NZ - 1, Math.max(0, i + k)); s += x[j]; n++; } o[i] = s / n; } x = o; } return x; };
+let best = 1, kept = null; for (let round = 1; round <= +(process.argv[4] ?? 8); round++) {
+	decode(buf); const { spots } = L.plant(), W = Array.from({ length: NZ }, () => []); let far = 0, all = 0;
+	for (let seed = 1; seed <= 10; seed++) { const R = new Race(spots, { seed: seed + round * 50 }); for (let i = 0; i < 120 * 110 && R.done < 8; i++) { R.step(1 / 120, { steer: null, boost: R.t > 5 && i % 900 === 0 }); for (const b of R.balls) { if (b.fin) continue; W[Math.min(NZ - 1, Math.max(0, Math.round((b.s - S0) / CELL)))].push(b.x); if (b.s > 1900 && b.s < 4100) { all++; if (Math.abs(b.x - L.centre(b.s)) > 20) far++; } } } }
+	if (far / all < best) { best = far / all; kept = mid.slice(); }
+	let m = Float32Array.from(W, (w, i) => { if (w.length < 12) return NaN; w.sort((a, b) => a - b); return w[w.length >> 1]; }); let last = mid[0]; for (let i = 0; i < NZ; i++) { if (Number.isNaN(m[i])) m[i] = i * CELL + S0 < 40 || i * CELL + S0 > FINISH ? mid[i] : last; last = m[i]; } m = blur(m, 7);
+	for (let i = 0; i < NZ; i++) { const s = i * CELL + S0, k = sst(1300, 1480, s) * sst(4400, 4180, s) * 0.45; mid[i] += (m[i] - mid[i]) * k; } const sm = blur(mid, 5); for (let i = 0; i < NZ; i++) { const s = i * CELL + S0; mid[i] += (sm[i] - mid[i]) * sst(1300, 1480, s) * sst(4400, 4180, s); }
+	console.log('round', round, 'outside the flags', (far / all * 100).toFixed(0) + '%', 'moved at most', Math.max(...mid.map((v, i) => Math.abs(v - first[i]))).toFixed(0), 'm');
+}
+mid.set(kept); console.log('kept: outside', (best * 100).toFixed(0) + '%'); fs.writeFileSync(process.argv[3], zlib.gzipSync(buf, { level: 9 })); const row = []; for (let s = 1300; s <= 4400; s += 200) { const i = (s - S0) / CELL; row.push(`${s}:${first[i].toFixed(0)}>${mid[i].toFixed(0)}`); } console.log(row.join(' '));

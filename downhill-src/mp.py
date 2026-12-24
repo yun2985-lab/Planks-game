@@ -19,7 +19,7 @@ async def main():
         await ck(H,'#mgo'); await asyncio.sleep(2); print('countdown',[await txt(q,'#cd') for q in P])
         st="()=>{const n=performance.now(),R=T.race;return {n:n+T.MP.off-T.MP.at,t:R.t,me:R.me,b:R.balls.map(b=>[b.x+b.ex,b.s+b.es,b.vx,b.vs,b.net,b.fin,b.y]),names:T.names(),stat:T.MP.stat,page:T.page}}"
         # somebody steers a little on every phone and uses the booster
-        for i,q in enumerate(P): await q.evaluate("i=>{T.bot=setInterval(()=>{const r=T.race,b=r.balls[r.me];if(T.page!=='race')return;T.hand.steer=Math.max(-1,Math.min(1,r.pilot(b,0)*.9+.3*Math.sin(r.t*1.3+i)));if(b.stock>1&&Math.random()<.03)T.hand.boost=true},40)}",i)
+        for i,q in enumerate(P): await q.evaluate("i=>{T.bot=setInterval(()=>{const r=T.race,b=r.balls[r.me];if(T.page!=='race')return;T.hand.steer=Math.max(-1,Math.min(1,r.pilot(b,0)*.9+.3*Math.sin(r.t*1.3+i)));if(b.stock>1&&Math.random()<.03)T.hand.boost=true;if(b.item&&Math.random()<.05)T.hand.item=true;for(const e of r.events)0},40);T.hits=[];const s=T.race.constructor.prototype,o=s.act;if(!s.tap){s.tap=1;s.send=function(m){this.out.push(m);T.words=(T.words??0)+1;o.call(this,m)};s.act=function(m){T.heard=(T.heard??0)+1;if(m.k==='hit')T.hits.push(m.n+':'+m.to+':'+m.ok);o.call(this,m)}}}",i)
         t0=time.time(); worst=0; seen=[]
         while time.time()-t0<130:
             await asyncio.sleep(1.5); S=await asyncio.gather(*[q.evaluate(st) for q in P])
@@ -33,6 +33,7 @@ async def main():
         seen.sort(); print('places on the other phones: middle off by %.2f m, 95 of 100 %.2f m, worst %.1f m (%d looks)'%(seen[len(seen)//2],seen[int(len(seen)*.95)],seen[-1],len(seen)))
         await asyncio.sleep(3.5); res=[await q.evaluate("()=>[...document.querySelectorAll('#list li')].map(l=>l.innerText.replace(/\\s+/g,' ')).join(' / ')") for q in P]; print('result on the host:',res[0]); 
         for i,q in enumerate(P[1:]): print(f'  phone {i+1} same:',res[i+1].replace(' (나)','')==res[0].replace(' (나)',''),'|',await txt(q,'#et'),'| buttons',await txt(q,'#home'),'·',await txt(q,'#again'))
+        H_=[await q.evaluate("()=>[T.words??0,T.heard??0,T.hits.length]") for q in P]; print('  sent, heard, ends heard on each phone:',H_)
         print('  host buttons',await txt(H,'#home'),'·',await txt(H,'#again'),'| packets',S[0]['stat'],S[1]['stat'])
         await ck(H,'#again'); await asyncio.sleep(9); S=await asyncio.gather(*[q.evaluate(st) for q in P]); print('second race t',[round(s['t'],2) for s in S],'clock',[round(s['n']/1000,2) for s in S])
         if K>2: # one leaves on the way

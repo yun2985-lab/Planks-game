@@ -27,6 +27,10 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 .two{display:flex;gap:10px}#home{min-height:58px;white-space:nowrap}.two .gold{flex:1;width:auto}.gold{background:linear-gradient(#ffd98f,#f2a33a);color:#2a1600;border-color:#ffe6b8;font-weight:800;font-size:19px;min-height:58px;width:100%}
 #end{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 16px);max-width:440px;margin:0 auto;background:rgba(14,22,38,.72);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}#end h2{margin:0 0 10px;font-size:24px}#list{list-style:none;margin:0 0 14px;padding:0}#list li{display:grid;grid-template-columns:22px 18px 1fr auto;gap:10px;align-items:center;height:34px;font-size:15px;border-top:1px solid rgba(255,255,255,.10)}#list b{color:var(--dim);text-align:right}#list i{width:15px;height:15px;border-radius:50%;box-shadow:inset -2px -3px 5px rgba(0,0,0,.4),inset 2px 2px 3px rgba(255,255,255,.55)}#list u{text-decoration:none;font-variant-numeric:tabular-nums}#list .me{font-weight:800;color:var(--gold)}#list .me b{color:var(--gold)}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#0c1422;color:var(--dim);transition:opacity .6s}#load.off{opacity:0;pointer-events:none}
+.k1{--a:#a9d8ff;--b:#2a72c4;--g:rgba(120,190,255,.65)}.k2{--a:#ffbd66;--b:#d2331a;--g:rgba(255,140,60,.7)}.k3{--a:#c3bcff;--b:#5546b4;--g:rgba(160,145,255,.7)}.k4{--a:#8df2e2;--b:#0d8278;--g:rgba(90,235,215,.6)}
+#item{position:fixed;right:24px;bottom:calc(env(safe-area-inset-bottom) + 190px);width:88px;height:88px;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.2;touch-action:none;background:radial-gradient(circle at 38% 28%,var(--a),var(--b) 74%);box-shadow:0 0 24px var(--g),0 4px 16px rgba(0,0,0,.35);text-shadow:0 1px 4px rgba(0,0,0,.5);animation:pop .34s}#item svg{width:40px;height:40px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.4))}@keyframes pop{0%{transform:scale(.2)}60%{transform:scale(1.2)}100%{transform:none}}
+#warn{position:fixed;left:50%;top:27%;transform:translateX(-50%);padding:9px 16px;border-radius:12px;background:rgba(206,32,18,.90);font-weight:800;font-size:17px;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.35);animation:warn .36s infinite alternate}@keyframes warn{to{background:rgba(255,92,40,.94)}}
+#legend{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 14px;padding:0}#legend li{display:flex;flex-direction:column;align-items:center;font-size:11.5px;line-height:1.35;color:var(--dim);text-align:center;white-space:nowrap}#legend b{color:var(--ink);font-size:13px}#legend i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;margin-bottom:3px;background:radial-gradient(circle at 38% 28%,var(--a),var(--b) 74%)}#legend svg{width:20px;height:20px}
 .go{display:flex;gap:10px}.go .gold{flex:1;width:auto}#mpo{border-radius:16px;font-weight:700;line-height:1.15;color:#ffe2ae;border-color:rgba(255,200,115,.6);white-space:nowrap;min-height:58px}#mpo small{display:block;font-size:11px;font-weight:500;color:var(--dim)}
 #mp label{display:block;font-size:13px;color:var(--dim);margin:0 0 6px 2px}#mp input:not([type=checkbox]){font:inherit;font-size:17px;color:var(--ink);background:rgba(0,0,0,.42);border:1px solid var(--line);border-radius:14px;height:50px;padding:0 14px;width:100%;min-width:0;margin-bottom:12px;user-select:text;-webkit-user-select:text}#mp input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}#mp .gold{min-height:54px;font-size:17px}
 #mk{margin-bottom:18px}#mp .go input{margin:0;flex:1}#jn{flex:none;font-weight:700}#lob .plain{border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--dim);width:100%;margin-top:6px}#mp #mgo:disabled{background:var(--glass);color:var(--dim);border-color:var(--line);font-weight:600;font-size:15px}#lv{min-height:54px}#again:disabled{background:rgba(255,255,255,.08);color:var(--dim);border-color:var(--line);font-size:16px;font-weight:600}
@@ -44,6 +48,12 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 </style>
 </head>
 <body class="lobby">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i1" viewBox="0 0 24 24"><circle cx="14.6" cy="9.4" r="6.6" fill="currentColor"/><path d="M8 16.2 3.4 20.8M5.9 11.7 2.6 15M12.6 18.4 9.3 21.7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></symbol>
+<symbol id="i2" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M21.8 2.2c.3 4.3-1 8-3.8 11-1.4 1.500-3 2.700-4.900 3.700L7.100 10.900c1-1.900 2.200-3.500 3.700-4.900 3-2.800 6.700-4.100 11-3.800ZM16 10.300a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600Z"/><path fill="currentColor" d="M6.300 11.700 2.600 12.500l2.700-3.700c.5-.6 1.200-.9 2-.9h1.500ZM12.300 17.700l-.8 3.700 3.700-2.700c.6-.5.9-1.200.9-2v-1.500ZM6.600 15l2.400 2.400c-.6 2.400-2.700 4-6.300 3.900-.1-3.600 1.500-5.700 3.900-6.300Z"/></symbol>
+<symbol id="i3" viewBox="0 0 24 24"><path d="M3 4.200h18M5.200 8.300h14.300M8.600 12.400h9M9 16.500h5.800M11.600 20.600h2.400" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" fill="none"/></symbol>
+<symbol id="i4" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 20.200 5v6.200c0 5-3.300 8.800-8.200 10.800-4.900-2-8.200-5.800-8.200-10.800V5Z"/></symbol>
+</defs></svg>
 <canvas id="c"></canvas>
 <div class="race-ui">
 <button id="back" aria-label="처음 화면으로">‹</button>
@@ -55,14 +65,16 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 <div id="cd" hidden></div>
 <div id="meter"><span id="spd">0</span><small>km/h</small></div>
 <button id="boost" aria-label="부스터"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle id="ring" cx="50" cy="50" r="46" pathLength="100"/></svg><span id="bn">부스터 1</span></button>
+<button id="item" hidden><svg aria-hidden="true"><use href="#i1"/></svg><b></b></button>
+<div id="warn" role="alert" hidden></div>
 <div id="bot"><button id="snd">소리 끄기</button><button id="eye">1인칭</button></div>
 <section id="end" hidden><h2 id="et"></h2><ol id="list"></ol><div class="two"><button id="home">게임 고르기</button><button id="again" class="gold">한 번 더</button></div></section>
 </div>
 <div class="lobby-ui" id="lob"><div>
-<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=16"><b>우주 트랙</b><small>구경 · 멀티 대전</small></a><a class="mt" href="./downhill.html?v=3" aria-current="page"><b>설산 내리막</b><small>조종 · 멀티 경주</small></a></nav>
+<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=17"><b>우주 트랙</b><small>구경 · 멀티 대전</small></a><a class="mt" href="./downhill.html?v=4" aria-current="page"><b>설산 내리막</b><small>조종 · 멀티 경주</small></a></nav>
 <h1>우주 지렁이 다운힐</h1>
-<p id="how">길은 없어요. 산꼭대기에서 구름을 뚫고 호숫가 골대까지, 가장 먼저 굴러 내려가세요.</p>
-<div id="solo"><div class="go"><button id="mpo">멀티 <small>최대 8명</small></button><button id="go" class="gold">출발</button></div></div>
+<p id="how">산꼭대기에서 호숫가 골대까지 먼저 굴러 내려가세요. 뒤에 있을수록 센 아이템이 나와서 끝까지 뒤집을 수 있어요.</p>
+<div id="solo"><ul id="legend"><li><i class="k1"><svg aria-hidden="true"><use href="#i1"/></svg></i><b>눈덩이</b>앞사람 맞히기</li><li><i class="k2"><svg aria-hidden="true"><use href="#i2"/></svg></i><b>로켓</b>확 빨라지기</li><li><i class="k3"><svg aria-hidden="true"><use href="#i3"/></svg></i><b>회오리</b>선두 붙잡기</li><li><i class="k4"><svg aria-hidden="true"><use href="#i4"/></svg></i><b>방패</b>한 번 막기</li></ul><div class="go"><button id="mpo">멀티 <small>최대 8명</small></button><button id="go" class="gold">출발</button></div></div>
 <div id="mp" hidden>
 <div id="mpin"><label for="nick">내 이름</label><input id="nick" maxlength="6" autocomplete="off" placeholder="6글자까지">
 <button id="mk" class="gold">방 만들기</button>
@@ -81,6 +93,6 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 // going over to the other game: hand back this one's picture memory, and start afresh when coming back
 addEventListener('pagehide',()=>{const g=document.getElementById('c').getContext('webgl2');g&&g.getExtension('WEBGL_lose_context')?.loseContext()});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script>
-<script type="module" src="./downhill/game.js?v=3"></script>
+<script type="module" src="./downhill/game.js?v=4"></script>
 </body>
 </html>

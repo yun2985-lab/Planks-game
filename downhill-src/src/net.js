@@ -18,7 +18,7 @@ function quickLine(c, got) {
 }
 const head = b => new Float64Array(b, 0, HEAD), body = b => new Float32Array(b, HEAD * 8);
 
-/** game: { id, digits, v }. on: { room(info), start(message), places(numbers, race, seat), joined(name), left(name, place), lobby(), lost(why) } */
+/** game: { id, digits, v }. on: { room(info), start(message), places(numbers, race, seat), word(what, race, seat), joined(name), left(name, place), lobby(), lost(why) } */
 export async function host(game, me, on) {
 	let peer, code; const lo = 10 ** (game.digits - 1); for (let i = 0; ; i++) { code = String(lo + Math.floor(Math.random() * 9 * lo)); try { peer = await open(game.id + code); break; } catch (e) { if (e.type !== 'unavailable-id' || i > 5) throw Error(WHY[e.type] ?? WHY.network); } }
 	const seats = [{ name: cleanName(me.name) || '방장', c: null, at: 0, p: 0 }], R = { host: true, code, bots: true, busy: false, seats, now }; let dead = false;
@@ -28,11 +28,12 @@ export async function host(game, me, on) {
 	peer.on('connection', c => {
 		const s = { name: '손님', c, at: now(), p: -1, echo: 0, heard: 0 }; let known = false; const got = b => { s.at = s.heard = now(); const h = head(b); s.echo = h[1]; if (h[0] === 0) s.q.send([0, now(), s.echo, 0]); else if (known && s.p > 0) on.places(body(b), h[4], s.p); };
 		c.on('open', () => { s.q = quickLine(c, got); }); c.on('data', m => { if (!m || typeof m !== 'object') return; s.at = now(); if (m.t === 'q') return s.q?.take(m.b);
-			if (m.t === 'hi' && !known) { if (m.v !== game.v) return send(s, { t: 'no', why: '게임 버전이 달라요. 새로고침한 뒤 다시 들어와 주세요.' }); if (seats.length >= MAX) return send(s, { t: 'no', why: '방이 꽉 찼어요. (최대 8명)' }); known = true; s.name = cleanName(m.name) || '손님' + seats.length; seats.push(s); on.joined?.(s.name); room(); } else if (known && m.t === 'bye') drop(s); });
+			if (m.t === 'hi' && !known) { if (m.v !== game.v) return send(s, { t: 'no', why: '게임 버전이 달라요. 새로고침한 뒤 다시 들어와 주세요.' }); if (seats.length >= MAX) return send(s, { t: 'no', why: '방이 꽉 찼어요. (최대 8명)' }); known = true; s.name = cleanName(m.name) || '손님' + seats.length; seats.push(s); on.joined?.(s.name); room(); } else if (known && m.t === 'g' && s.p > 0) on.word?.(m.d, m.r, s.p); else if (known && m.t === 'bye') drop(s); });
 		c.on('close', () => drop(s)); c.on('error', () => drop(s)); });
 	peer.on('disconnected', () => { if (!dead) setTimeout(() => { if (!dead && !peer.destroyed) try { peer.reconnect(); } catch { } }, 1500); }); peer.on('error', () => { });
 	const watch = setInterval(() => { all({ t: 'p' }); const n = now(); for (const s of seats.slice(1)) if (n - s.at > 15000) drop(s); }, 2000);
 	return Object.assign(R, { room, setBots(v) { R.bots = v; room(); }, start(m) { R.busy = true; seats.forEach((s, i) => { s.p = i; if (s.c) send(s, { t: 'start', me: i, ...m }); }); room(); },
+		/** a word about the race to all but one */ word(race, d, not) { for (const s of seats) if (s.c && s.p > 0 && s.p !== not) send(s, { t: 'g', r: race, d }); },
 		/** places for everyone in the race; f(seat) gives the numbers for one of them */ cast(race, f) { const n = now(); for (const s of seats) if (s.q && s.p > 0) s.q.send([1, n, s.echo, n - s.heard, race], f(s.p)); },
 		lobby() { R.busy = false; seats.forEach((s, i) => { if (i) s.p = -1; }); all({ t: 'lobby' }); room(); }, close() { dead = true; clearInterval(watch); all({ t: 'end' }); setTimeout(() => peer.destroy(), 300); } });
 }
@@ -43,8 +44,8 @@ export async function join(game, code, me, on) {
 	const got = b => { at = now(); const h = head(b); if (h[2] > 0) { const trip = at - h[2] - h[3]; if (trip >= 0 && trip < 3000) { S.push([trip, h[1] + trip / 2 - at]); if (S.length > 60) S.shift(); const m = Math.min(...S.map(s => s[0])), L = S.filter(s => s[0] <= m + 2), o = L.reduce((a, s) => a + s[1], 0) / L.length; off = off === null || Math.abs(o - off) > 60 || S.length < 8 ? o : off + (o - off) * 0.08; } } if (h[0] === 1) on.places(body(b), h[4], 0); };
 	await new Promise((ok, no) => { const t = setTimeout(() => no(Error('방장 기기와 연결하지 못했어요. 두 사람이 같은 와이파이를 쓰면 더 잘 돼요.')), 20000), bad = e => { clearTimeout(t); no(Error(WHY[e.type] ?? '방에 연결하지 못했어요. 다시 해주세요.')); }; peer.on('error', e => { if (!G.ok) bad(e); }); c.on('error', bad);
 		c.on('open', () => { q = quickLine(c, got); c.send({ t: 'hi', v: game.v, name: me.name }); }); c.on('close', () => { if (!G.ok) bad({}); else stop('방장과 연결이 끊겼어요.'); });
-		c.on('data', m => { at = now(); if (dead || !m || typeof m !== 'object' || m.t === 'p') return; if (m.t === 'q') return q?.take(m.b); if (m.t === 'no') { clearTimeout(t); no(Error(String(m.why))); } else if (m.t === 'room') { G.info = m; if (!G.ok) { G.ok = true; clearTimeout(t); ok(); } on.room(m); } else if (m.t === 'start') on.start(m); else if (m.t === 'lobby') on.lobby(); else if (m.t === 'end') stop('방장이 방을 닫았어요.'); });
+		c.on('data', m => { at = now(); if (dead || !m || typeof m !== 'object' || m.t === 'p') return; if (m.t === 'q') return q?.take(m.b); if (m.t === 'no') { clearTimeout(t); no(Error(String(m.why))); } else if (m.t === 'room') { G.info = m; if (!G.ok) { G.ok = true; clearTimeout(t); ok(); } on.room(m); } else if (m.t === 'g') on.word?.(m.d, m.r, 0); else if (m.t === 'start') on.start(m); else if (m.t === 'lobby') on.lobby(); else if (m.t === 'end') stop('방장이 방을 닫았어요.'); });
 	}).catch(e => { dead = true; peer.destroy(); throw e; });
 	let k = 0; watch = setInterval(() => { q?.send([0, now(), 0, 0]); if (k++ % 8 === 0) G.send({ t: 'p' }); if (now() - at > 12000) stop('방장과 연결이 끊겼어요.'); }, 250);
-	return Object.assign(G, { places(race, f) { q?.send([1, now(), 0, 0, race], f); }, close() { G.send({ t: 'bye' }); setTimeout(() => stop(), 150); } });
+	return Object.assign(G, { word(race, d) { G.send({ t: 'g', r: race, d }); }, places(race, f) { q?.send([1, now(), 0, 0, race], f); }, close() { G.send({ t: 'bye' }); setTimeout(() => stop(), 150); } });
 }
