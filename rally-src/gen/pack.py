@@ -6,20 +6,20 @@ zz=lambda d: ((d<<1)^(d>>31)).astype(np.uint32)
 def planes(d,n): z=zz(d.astype(np.int32)); assert z.max()<(1<<(8*n)),z.max(); return b''.join(((z>>(8*k))&255).astype(np.uint8).tobytes() for k in reversed(range(n)))
 def stage():
     P=np.fromfile(R+'path.f32',np.float32).reshape(-1,8); n=len(P); out=[np.array([n],np.int32).tobytes()]
-    for c,m in ((0,512),(1,512),(2,1024),(3,16384),(4,262144),(5,16),(6,16)): q=np.round(P[:,c].astype(np.float64)*m).astype(np.int64); d=np.diff(np.diff(q,prepend=[0]),prepend=[0]); out.append(planes(d,4))
-    g=np.fromfile(R+'grid.f32',np.float32).reshape(1024,384); q=np.round(g/.025).astype(np.int64); D=np.full(g.shape,1e9,np.float32); X=-768+4*np.arange(384); Z=-2048+4*np.arange(1024)
+    for c,m in ((0,512),(1,512),(2,1024),(3,16384),(4,262144),(5,16),(6,16),(7,64)): q=np.round(P[:,c].astype(np.float64)*m).astype(np.int64); d=np.diff(np.diff(q,prepend=[0]),prepend=[0]); out.append(planes(d,4))
+    g=np.fromfile(R+'grid.f32',np.float32).reshape(1536,384); q=np.round(g/.025).astype(np.int64); D=np.full(g.shape,1e9,np.float32); X=-768+4*np.arange(384); Z=-3072+4*np.arange(1536)
     for k in range(0,n,4):
-        i0,i1=max(0,int((P[k,0]+768)/4)-90),min(384,int((P[k,0]+768)/4)+90); j0,j1=max(0,int((P[k,1]+2048)/4)-90),min(1024,int((P[k,1]+2048)/4)+90); D[j0:j1,i0:i1]=np.minimum(D[j0:j1,i0:i1],np.hypot(X[None,i0:i1]-P[k,0],Z[j0:j1,None]-P[k,1]))
+        i0,i1=max(0,int((P[k,0]+768)/4)-90),min(384,int((P[k,0]+768)/4)+90); j0,j1=max(0,int((P[k,1]+3072)/4)-90),min(1536,int((P[k,1]+3072)/4)+90); D[j0:j1,i0:i1]=np.minimum(D[j0:j1,i0:i1],np.hypot(X[None,i0:i1]-P[k,0],Z[j0:j1,None]-P[k,1]))
     for lo,m in ((45,2),(110,6),(230,16)): w=D>lo; q[w]=np.round(q[w]/m).astype(np.int64)*m
     d=q.copy(); d[1:]-=q[:-1]; d[:,1:]-=(np.vstack([np.zeros((1,384),np.int64),q[:-1]])*0+q)[:,:-1]-np.vstack([np.zeros((1,384),np.int64),q[:-1]])[:,:-1]; d[0]=np.diff(q[0],prepend=[0]); out.append(planes(d,2))
     t=np.fromfile(R+'trees.bin',np.uint8).reshape(-1,6).astype(np.int32); x=(t[:,0]|t[:,1]<<8)//2; z=(t[:,2]|t[:,3]<<8)//2; h=t[:,4]//2; k=t[:,5]&7; o=np.lexsort((x,z//512)); x,z,h,k=x[o],z[o],h[o],k[o]; out+= [np.array([len(x)],np.int32).tobytes(),planes(np.diff(x,prepend=[0]),2),planes(np.diff(z,prepend=[0]),2),h.astype(np.uint8).tobytes(),k.astype(np.uint8).tobytes()]
     open(A+'stage.bin','wb').write(gzip.compress(b''.join(out),9)); size('stage.bin'); print(len(x),'trees')
 def light():
-    a=np.fromfile(R+'road.u8',np.uint8).reshape(-1,128); h=len(a)//2; o=np.fromfile(R+'open.u8',np.uint8).reshape(-1,128); o=cv2.GaussianBlur(o,(0,0),1.1); o=cv2.resize(o,(128,len(a)),interpolation=cv2.INTER_LINEAR); cv2.imwrite(A+'road.webp',np.hstack([a[:h],a[h:],o[:h],o[h:]]),[cv2.IMWRITE_WEBP_QUALITY,80]); size('road.webp')
-    m=np.fromfile(R+'map.u8',np.uint8).reshape(2048,768,4); s=m[...,0]; P=np.fromfile(R+'path.f32',np.float32).reshape(-1,8); D=np.ones(s.shape,np.uint8)
-    for x,z in P[::2,:2]: cv2.circle(D,(int((x+768)/2),int((z+2048)/2)),1,0,-1)
+    a=np.fromfile(R+'road.u8',np.uint8).reshape(-1,128); h=len(a)//4; assert len(a)==4*h; o=np.fromfile(R+'open.u8',np.uint8).reshape(-1,128); o=cv2.GaussianBlur(o,(0,0),1.1); o=cv2.resize(o,(128,len(a)),interpolation=cv2.INTER_LINEAR); cv2.imwrite(A+'road.webp',np.hstack([a[k*h:(k+1)*h] for k in range(4)]+[o[k*h:(k+1)*h] for k in range(4)]),[cv2.IMWRITE_WEBP_QUALITY,80]); size('road.webp')
+    m=np.fromfile(R+'map.u8',np.uint8).reshape(3072,768,4); s=m[...,0]; P=np.fromfile(R+'path.f32',np.float32).reshape(-1,8); D=np.ones(s.shape,np.uint8)
+    for x,z in P[::2,:2]: cv2.circle(D,(int((x+768)/2),int((z+3072)/2)),1,0,-1)
     d=cv2.distanceTransform(D,cv2.DIST_L2,5)*2; f=s.astype(np.float32); b1=cv2.GaussianBlur(f,(0,0),1.2); b2=cv2.GaussianBlur(f,(0,0),3); w1=np.clip((d-70)/60,0,1); w2=np.clip((d-190)/120,0,1); f=f*(1-w1)+b1*w1; f=f*(1-w2)+b2*w2
-    q=lambda k: cv2.resize(m[...,k],(384,1024),interpolation=cv2.INTER_AREA); out=np.hstack([f.clip(0,255).astype(np.uint8),np.vstack([q(1),q(2)])]); cv2.imwrite(A+'map.webp',out,[cv2.IMWRITE_WEBP_QUALITY,68]); size('map.webp')
+    q=lambda k: cv2.resize(m[...,k],(384,1536),interpolation=cv2.INTER_AREA); out=np.hstack([f.clip(0,255).astype(np.uint8),np.vstack([q(1),q(2)])]); cv2.imwrite(A+'map.webp',out,[cv2.IMWRITE_WEBP_QUALITY,68]); size('map.webp')
 def bleed(c,al):
     w=al.copy(); c=c*al; o=c.copy(); ww=w.copy()
     for s in (1.5,4,12,40): g=cv2.GaussianBlur(np.dstack([c,w]),(0,0),s); f=np.clip(1-ww*50,0,1)*.02**(s/12); o+=g[...,:c.shape[2]]*f; ww=ww+g[...,-1:]*f

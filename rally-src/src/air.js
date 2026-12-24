@@ -1,5 +1,6 @@
 // The evening air: sky picture all around, low sun, haze. Shared by all materials.
 import * as THREE from 'three';
+import { X0, Z0, NX, NZ, PART, COLS } from './stage.js';
 const az = -50 * Math.PI / 180, el = 16 * Math.PI / 180;
 export const SUN = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
 export const U = { tSky: { value: null }, eye: { value: new THREE.Vector3() }, sunDir: { value: SUN }, time: { value: 0 }, tS: { value: null }, tL: { value: null }, tK: { value: null }, tR: { value: null }, tN: { value: null }, tM: { value: null } };
@@ -12,8 +13,8 @@ export const AIR = `uniform sampler2D tSky; uniform vec3 eye,sunDir; uniform flo
 	vec3 airy(vec3 c,vec3 w){ vec3 v=w-eye; float D=length(v); vec3 d=v/max(D,1e-3); vec3 H=pano(normalize(vec3(d.x,.06,d.z)),5.5)*.78+glow(d)*.42; vec3 T=exp(-D*vec3(.00066,.00076,.00094)); return c*T+H*(1.-T); }
 	vec3 amb(vec3 n,float sky){ return SKYC*(.17+.70*sky)*(.56+.44*n.y)+vec3(.17,.105,.052)*(.10+.90*sky)*max(0.,.22+.78*dot(n,normalize(vec3(sunDir.x,.12,sunDir.z)))); }`;
 /** Light that reaches a place: from the maps of the land (2 m sun; 4 m sky and height of the shadow) and of the road. */
-export const PLACE = `uniform sampler2D tL,tK,tR; float sunL(vec2 p){ return texture2D(tL,((p-vec2(-768.,-2048.))/2.+.5)/vec2(768.,2048.)).r; } vec2 skyK(vec2 p){ return texture2D(tK,((p-vec2(-767.,-2047.))/4.+.5)/vec2(384.,1024.)).rg; }
-	float acr(float d){ float x=d/6.; return log(x+sqrt(x*x+1.))*.222667+.5; } vec2 ruv(float u,float d){ float c=step(1876.,u); return vec2((clamp(acr(d),.004,.996)+c)*.5,(u-c*1876.)/1876.); }
+export const PLACE = `uniform sampler2D tL,tK,tR; float sunL(vec2 p){ return texture2D(tL,((p-vec2(${X0}.,${Z0}.))/2.+.5)/vec2(${NX * 2}.,${NZ * 2}.)).r; } vec2 skyK(vec2 p){ return texture2D(tK,((p-vec2(${X0 + 1}.,${Z0 + 1}.))/4.+.5)/vec2(${NX}.,${NZ}.)).rg; }
+	float acr(float d){ float x=d/6.; return log(x+sqrt(x*x+1.))*.222667+.5; } vec2 ruv(float u,float d){ float c=clamp(floor(u/${PART}.),0.,${COLS - 1}.); return vec2((clamp(acr(d),.004,.996)+c)*${1 / COLS},(u-c*${PART}.)/${PART}.); }
 	vec2 sunR(float u,float d){ return textureLod(tR,ruv(u,d),0.).rg; }`;
 /** One of three's own materials in the same air. */
 export function breathe(m, solid = 1, extra) {

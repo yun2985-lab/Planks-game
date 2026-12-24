@@ -1,6 +1,6 @@
 // Several phones without pictures: every one runs the race for itself and hears of the others late, unevenly and with gaps.
 // node net.test.mjs [people] [delay ms one way] [lost share] [races]
-import fs from 'node:fs'; import zlib from 'node:zlib'; import * as S from './src/stage.js'; import { Race, STEP, SIZE, rng, prepare } from './src/race.js';
+import fs from 'node:fs'; import zlib from 'node:zlib'; import * as S from './src/stage.js'; import { Race, STEP, SIZE, FAST, rng, prepare } from './src/race.js';
 S.decode(new Uint8Array(zlib.gunzipSync(fs.readFileSync('assets/stage.bin')))); prepare(); const wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 const [K = 4, LAG = 60, LOSS = 0.02, RACES = 4] = process.argv.slice(2).map(Number), pc = (a, p) => { a.sort((x, y) => x - y); return a[Math.min(a.length - 1, a.length * p | 0)] ?? 0; };
 const err = { person: [], computer: [] }, turn = [], jump = [], own = [], miss = [], spread = []; let wrong = 0, clash = [0, 0], unfin = 0, ends = [];
@@ -14,7 +14,7 @@ for (let race = 1; race <= RACES; race++) {
 		for (const e of R.events) if (e.k === 'clack') clash[p.i ? 1 : 0]++; R.events.length = 0;
 		if (now - p.sent > 0.033) { p.sent = now; if (p.i) { const A = new Float32Array(SIZE); R.tell(me, A, 0); post(H, p, A, now); } else for (const g of P.slice(1)) { const L = []; for (const b of R.cars) { if (b.id === g.i) continue; if (b.net) { if (H.last[b.id]) L.push(...H.last[b.id]); } else { const A = new Float32Array(SIZE); R.tell(b, A, 0); L.push(...A); } } post(g, H, Float32Array.from(L), now); } }
 		if (!p.i && R.t > 5) { const h = R.cars.filter(b => b.human && !b.fin).map(b => b.u); if (h.length === K) spread.push(Math.max(...h) - Math.min(...h)); }
-		if (R.t > 0.5) for (const b of R.cars) { const m = b.human ? P[b.id].R : H.R, z = m.cars[b.id]; const X = b.o.x + (b.x - b.o.x) * a + b.ex, Z = b.o.z + (b.z - b.o.z) * a + b.ez, w = p.shown[b.id]; if (w && !b.fin) (b.net ? jump : own).push(Math.abs(Math.hypot(X - w[0], Z - w[1]) - b.v * (now - w[2]))); p.shown[b.id] = [X, Z, now]; if (b.net && !b.fin && !z.fin) { const D = Math.hypot(X - (z.x + Math.sin(z.c) * z.v * (T - m.t)), Z - (z.z - Math.cos(z.c) * z.v * (T - m.t))); err[b.human ? 'person' : 'computer'].push(D); turn.push(Math.abs(wrap(b.h + b.eh - z.h)) * 57.3); } }
+		if (R.t > 0.5) for (const b of R.cars) { const m = b.human ? P[b.id].R : H.R, z = m.cars[b.id]; const X = b.o.x + (b.x - b.o.x) * a + b.ex, Z = b.o.z + (b.z - b.o.z) * a + b.ez, w = p.shown[b.id]; if (w && !b.fin) (b.net ? jump : own).push(Math.abs(Math.hypot(X - w[0], Z - w[1]) - b.v * FAST * (now - w[2]))); p.shown[b.id] = [X, Z, now]; if (b.net && !b.fin && !z.fin) { const D = Math.hypot(X - (z.x + Math.sin(z.c) * z.v * FAST * (T - m.t)), Z - (z.z - Math.cos(z.c) * z.v * FAST * (T - m.t))); err[b.human ? 'person' : 'computer'].push(D); turn.push(Math.abs(wrap(b.h + b.eh - z.h)) * 57.3); } }
 	}
 	const O = P.map(p => p.R.order.map(b => b.id).join('')); if (new Set(O).size > 1) { wrong++; console.log('  orders', O.join(' ')); } unfin += P[0].R.cars.filter(b => !b.fin).length; ends.push(P[0].R.order.map(b => b.id + (b.human ? '*' : '') + ':' + b.fin.toFixed(1)).join(' '));
 }

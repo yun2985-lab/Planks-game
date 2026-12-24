@@ -17,7 +17,7 @@ async def main():
             await q.evaluate("n=>{document.querySelector('#nick').value=n}",['','친구','초대','초대'][min(i,3)]); await ck(q,'#jn'); await q.wait_for_selector('#mprm:not([hidden])',timeout=30000); P.append(q)
         await asyncio.sleep(1.5); print('seats:',await txt(H,'#seats'),'| guest button:',await txt(P[1],'#mgo')); print('quick line',[await q.evaluate("()=>[T.MP.net.quick,Math.round(T.MP.net.ping*10)/10]") for q in P[1:]])
         await ck(H,'#mgo'); await asyncio.sleep(2); print('countdown',[await txt(q,'#cd') for q in P])
-        st="()=>{const n=performance.now(),R=T.race;return {n:n+T.MP.off-T.MP.at,t:R.t,me:R.me,b:R.cars.map(b=>[b.x+b.ex,b.z+b.ez,Math.sin(b.c)*b.v,-Math.cos(b.c)*b.v,b.net,b.fin,b.y,b.u]),names:T.names(),stat:T.MP.stat,page:T.page}}"
+        st="()=>{const n=performance.now(),R=T.race;return {n:n+T.MP.off-T.MP.at,t:R.t,me:R.me,b:R.cars.map(b=>[b.x+b.ex,b.z+b.ez,Math.sin(b.c)*b.v*1.7,-Math.cos(b.c)*b.v*1.7,b.net,b.fin,b.y,b.u]),names:T.names(),stat:T.MP.stat,page:T.page}}"
         for q in P: await q.evaluate('()=>{T.bot=true}')
         t0=time.time(); worst=0; seen=[]
         while time.time()-t0<130:
