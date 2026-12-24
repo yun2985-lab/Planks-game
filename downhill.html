@@ -73,7 +73,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 <div class="lobby-ui" id="lob"><div>
 <nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=18"><b>우주 트랙</b><small>멀티 대전</small></a><a class="mt" href="./downhill.html?v=6" aria-current="page"><b>지구 다이빙</b><small>멀티 경주</small></a><a class="ry" href="./rally.html?v=4"><b>눈길 랠리</b><small>멀티 랠리</small></a></nav>
 <h1>우주 지렁이 다운힐</h1>
-<p id="how">우주에서 뛰어내려 설산을 지나 호숫가 골대까지!<br>뒤에 있을수록 센 아이템이 나와요.</p>
+<p id="how">우주에서 뛰어내려 설산을 지나 호숫가 골대까지! 뒤에 있을수록 센 아이템이 나와요.</p>
 <div id="solo"><ul id="legend"><li><i class="k1"><svg aria-hidden="true"><use href="#i1"/></svg></i><b>눈덩이</b>앞사람 맞히기</li><li><i class="k2"><svg aria-hidden="true"><use href="#i2"/></svg></i><b>로켓</b>확 빨라지기</li><li><i class="k3"><svg aria-hidden="true"><use href="#i3"/></svg></i><b>회오리</b>선두 붙잡기</li><li><i class="k4"><svg aria-hidden="true"><use href="#i4"/></svg></i><b>방패</b>한 번 막기</li></ul><div class="go"><button id="mpo">멀티 <small>최대 8명</small></button><button id="go" class="gold">출발</button></div></div>
 <div id="mp" hidden>
 <div id="mpin"><label for="nick">내 이름</label><input id="nick" maxlength="6" autocomplete="off" placeholder="6글자까지">
@@ -93,6 +93,6 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 // going over to the other game: hand back this one's picture memory, and start afresh when coming back
 addEventListener('pagehide',()=>{const g=document.getElementById('c').getContext('webgl2');g&&g.getExtension('WEBGL_lose_context')?.loseContext()});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script>
-<script type="module" src="./downhill/game.js?v=7"></script>
+<script type="module" src="./downhill/game.js?v=8"></script>
 </body>
 </html>
