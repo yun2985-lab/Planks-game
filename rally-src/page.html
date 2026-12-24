@@ -99,6 +99,6 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 // going over to the other game: hand back this one's picture memory, and start afresh when coming back
 addEventListener('pagehide',()=>{const g=document.getElementById('c').getContext('webgl2');g&&g.getExtension('WEBGL_lose_context')?.loseContext()});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script>
-<script type="module" src="./rally/game.js?v=4"></script>
+<script type="module" src="./rally/game.js?v=6"></script>
 </body>
 </html>

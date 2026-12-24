@@ -1,6 +1,6 @@
 // The stage as numbers: the line of the road, the height of the land, the trees, where the sun falls. World: x right, y up, -z ahead at the start.
 // Road space: u = metres from the first row of the road, d = metres to the right of its middle.
-export const STEP = 2, NX = 384, NZ = 1024, CELL = 4, X0 = -768, Z0 = -2048, START = 64, FINISH = 3590, VER = '?v=1';
+export const STEP = 2, NX = 384, NZ = 1024, CELL = 4, X0 = -768, Z0 = -2048, START = 64, FINISH = 3590, VER = '?v=2';
 export let N = 0, P = null, H = null, TREES = null, LIGHT = null, LEN = 0;
 export const cl = (x, a, b) => x < a ? a : x > b ? b : x, sst = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 export const unzip = async url => new Uint8Array(await new Response((await (await fetch(url)).blob()).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
