@@ -46,6 +46,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 @media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 @media (orientation:landscape){#hint{top:33%}#say{top:78px}#note{top:calc(env(safe-area-inset-top) + 12px)}#boost{right:148px;bottom:calc(env(safe-area-inset-bottom) + 84px)}#end{left:auto;right:24px;width:380px;margin:0}#lob{right:auto;top:0;width:min(46vw,460px);align-items:end;padding:20px 20px 24px 28px;background:linear-gradient(90deg,rgba(10,16,28,.88) 20%,rgba(10,16,28,.76) 58%,rgba(10,16,28,.36) 84%,rgba(10,16,28,0))}#cd{font-size:120px}.lobby #lob{display:grid}}
 @media (max-height:460px){#map{height:176px;width:52px}#pick a{height:58px;padding-bottom:5px}#pick{margin-bottom:9px}#lob p{margin-bottom:9px;font-size:13.5px;line-height:1.45}#legend{margin-bottom:9px}#legend i{width:30px;height:30px;margin-bottom:2px}#legend svg{width:18px;height:18px}h1{font-size:27px;margin-bottom:3px}#end{bottom:10px;padding:12px 16px}#end h2{font-size:19px;margin-bottom:4px}#list li{height:25px;font-size:13px}#list{margin-bottom:8px}#end .gold,#home{min-height:46px}#lob:has(#mp:not([hidden])) h1,#lob:has(#mprm:not([hidden])) #how{display:none}#seats li{height:32px}#mp input:not([type=checkbox]){height:44px;margin-bottom:8px}#mk{margin-bottom:10px}}
+@media (max-width:374px){#spd{font-size:52px}#revb{width:128px}#bot button{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){#say.on{animation-duration:1.5s}}
 </style>
 </head>
@@ -76,7 +77,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 <section id="end" hidden><h2 id="et"></h2><ol id="list"></ol><div class="two"><button id="home">게임 고르기</button><button id="again" class="gold">한 번 더</button></div></section>
 </div>
 <div class="lobby-ui" id="lob"><div>
-<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=18"><b>우주 트랙</b><small>멀티 대전</small></a><a class="mt" href="./downhill.html?v=5"><b>설산 내리막</b><small>멀티 경주</small></a><a class="ry" href="./rally.html?v=3" aria-current="page"><b>눈길 랠리</b><small>멀티 랠리</small></a></nav>
+<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=18"><b>우주 트랙</b><small>멀티 대전</small></a><a class="mt" href="./downhill.html?v=5"><b>설산 내리막</b><small>멀티 경주</small></a><a class="ry" href="./rally.html?v=4" aria-current="page"><b>눈길 랠리</b><small>멀티 랠리</small></a></nav>
 <h1>눈길 랠리</h1>
 <p id="how">노을 지는 눈 숲길을 여덟 대가 달려요. 뒤에 있을수록 부스터가 빨리 차서 끝까지 뒤집을 수 있어요.</p>
 <div id="solo"><ul id="legend"><li><i class="l1"><svg aria-hidden="true"><use href="#g1"/></svg></i><b>드리프트</b>미끄러지면 부스터 충전</li><li><i class="l2"><svg aria-hidden="true"><use href="#g2"/></svg></i><b>부스터</b>확 치고 나가요</li><li><i class="l3"><svg aria-hidden="true"><use href="#g3"/></svg></i><b>바람 타기</b>앞차 뒤에 붙으면 빨라져요</li></ul><div class="go"><button id="mpo">멀티 <small>최대 8명</small></button><button id="go" class="gold">출발</button></div></div>
@@ -98,6 +99,6 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 // going over to the other game: hand back this one's picture memory, and start afresh when coming back
 addEventListener('pagehide',()=>{const g=document.getElementById('c').getContext('webgl2');g&&g.getExtension('WEBGL_lose_context')?.loseContext()});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script>
-<script type="module" src="./rally/game.js?v=3"></script>
+<script type="module" src="./rally/game.js?v=4"></script>
 </body>
 </html>
