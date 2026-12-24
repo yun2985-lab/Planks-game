@@ -23,17 +23,23 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 #say{position:fixed;top:21%;left:0;right:0;text-align:center;font-size:27px;font-weight:900;font-style:italic;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.75);opacity:0}#say.on{animation:say 1.5s both}@keyframes say{0%{opacity:0;transform:scale(.8)}12%{opacity:1;transform:scale(1.05)}20%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
 #hint{position:fixed;left:0;right:0;top:31%;text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 10px rgba(0,0,0,.8);transition:opacity .4s}#hint.off{opacity:0}
 #cd{position:fixed;inset:0;display:grid;place-items:center;font-size:150px;font-weight:900;font-style:italic;text-shadow:0 6px 40px rgba(0,0,0,.6)}
-#lob{position:fixed;left:0;right:0;bottom:0;padding:90px 20px calc(env(safe-area-inset-bottom) + 20px);background:linear-gradient(transparent,rgba(10,16,28,.78) 46%)}#lob>div{max-width:440px;margin:0 auto}h1{margin:0 0 6px;font-size:33px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}#lob p{word-break:keep-all;margin:0 0 16px;color:var(--dim);font-size:15px;line-height:1.55}
+#lob{position:fixed;left:0;right:0;bottom:0;padding:80px 20px calc(env(safe-area-inset-bottom) + 20px);background:linear-gradient(transparent,rgba(10,16,28,.62) 84px,rgba(10,16,28,.82) 230px)}#lob>div{max-width:440px;margin:0 auto}h1{margin:0 0 6px;font-size:33px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}#lob p{word-break:keep-all;margin:0 0 16px;color:var(--dim);font-size:15px;line-height:1.55}
 .two{display:flex;gap:10px}#home{min-height:58px;white-space:nowrap}.two .gold{flex:1;width:auto}.gold{background:linear-gradient(#ffd98f,#f2a33a);color:#2a1600;border-color:#ffe6b8;font-weight:800;font-size:19px;min-height:58px;width:100%}
 #end{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 16px);max-width:440px;margin:0 auto;background:rgba(14,22,38,.72);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}#end h2{margin:0 0 10px;font-size:24px}#list{list-style:none;margin:0 0 14px;padding:0}#list li{display:grid;grid-template-columns:22px 18px 1fr auto;gap:10px;align-items:center;height:34px;font-size:15px;border-top:1px solid rgba(255,255,255,.10)}#list b{color:var(--dim);text-align:right}#list i{width:15px;height:15px;border-radius:50%;box-shadow:inset -2px -3px 5px rgba(0,0,0,.4),inset 2px 2px 3px rgba(255,255,255,.55)}#list u{text-decoration:none;font-variant-numeric:tabular-nums}#list .me{font-weight:800;color:var(--gold)}#list .me b{color:var(--gold)}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#0c1422;color:var(--dim);transition:opacity .6s}#load.off{opacity:0;pointer-events:none}
+.go{display:flex;gap:10px}.go .gold{flex:1;width:auto}#mpo{border-radius:16px;font-weight:700;line-height:1.15;color:#ffe2ae;border-color:rgba(255,200,115,.6);white-space:nowrap;min-height:58px}#mpo small{display:block;font-size:11px;font-weight:500;color:var(--dim)}
+#mp label{display:block;font-size:13px;color:var(--dim);margin:0 0 6px 2px}#mp input:not([type=checkbox]){font:inherit;font-size:17px;color:var(--ink);background:rgba(0,0,0,.42);border:1px solid var(--line);border-radius:14px;height:50px;padding:0 14px;width:100%;min-width:0;margin-bottom:12px;user-select:text;-webkit-user-select:text}#mp input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}#mp .gold{min-height:54px;font-size:17px}
+#mk{margin-bottom:18px}#mp .go input{margin:0;flex:1}#jn{flex:none;font-weight:700}#lob .plain{border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--dim);width:100%;margin-top:6px}#mp #mgo:disabled{background:var(--glass);color:var(--dim);border-color:var(--line);font-weight:600;font-size:15px}#lv{min-height:54px}#again:disabled{background:rgba(255,255,255,.08);color:var(--dim);border-color:var(--line);font-size:16px;font-weight:600}
+.code{display:flex;align-items:center;gap:10px;margin-bottom:12px}.code span{color:var(--dim);font-size:13px}.code b{font-size:30px;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--gold);flex:1}
+#seats{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px;padding:0}#seats li{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line);font-size:14px;font-weight:600}#seats i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -2px -3px 5px rgba(0,0,0,.45),inset 2px 2px 3px rgba(255,255,255,.55)}#seats em{font-style:normal;font-weight:500;font-size:12px;color:var(--dim);margin-left:auto}#seats .off{opacity:.55}
+#mp .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:var(--ink)}#mp .chk[hidden]{display:none}.chk input{width:22px;height:22px;accent-color:var(--gold)}#lob #mpe{color:#ffb4a6;margin:10px 0 0}#mpe:empty{display:none}#lob:has(#mp:not([hidden])) #pick{display:none}
 @view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
 #pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}#pick a{--s:rgba(7,9,22,.90);position:relative;min-width:0;height:70px;padding:0 13px;display:flex;flex-direction:column;justify-content:center;gap:1px;border-radius:16px;border:2px solid rgba(255,255,255,.24);color:#fff;text-decoration:none;background:linear-gradient(90deg,var(--s) 12%,rgba(7,9,22,.68) 54%,rgba(7,9,22,0) 86%),var(--p) 100% 50%/cover #0a0d1e;background-origin:border-box}#pick b{font-size:16px;line-height:1.25;letter-spacing:-.01em;white-space:nowrap}#pick small{font-size:12px;color:#dde1f0;white-space:nowrap}#pick a:active{transform:scale(.97)}#pick a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #pick [aria-current]{border-color:var(--gold);pointer-events:none}#pick [aria-current]:after{content:"✓";position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#2a1600;font-size:13px;font-weight:900;line-height:20px;text-align:center}.sp{--p:url(./pick/space.webp);--x:33%}.mt{--p:url(./pick/mountain.webp);--x:100%}
 #load{z-index:5;color:#fff;font-size:17px;font-weight:700;text-shadow:0 1px 14px rgba(0,0,0,.75);overflow:hidden}#load:before{content:"";position:absolute;inset:-40px;z-index:-1;background:linear-gradient(rgba(8,18,46,.40),rgba(8,12,30,.46)),var(--p) var(--x) 50%/cover;filter:blur(16px)}
 @media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 @media (orientation:landscape){#hint{top:24%}#say{top:14%}#end{left:auto;right:24px;width:380px;margin:0}#lob{right:auto;top:0;width:min(46vw,460px);align-items:end;padding:20px 20px 24px 28px;background:linear-gradient(90deg,rgba(10,16,28,.88) 20%,rgba(10,16,28,.76) 58%,rgba(10,16,28,.36) 84%,rgba(10,16,28,0))}#cd{font-size:120px}.lobby #lob{display:grid}}
-@media (max-height:460px){#end{bottom:10px;padding:12px 16px}#end h2{font-size:19px;margin-bottom:4px}#list li{height:25px;font-size:13px}#list{margin-bottom:8px}#end .gold,#home{min-height:46px}}
+@media (max-height:460px){#end{bottom:10px;padding:12px 16px}#end h2{font-size:19px;margin-bottom:4px}#list li{height:25px;font-size:13px}#list{margin-bottom:8px}#end .gold,#home{min-height:46px}#lob:has(#mp:not([hidden])) h1,#lob:has(#mprm:not([hidden])) #how{display:none}#seats li{height:32px}#mp input:not([type=checkbox]){height:44px;margin-bottom:8px}#mk{margin-bottom:10px}}
 @media (prefers-reduced-motion:reduce){#say.on{animation-duration:1.5s}}
 </style>
 </head>
@@ -41,7 +47,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 <canvas id="c"></canvas>
 <div class="race-ui">
 <button id="back" aria-label="처음 화면으로">‹</button>
-<div id="top"><span id="rkw"><span id="rk">1</span> / 8</span><span id="time">0.0</span></div>
+<div id="top"><span id="rkw"><span id="rk">1</span> / <span id="rn">8</span></span><span id="time">0.0</span></div>
 <div id="left"></div>
 <canvas id="map" aria-label="산 모양과 구슬 위치"></canvas>
 <div id="say" role="status"></div>
@@ -53,10 +59,21 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 <section id="end" hidden><h2 id="et"></h2><ol id="list"></ol><div class="two"><button id="home">게임 고르기</button><button id="again" class="gold">한 번 더</button></div></section>
 </div>
 <div class="lobby-ui" id="lob"><div>
-<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=15"><b>우주 트랙</b><small>구경 · 멀티 대전</small></a><a class="mt" href="./downhill.html?v=2" aria-current="page"><b>설산 내리막</b><small>직접 조종</small></a></nav>
+<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=16"><b>우주 트랙</b><small>구경 · 멀티 대전</small></a><a class="mt" href="./downhill.html?v=3" aria-current="page"><b>설산 내리막</b><small>조종 · 멀티 경주</small></a></nav>
 <h1>우주 지렁이 다운힐</h1>
-<p>길은 없어요. 산꼭대기에서 구름을 뚫고 호숫가 골대까지, 가장 먼저 굴러 내려가세요.</p>
-<button id="go" class="gold">출발</button>
+<p id="how">길은 없어요. 산꼭대기에서 구름을 뚫고 호숫가 골대까지, 가장 먼저 굴러 내려가세요.</p>
+<div id="solo"><div class="go"><button id="mpo">멀티 <small>최대 8명</small></button><button id="go" class="gold">출발</button></div></div>
+<div id="mp" hidden>
+<div id="mpin"><label for="nick">내 이름</label><input id="nick" maxlength="6" autocomplete="off" placeholder="6글자까지">
+<button id="mk" class="gold">방 만들기</button>
+<label for="code">친구가 만든 방에 들어가기</label><div class="go"><input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="방 번호 4자리"><button id="jn">들어가기</button></div>
+<button id="mpx" class="plain">혼자 하기로 돌아가기</button></div>
+<div id="mprm" hidden><div class="code"><span>방 번호</span><b id="rcode"></b><button id="inv">초대 링크 보내기</button></div>
+<ul id="seats"></ul>
+<label class="chk" id="botl"><input type="checkbox" id="bots" checked> 빈자리는 컴퓨터로 채우기</label>
+<div class="go"><button id="lv">나가기</button><button id="mgo" class="gold">게임 시작</button></div></div>
+<p id="mpe" role="alert"></p>
+</div>
 </div></div>
 <div id="load" class="mt">산을 준비하고 있어요…</div>
 <script>for(const k of["error","unhandledrejection"])addEventListener(k,()=>{const l=document.getElementById("load");if(!l.classList.contains("off"))l.textContent="불러오지 못했어요. 새로고침해 주세요."})</script>
@@ -64,6 +81,6 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 // going over to the other game: hand back this one's picture memory, and start afresh when coming back
 addEventListener('pagehide',()=>{const g=document.getElementById('c').getContext('webgl2');g&&g.getExtension('WEBGL_lose_context')?.loseContext()});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script>
-<script type="module" src="./downhill/game.js?v=2"></script>
+<script type="module" src="./downhill/game.js?v=3"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
 ﻿우주 지렁이 다운힐 · 시험판
 산, 하늘, 구름, 나무, 돌, 풀, 소리는 모두 계산으로 만들었습니다. 밖에서 가져온 사진이나 소리는 없습니다.
 3D 화면: three.js r188 (MIT License, Copyright 2010-2026 three.js authors) https://threejs.org
+여럿이 연결하기: PeerJS 1.5.5 (MIT License, Copyright 2015 Michelle Bu, Eric Zhang) https://peerjs.com

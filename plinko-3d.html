@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05060f">
-<title>우주 지렁이 레이스 3D · v15</title>
+<title>우주 지렁이 레이스 3D · v16</title>
 <style>
 :root{color-scheme:dark;--ink:#f3f1ff;--dim:#a9a7c9;--gold:#ffc873;--line:rgba(255,255,255,.14);--glass:rgba(12,12,28,.62)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -73,7 +73,7 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 <div id="bot"><button id="home" hidden></button><button id="again" hidden>한 번 더</button><button id="cam" aria-pressed="true">1인칭 자동</button><button id="rb">순위</button></div>
 </div>
 <div class="lobby-ui" id="lob"><div>
-<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=15" aria-current="page"><b>우주 트랙</b><small>구경 · 멀티 대전</small></a><a class="mt" href="./downhill.html?v=2"><b>설산 내리막</b><small>직접 조종</small></a></nav>
+<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=16" aria-current="page"><b>우주 트랙</b><small>구경 · 멀티 대전</small></a><a class="mt" href="./downhill.html?v=3"><b>설산 내리막</b><small>조종 · 멀티 경주</small></a></nav>
 <h1>우주 지렁이 레이스 3D</h1>
 <p><span id="how">화면을 끌면 둘러보고, 두 손가락으로 확대해요. 두 번 누르면 원래 시점으로 돌아와요.</span> <a id="src" href="./plinko-3d/CREDITS.txt" target="_blank" rel="noopener">사진 출처</a></p>
 <div id="solo">
@@ -98,6 +98,6 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 // going over to the other game: hand back this one's picture memory, and start afresh when coming back
 addEventListener('pagehide',()=>{const g=document.getElementById('c').getContext('webgl2');g&&g.getExtension('WEBGL_lose_context')?.loseContext()});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script>
-<script type="module" src="./plinko-3d/game.js?v=14"></script>
+<script type="module" src="./plinko-3d/game.js?v=16"></script>
 </body>
 </html>

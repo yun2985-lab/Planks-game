@@ -13,3 +13,12 @@ A race down an open mountainside, from the summit through the clouds to a gate b
 
 C files: `gcc -O3 -march=native -ffast-math -fopenmp x.c -lm`.
 `node sim.test.mjs 60` runs 60 races without a picture and reports marbles that did not finish. `downhill.html?test=1` stops the clock and offers `window.T` for stepping.
+
+## Riding together
+
+`src/net.js` (rooms, one sure and one quick line, shared clock) and `src/room.js` (the room screens) know nothing about the mountain and are meant for the next games too.
+`src/multi.js` is the part for this race: every phone steers its own marble without delay, the host also steers the computer's, and `Race.hear` puts the others right.
+Rooms here have 4 digits, rooms of the space track 5: a number typed in the wrong game leads to the right one.
+
+`node net.test.mjs 4 60 0.02 3`: four people, 60 ms one way, 2 % lost, 3 races, without pictures.
+`python3 mp.py 3` and `python3 mp2.py`: real pages linked over WebRTC (needs a local PeerServer on port 9000 and the site on port 8772).

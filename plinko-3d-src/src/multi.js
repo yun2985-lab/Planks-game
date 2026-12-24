@@ -65,12 +65,12 @@ export function makeMulti(ctx) {
 		$('#botl').hidden = !H; $('#bots').checked = i.bots; const g = $('#mgo'), few = !i.bots && i.players.length < 2; g.disabled = !H || few; g.textContent = !H ? (i.busy ? '경기 중 · 다음 판에 같이 해요' : '방장이 시작하면 출발해요') : few ? '친구를 기다리는 중' : '게임 시작';
 	}
 	async function go(fn, label, b) { if (busy) return; busy = true; const old = b.textContent; b.textContent = label; note(''); const nick = $('#nick').value.trim(); mem.set('mp-name', nick); try { const net = await import(NET); M.net = await fn(net, { name: nick }); if (!M.on) panel('room'); if (M.net.host) M.net.room(); } catch (e) { note(e.message || '연결하지 못했어요. 다시 해주세요.'); } busy = false; b.textContent = old; }
-	const code = v => (v.match(/\d{5}/) ?? [''])[0]; $('#nick').value = mem.get('mp-name') ?? '';
+	const code = v => (v.match(/\d{5}/) ?? [''])[0], mountain = v => { const d = (v.match(/\d+/) ?? [''])[0]; if (d.length !== 4) return false; mem.set('mp-name', $('#nick').value.trim() || (mem.get('mp-name') ?? '')); location.href = `./downhill.html?room=${d}&in=1`; return true; }; $('#nick').value = mem.get('mp-name') ?? '';
 	$('#mpo').onclick = () => { if (M.net) return; panel(M.panel === 'in' ? 'off' : 'in'); }; $('#mpx').onclick = () => panel('off'); $('#mk').onclick = () => go((n, me) => n.host(me, on), '방을 만드는 중…', $('#mk'));
-	$('#jn').onclick = () => { const c = code($('#code').value); if (!c) return note('방 번호 5자리를 넣어 주세요.'); go((n, me) => n.join(c, me, on), '연결 중…', $('#jn')); }; $('#code').onkeydown = e => { if (e.key === 'Enter') $('#jn').click(); };
+	$('#jn').onclick = () => { if (mountain($('#code').value)) return; const c = code($('#code').value); if (!c) return note('방 번호 5자리를 넣어 주세요.'); go((n, me) => n.join(c, me, on), '연결 중…', $('#jn')); }; $('#code').onkeydown = e => { if (e.key === 'Enter') $('#jn').click(); };
 	$('#lv').onclick = () => { M.net?.close(); M.net = null; M.info = null; panel('in'); }; $('#mgo').onclick = () => { if (M.net?.host) startRace(); }; $('#bots').onchange = e => M.net?.host && M.net.setBots(e.target.checked);
 	$('#inv').onclick = async () => { const u = new URL(location.href); u.hash = ''; u.searchParams.set('room', M.info.code); const d = { title: '우주 지렁이 레이스 3D', text: `같이 해요! 방 번호 ${M.info.code}`, url: u.href }; try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(`${d.text}\n${d.url}`); note('초대 링크를 복사했어요. 친구에게 붙여넣어 보내세요.'); } } catch (e) { if (e.name !== 'AbortError') note(`링크: ${u.href}`); } };
-	{ const r = code(new URLSearchParams(location.search).get('room') ?? ''); panel(r ? 'in' : 'off'); if (r) { $('#code').value = r; note(''); $('#mk').hidden = true; } }
+	{ const q = new URLSearchParams(location.search), r = code(q.get('room') ?? ''); if (!r) mountain(q.get('room') ?? ''); panel(r ? 'in' : 'off'); if (r) { $('#code').value = r; note(''); $('#mk').hidden = true; if (q.has('in')) setTimeout(() => $('#jn').click(), 0); } }
 	addEventListener('pagehide', () => M.net?.close());
 
 	// ---------- aiming and firing
