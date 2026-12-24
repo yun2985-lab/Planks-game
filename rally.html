@@ -76,10 +76,10 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 <section id="end" hidden><h2 id="et"></h2><ol id="list"></ol><div class="two"><button id="home">게임 고르기</button><button id="again" class="gold">한 번 더</button></div></section>
 </div>
 <div class="lobby-ui" id="lob"><div>
-<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=18"><b>우주 트랙</b><small>멀티 대전</small></a><a class="mt" href="./downhill.html?v=5"><b>설산 내리막</b><small>멀티 경주</small></a><a class="ry" href="./rally.html?v=2" aria-current="page"><b>눈길 랠리</b><small>멀티 랠리</small></a></nav>
+<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=18"><b>우주 트랙</b><small>멀티 대전</small></a><a class="mt" href="./downhill.html?v=5"><b>설산 내리막</b><small>멀티 경주</small></a><a class="ry" href="./rally.html?v=3" aria-current="page"><b>눈길 랠리</b><small>멀티 랠리</small></a></nav>
 <h1>눈길 랠리</h1>
-<p id="how">노을 지는 눈 숲길을 여덟 대가 함께 달려요. 뒤에 있을수록 부스터가 빨리 차서 끝까지 뒤집을 수 있어요.</p>
-<div id="solo"><ul id="legend"><li><i class="l1"><svg aria-hidden="true"><use href="#g1"/></svg></i><b>드리프트</b>미끄러지면 부스터가 차요</li><li><i class="l2"><svg aria-hidden="true"><use href="#g2"/></svg></i><b>부스터</b>확 치고 나가요</li><li><i class="l3"><svg aria-hidden="true"><use href="#g3"/></svg></i><b>바람 타기</b>앞차 뒤에 붙으면 빨라져요</li></ul><div class="go"><button id="mpo">멀티 <small>최대 8명</small></button><button id="go" class="gold">출발</button></div></div>
+<p id="how">노을 지는 눈 숲길을 여덟 대가 달려요. 뒤에 있을수록 부스터가 빨리 차서 끝까지 뒤집을 수 있어요.</p>
+<div id="solo"><ul id="legend"><li><i class="l1"><svg aria-hidden="true"><use href="#g1"/></svg></i><b>드리프트</b>미끄러지면 부스터 충전</li><li><i class="l2"><svg aria-hidden="true"><use href="#g2"/></svg></i><b>부스터</b>확 치고 나가요</li><li><i class="l3"><svg aria-hidden="true"><use href="#g3"/></svg></i><b>바람 타기</b>앞차 뒤에 붙으면 빨라져요</li></ul><div class="go"><button id="mpo">멀티 <small>최대 8명</small></button><button id="go" class="gold">출발</button></div></div>
 <div id="mp" hidden>
 <div id="mpin"><label for="nick">내 이름</label><input id="nick" maxlength="6" autocomplete="off" placeholder="6글자까지">
 <button id="mk" class="gold">방 만들기</button>
@@ -98,6 +98,6 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 // going over to the other game: hand back this one's picture memory, and start afresh when coming back
 addEventListener('pagehide',()=>{const g=document.getElementById('c').getContext('webgl2');g&&g.getExtension('WEBGL_lose_context')?.loseContext()});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script>
-<script type="module" src="./rally/game.js?v=2"></script>
+<script type="module" src="./rally/game.js?v=3"></script>
 </body>
 </html>
