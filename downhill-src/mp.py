@@ -21,7 +21,7 @@ async def main():
         # somebody steers a little on every phone and uses the booster
         for i,q in enumerate(P): await q.evaluate("i=>{T.bot=setInterval(()=>{const r=T.race,b=r.balls[r.me];if(T.page!=='race')return;T.hand.steer=Math.max(-1,Math.min(1,r.pilot(b,0)*.9+.3*Math.sin(r.t*1.3+i)));if(b.stock>1&&Math.random()<.03)T.hand.boost=true;if(b.item&&Math.random()<.05)T.hand.item=true;for(const e of r.events)0},40);T.hits=[];const s=T.race.constructor.prototype,o=s.act;if(!s.tap){s.tap=1;s.send=function(m){this.out.push(m);T.words=(T.words??0)+1;o.call(this,m)};s.act=function(m){T.heard=(T.heard??0)+1;if(m.k==='hit')T.hits.push(m.n+':'+m.to+':'+m.ok);o.call(this,m)}}}",i)
         t0=time.time(); worst=0; seen=[]
-        while time.time()-t0<130:
+        while time.time()-t0<190:
             await asyncio.sleep(1.5); S=await asyncio.gather(*[q.evaluate(st) for q in P])
             if all(b[5] for b in S[0]['b']): break
             for k in range(len(S[0]['b'])):

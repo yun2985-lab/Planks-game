@@ -1,0 +1,9 @@
+# the outer flanks of the game's own mountain (never ridden on) get spurs and bays instead of two straight walls
+import numpy as np, cv2, ctypes, subprocess, os
+S='/home/claude/dh/raw/'; h=np.fromfile(S+'height.f32',np.float32).reshape(2600,768); Y,C,W=np.fromfile(S+'course.f32',np.float32).reshape(3,2600)
+import gzip; ln=np.frombuffer(gzip.decompress(open(S+'mountain_v1.bin','rb').read())[1300*4:1300*8],np.float32); L=np.interp(np.arange(2600)/2.,np.arange(1300),ln).astype(np.float32)   # where the marbles really run
+open('/tmp/v/n.c','w').write('#include "/home/claude/earth/gen/noise.h"\nvoid go(float*o){for(int j=0;j<2600;j++)for(int i=0;i<768;i++){float x=-768+i*2,z=-160+j*2;o[j*768+i]=230*(ridged(x/520+7,z/430+3,5)-.47f)+150*noise(x/300+20,z/260)+46*(ridged(x/120,z/120+4,4)-.45f);}}')
+subprocess.run('gcc -O3 -march=native -ffast-math -shared -fPIC /tmp/v/n.c -o /tmp/v/n.so -lm',shell=True,check=True); o=np.zeros((2600,768),np.float32); ctypes.CDLL('/tmp/v/n.so').go(o.ctypes.data_as(ctypes.c_void_p))
+x=(np.arange(768)*2-768.)[None,:]; z=(-160+np.arange(2600)*2.)[:,None]; d=np.abs(x-C[:,None]*.6); sst=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
+free=np.minimum(np.abs(x-C[:,None]),np.abs(x-L[:,None]))-W[:,None]; w=sst(434,580,np.abs(x))*sst(390,560,d)*sst(90,190,free)*sst(768,690,np.abs(x))*sst(1900,1650,z)*sst(-150,-60,z); a=h+o*w; lim=780+90*sst(740,600,np.abs(x)); edge=np.maximum(sst(690,768,np.abs(x))*sst(1750,1500,z),sst(500,700,np.abs(x)+40*np.sin(z/90)+25*np.sin(z/37+x/50))*sst(434,480,np.abs(x))*sst(1150,1400,z)*sst(1880,1790,z))*sst(150,230,free); a=np.where(edge>0,np.minimum(a,lim*edge+a*(1-edge)),a)
+print('changed',(np.abs(a-h)>.5).mean(),'biggest',np.abs(a-h).max(),'nearest to the course',free[np.abs(a-h)>.5].min()); a.astype(np.float32).tofile(S+'height2.f32')

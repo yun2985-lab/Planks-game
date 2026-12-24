@@ -1,4 +1,12 @@
-﻿우주 지렁이 다운힐 · 시험판
-산, 하늘, 구름, 나무, 돌, 풀, 소리는 모두 계산으로 만들었습니다. 밖에서 가져온 사진이나 소리는 없습니다.
+우주 지렁이 다운힐 · 지구 다이빙
+
+지구는 실제 자료로 만들었습니다.
+- 땅과 바다 사진: NASA Visible Earth, Blue Marble. 받은 곳: Geographical Adventures (MIT License, Copyright 2024 Sebastian Lague) https://github.com/SebLague/Geographical-Adventures
+- 유럽의 높낮이: 같은 곳
+- 구름 사진: NASA Visible Earth, Blue Marble: Clouds https://visibleearth.nasa.gov/images/57747/blue-marble-clouds 받은 곳: threejs-earth (MIT License, Copyright 2023 franky-adl) https://github.com/franky-adl/threejs-earth
+- 알프스의 자세한 높낮이: 1초 간격 지형 자료(SRTM 형식). 받은 곳: https://github.com/geofot96/Project-Alpano
+빛과 그늘, 공기, 구름 바다는 이 자료를 바탕으로 계산했습니다.
+
+굴러 내려가는 산, 나무, 돌, 우주 정거장, 여객기, 기구, 불꽃, 소리는 모두 계산으로 만들었습니다.
 3D 화면: three.js r188 (MIT License, Copyright 2010-2026 three.js authors) https://threejs.org
 여럿이 연결하기: PeerJS 1.5.5 (MIT License, Copyright 2015 Michelle Bu, Eric Zhang) https://peerjs.com

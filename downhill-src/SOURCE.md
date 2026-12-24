@@ -1,6 +1,6 @@
 # Downhill test page (`downhill.html`)
 
-A race down an open mountainside, from the summit through the clouds to a gate by the lake. Everything is computed; there are no outside pictures or sounds.
+A race from a space station down to the Earth, onto a snowy summit and on to a gate by the lake, without a cut. The Earth is made from real pictures and heights (see `downhill/CREDITS.txt`); the mountain one rides on, the station, fire, clouds and sounds are computed.
 
 | Step | File |
 | --- | --- |
@@ -29,3 +29,22 @@ Rooms here have 4 digits, rooms of the space track 5: a number typed in the wron
 `src/gifts.js`: what all that looks like.
 `gen/line.mjs in.bin out.bin`: lays the racing line (flags, rings, boxes, forest) where marbles really run.
 `node trace.mjs drama 60 steers|nobody`: how often the lead changes and what the place at half way still says about the end.
+
+## From space to the summit
+
+`src/fall.js` holds the way down as numbers. Two sizes at once: whatever is near the marbles lives in metres of the game (about 300 m/s), the Earth in true metres. `M` says how many true metres one metre of the game is worth: about 330 at the station, 1 for the last kilometres. Both ways point the same way everywhere, so the Earth moves as it would for somebody who really flies that fast, and nothing has to be swapped before the landing.
+`src/planet.js`: the Earth as one sheet in rings around the landing place, every point about 1/480 of its distance; air and sky are computed on the graphics card. `src/world.js` draws the last kilometre in full detail and passes over into the rings. After the touchdown the view of the Earth gives way to the panorama of the mountain within 0.8 s.
+`src/fire.js`: burning air, sparks, trails, the white cone at the speed of sound, lamps along the way, clouds to burst through. `src/station.js`, `src/junk.js`, `src/solids.js`: things built from simple parts with one material.
+The landing place is 46.000 N 10.290 E in the Alps, heading 150 degrees; the game's height 0 is 400 m above the sea.
+
+| Step | File (`earth/`) |
+| --- | --- |
+| Heights: Alps in 1 arc second, Europe coarse | `mosaic.py`, `europe.py` |
+| Grids around the landing place, the ridge joined to the game's mountain | `grids.py`, `near.py`, `near.c`, `strip.py`, `merge.py` (all in order: `../gen/mountain.sh`) |
+| Clouds from the real cloud picture, sea of clouds in the valleys | `clouds.py`, `world.h` |
+| Sun, shade, snow, forest, water: light of every ground point | `bake.c` |
+| Four grids -> one picture in rings, heights | `polar.py`, `packrings.py` (all in order: `all.sh`) |
+| Panorama of the mountain from the same data | `view.c` |
+| Single clouds | `heaps.c`, `heaps.py` |
+
+`node sky.test.mjs 8`: races without pictures, how long the way down takes and who hits what.

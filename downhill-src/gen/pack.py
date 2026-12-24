@@ -3,13 +3,13 @@ import numpy as np, cv2, gzip, os, sys
 R='/home/claude/dh/raw/'; A='/home/claude/dh/assets/'
 size=lambda f: print(f, os.path.getsize(A+f)//1024,'KB')
 def height():
-    h=np.fromfile(R+'height.f32',np.float32).reshape(2600,768); Y,C,W=np.fromfile(R+'course.f32',np.float32).reshape(3,2600)
-    k=cv2.sepFilter2D(h,-1,np.array([.25,.5,.25]),np.array([.25,.5,.25]),borderType=cv2.BORDER_REPLICATE)[::2,::2]; y=Y[::2]; q=np.round((k-y[:,None]+1000)/.025).clip(0,65535).astype(np.int32); print('range',(k-y[:,None]).min(),(k-y[:,None]).max(),k.shape)
+    h=np.fromfile(R+'height3.f32',np.float32).reshape(3400,768); y,C,W=np.fromfile(R+'line3.f32',np.float32).reshape(3,1700)
+    k=cv2.sepFilter2D(h,-1,np.array([.25,.5,.25]),np.array([.25,.5,.25]),borderType=cv2.BORDER_REPLICATE)[::2,::2]; q=np.round((k-y[:,None]+1200)/.025).clip(0,65535).astype(np.int32); print('range',(k-y[:,None]).min(),(k-y[:,None]).max(),k.shape)
     d=q.copy(); d[1:]-=q[:-1]; d[:,1:]-=(np.vstack([np.zeros((1,384),np.int32),q[:-1]])*0+q)[:,:-1]-np.vstack([np.zeros((1,384),np.int32),q[:-1]])[:,:-1]      # what is left after guessing from left + above - corner
-    z=((d<<1)^(d>>31)).astype(np.uint32); z=np.minimum(z,65535).astype(np.uint16); b=np.concatenate([(z>>8).astype(np.uint8).ravel(),(z&255).astype(np.uint8).ravel()]).tobytes()
-    open(A+'mountain.bin','wb').write(gzip.compress(np.concatenate([y,C[::2],W[::2]]).astype(np.float32).tobytes()+b,9)); size('mountain.bin')
+    d=((d+32768)&65535)-32768; z=((d<<1)^(d>>31)).astype(np.uint32).astype(np.uint16); b=np.concatenate([(z>>8).astype(np.uint8).ravel(),(z&255).astype(np.uint8).ravel()]).tobytes()
+    open(A+'mountain.bin','wb').write(gzip.compress(np.concatenate([y,C,W]).astype(np.float32).tobytes()+b,9)); size('mountain.bin')
 def light():
-    a=np.fromfile(R+'light.rgba',np.uint8).reshape(2600,768,4); m=np.vstack([np.hstack([a[...,0],a[...,1]]),np.hstack([a[...,2],a[...,3]])]); cv2.imwrite(A+'light.webp',m,[cv2.IMWRITE_WEBP_QUALITY,78]); size('light.webp')
+    a=np.fromfile(R+'light.rgba',np.uint8).reshape(3400,768,4); m=np.vstack([np.hstack([a[...,0],a[...,1]]),np.hstack([a[...,2],a[...,3]])]); cv2.imwrite(A+'light.webp',m,[cv2.IMWRITE_WEBP_QUALITY,78]); size('light.webp')
 def detail():
     a=np.fromfile(R+'detail.rgb',np.uint8).reshape(512,1536,3); m=np.vstack([a[...,k] for k in range(3)]); cv2.imwrite(A+'detail.webp',m,[cv2.IMWRITE_WEBP_QUALITY,84]); size('detail.webp')
 def trees():
