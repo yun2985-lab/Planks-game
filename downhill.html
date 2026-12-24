@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0c1422">
+<title>우주 지렁이 다운힐 · 시험판 1</title>
+<style>
+:root{color-scheme:dark;--ink:#fbfaf5;--dim:#cbd3e0;--gold:#ffcb6e;--line:rgba(255,255,255,.22);--glass:rgba(14,22,38,.46)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0c1422;color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--glass);border-radius:14px;min-height:46px;padding:0 16px;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);touch-action:manipulation}
+button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}[hidden]{display:none!important}
+.lobby .race-ui,.race .lobby-ui{display:none}.race-ui>*{pointer-events:none}.race-ui button,#end{pointer-events:auto}
+#top{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:16px;display:flex;align-items:baseline;gap:14px;text-shadow:0 1px 10px rgba(0,0,0,.65)}
+#rkw{font-size:20px;font-weight:700}#rk{font-size:58px;font-weight:900;line-height:.9;letter-spacing:-.03em;font-style:italic}#time{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+#left{position:fixed;top:calc(env(safe-area-inset-top) + 74px);left:16px;font-size:14px;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+#map{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;width:124px;height:96px;border-radius:14px;background:rgba(14,22,38,.38);border:1px solid var(--line)}
+#meter{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom) + 24px);text-shadow:0 2px 14px rgba(0,0,0,.7)}#spd{font-size:66px;font-weight:900;font-style:italic;letter-spacing:-.04em;line-height:.9;font-variant-numeric:tabular-nums}#meter small{font-size:16px;font-weight:700;margin-left:4px}
+#boost{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 74px);width:104px;height:104px;min-height:0;padding:0;border-radius:50%;border:0;background:radial-gradient(circle at 38% 30%,#ffb35c,#e4541a 70%);font-size:17px;font-weight:800;touch-action:none;box-shadow:0 6px 24px rgba(0,0,0,.4);text-shadow:0 1px 5px rgba(90,20,0,.6)}#boost:disabled{background:rgba(24,30,46,.62);color:var(--dim)}#boost svg{position:absolute;inset:0;transform:rotate(-90deg)}#boost circle{fill:none;stroke:rgba(255,255,255,.22);stroke-width:6}#boost #ring{stroke:#fff2c9;stroke-dasharray:0 100}
+#bot{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:8px}#bot button{font-size:14px;padding:0 13px}
+#say{position:fixed;top:21%;left:0;right:0;text-align:center;font-size:27px;font-weight:900;font-style:italic;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.75);opacity:0}#say.on{animation:say 1.5s both}@keyframes say{0%{opacity:0;transform:scale(.8)}12%{opacity:1;transform:scale(1.05)}20%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
+#hint{position:fixed;left:0;right:0;top:31%;text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 10px rgba(0,0,0,.8);transition:opacity .4s}#hint.off{opacity:0}
+#cd{position:fixed;inset:0;display:grid;place-items:center;font-size:150px;font-weight:900;font-style:italic;text-shadow:0 6px 40px rgba(0,0,0,.6)}
+#lob{position:fixed;left:0;right:0;bottom:0;padding:90px 20px calc(env(safe-area-inset-bottom) + 20px);background:linear-gradient(transparent,rgba(10,16,28,.78) 46%)}#lob>div{max-width:440px;margin:0 auto}h1{margin:0 0 6px;font-size:33px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}#lob p{word-break:keep-all;margin:0 0 16px;color:var(--dim);font-size:15px;line-height:1.55}
+.gold{background:linear-gradient(#ffd98f,#f2a33a);color:#2a1600;border-color:#ffe6b8;font-weight:800;font-size:19px;min-height:58px;width:100%}
+#end{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 16px);max-width:440px;margin:0 auto;background:rgba(14,22,38,.72);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}#end h2{margin:0 0 10px;font-size:24px}#list{list-style:none;margin:0 0 14px;padding:0}#list li{display:grid;grid-template-columns:22px 18px 1fr auto;gap:10px;align-items:center;height:34px;font-size:15px;border-top:1px solid rgba(255,255,255,.10)}#list b{color:var(--dim);text-align:right}#list i{width:15px;height:15px;border-radius:50%;box-shadow:inset -2px -3px 5px rgba(0,0,0,.4),inset 2px 2px 3px rgba(255,255,255,.55)}#list u{text-decoration:none;font-variant-numeric:tabular-nums}#list .me{font-weight:800;color:var(--gold)}#list .me b{color:var(--gold)}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#0c1422;color:var(--dim);transition:opacity .6s}#load.off{opacity:0;pointer-events:none}
+@media (orientation:landscape){#hint{top:24%}#say{top:14%}#end{left:auto;right:24px;width:380px;margin:0}#lob{right:auto;top:0;width:min(46vw,460px);align-items:end;padding:20px 20px 24px 28px;background:linear-gradient(90deg,rgba(10,16,28,.88) 20%,rgba(10,16,28,.66) 50%,rgba(10,16,28,.22) 78%,rgba(10,16,28,0))}#cd{font-size:120px}.lobby #lob{display:grid}}
+@media (max-height:460px){#end{bottom:10px;padding:12px 16px}#end h2{font-size:19px;margin-bottom:4px}#list li{height:25px;font-size:13px}#list{margin-bottom:8px}#end .gold{min-height:46px}}
+@media (prefers-reduced-motion:reduce){#say.on{animation-duration:1.5s}}
+</style>
+</head>
+<body class="lobby">
+<canvas id="c"></canvas>
+<div class="race-ui">
+<div id="top"><span id="rkw"><span id="rk">1</span> / 8</span><span id="time">0.0</span></div>
+<div id="left"></div>
+<canvas id="map" aria-label="산 모양과 구슬 위치"></canvas>
+<div id="say" role="status"></div>
+<div id="hint">화면을 누른 채 좌우로 밀면 방향을 틀어요</div>
+<div id="cd" hidden></div>
+<div id="meter"><span id="spd">0</span><small>km/h</small></div>
+<button id="boost" aria-label="부스터"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle id="ring" cx="50" cy="50" r="46" pathLength="100"/></svg><span id="bn">부스터 1</span></button>
+<div id="bot"><button id="snd">소리 끄기</button><button id="eye">1인칭</button></div>
+<section id="end" hidden><h2 id="et"></h2><ol id="list"></ol><button id="again" class="gold">한 번 더</button></section>
+</div>
+<div class="lobby-ui" id="lob"><div>
+<h1>우주 지렁이 다운힐</h1>
+<p>길은 없어요. 산꼭대기에서 구름을 뚫고 호숫가 골대까지, 가장 먼저 굴러 내려가세요.</p>
+<button id="go" class="gold">출발</button>
+</div></div>
+<div id="load">산을 준비하고 있어요…</div>
+<script>for(const k of["error","unhandledrejection"])addEventListener(k,()=>{const l=document.getElementById("load");if(!l.classList.contains("off"))l.textContent="불러오지 못했어요. 새로고침해 주세요."})</script>
+<script type="module" src="./downhill/game.js?v=1"></script>
+</body>
+</html>

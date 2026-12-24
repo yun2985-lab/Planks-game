@@ -1,0 +1,15 @@
+# Downhill test page (`downhill.html`)
+
+A race down an open mountainside, from the summit through the clouds to a gate by the lake. Everything is computed; there are no outside pictures or sounds.
+
+| Step | File |
+| --- | --- |
+| Mountain with rain erosion, 1536 x 5200 m | `gen/terrain.c` -> `raw/height.f32`, `raw/course.f32` |
+| Sun, shade and open sky on the ground | `gen/bake.c` (`raw/height.f32 raw/light.rgba -16 14`) |
+| Skies: sea of clouds from above, valley from below | `gen/pano.c` (`raw/pa3.f32 0 3072 1605 -34 60`, `raw/pb3.f32 1 3072 1605 -34 60`) |
+| Spruces, rock / snow / grass detail | `gen/tree.c`, `gen/detail.c` |
+| Raw results -> `assets/` | `gen/pack.py height light detail trees pano:above:pa3.f32:3072:1605:.14 pano:below:pb3.f32:3072:1605:.18` |
+| Page | `build.sh` (three r188, esbuild) -> `out/` |
+
+C files: `gcc -O3 -march=native -ffast-math -fopenmp x.c -lm`.
+`node sim.test.mjs 60` runs 60 races without a picture and reports marbles that did not finish. `downhill.html?test=1` stops the clock and offers `window.T` for stepping.
