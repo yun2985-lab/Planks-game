@@ -5,8 +5,8 @@ const NET = './net.js?v=1', EVERY = 33;
 /** c: { race(), enter(o), exit(), say(text), color(i), over() } */
 export function makeMulti(c) {
 	const M = { on: false, me: -1, names: [], id: 0, at: 0, off: 0, stat: { sent: 0, got: 0 } }; let last = [], heard = [], sentAt = 0, backAt = 0;
-	const R = M.room = makeRoom({ net: NET, game: { id: 'planksry-r1-', digits: 6, v: 2 }, others: [{ digits: 5, page: './plinko-3d.html' }, { digits: 4, page: './downhill.html' }], title: '눈길 랠리', color: c.color, racing: () => M.on, start: (net, info) => startRace(net, info),
-		how: '친구들과 같은 눈길을 함께 달려요. 굽은 길에서 드리프트 버튼을 누르면 부스터가 차요.', on: {
+	const R = M.room = makeRoom({ net: NET, game: { id: 'planksry-r1-', digits: 6, v: 3 }, others: [{ digits: 5, page: './plinko-3d.html' }, { digits: 4, page: './downhill.html' }], title: '눈길 랠리', color: c.color, racing: () => M.on, start: (net, info) => startRace(net, info),
+		how: '친구들과 같은 눈길을 함께 달려요. 커브에서 드리프트로 게이지를 모으고 순간부스터로 치고 나가세요.', on: {
 			start: begin, joined(n) { if (M.on) c.say(`${n} 들어왔어요`); }, places(A, id, seat) {
 				if (!M.on || id !== M.id) return; const race = c.race(); M.stat.got++; if (R.net?.host) { const b = race.cars[seat]; if (!b || A.length !== N || A[0] !== seat || b.gone) return; if (b.away) { b.away = false; b.net = true; } last[seat] = A; heard[seat] = performance.now(); race.hear(A, 0); if (document.hidden) M.pump(); } else for (let o = 0; o + N <= A.length; o += N) race.hear(A, o); },
 			/** Something was thrown, or came to its end. The host passes it on, but only what belongs to that seat. */

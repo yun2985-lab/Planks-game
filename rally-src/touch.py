@@ -1,0 +1,26 @@
+# (touchEnd names the fingers that go up) fingers on the glass: one steers, one holds the slide button, one taps the booster; and the small gestures of the tricks
+import asyncio
+from playwright.async_api import async_playwright
+LOG="""()=>{ window.log=[]; const E=T.race.events,P=E.push; E.push=function(...a){ for(const e of a) if(e.b&&e.b.id===T.race.me||e.k==='go') log.push(e.n??(e.k==='kick'?'kick'+(e.dual?' dual':'')+(e.land?' land':''):e.k==='boost'?'boost'+(e.dual?' dual':''):e.k)); return P.apply(this,a); }; }"""
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]); c=await b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True); g=await c.new_page(); g.on("pageerror",lambda e:print("ERR",str(e)[:300]))
+        await g.goto('http://localhost:8773/rally.html?test=1'); await g.wait_for_function("window.T",timeout=120000); await asyncio.sleep(1); await g.tap('#go'); await g.evaluate("T.race.t=-.1; T.run(6)"); s=await c.new_cdp_session(g); S=await g.evaluate("(()=>{const r=e=>{const q=document.querySelector(e).getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]};return [r('#slide'),r('#boost')]})()"); st="(()=>{const i=T.input(),b=T.race.cars[0];return [+(i.steer??9).toFixed(2),i.slide,T.hand.boost,b.stock,+b.boost.toFixed(1),b.slide]})()"
+        async def t(k,P): await s.send('Input.dispatchTouchEvent',{'type':k,'touchPoints':[{'x':x,'y':y,'id':i} for i,x,y in P]})
+        said=lambda: g.evaluate("log.splice(0).join(', ')")
+        print('idle',await g.evaluate(st)); await t('touchStart',[(1,120,600)]); await t('touchMove',[(1,160,602)]); print('finger 40 px to the right',await g.evaluate(st)); await t('touchStart',[(1,160,602),(2,*S[0])]); print('and slide held',await g.evaluate(st)); await t('touchMove',[(1,70,602),(2,*S[0])]); await g.evaluate("T.run(.5)"); print('turned left while held',await g.evaluate(st)); await t('touchStart',[(1,70,602),(2,*S[0]),(3,*S[1])]); print('booster tapped',await g.evaluate(st)); await g.evaluate("T.run(.1)"); print('a moment later',await g.evaluate(st)); await t('touchEnd',[(3,*S[1])]); await t('touchEnd',[(2,*S[0])]); print('slide let go',await g.evaluate(st)); await t('touchEnd',[]); print('all let go',await g.evaluate(st))
+        # off the line: too early, in time, a little late
+        for off in (-0.8,-0.2,0.0,0.2,0.5):
+            await g.evaluate("(o)=>{ T.start(); T.race.t=-1; }",off); await g.evaluate(LOG); await g.evaluate("(o)=>{ while(T.race.t<o-.004) T.step(1/120); }",off); await t('touchStart',[(1,*S[1])]); await g.evaluate("T.run(.05)"); await t('touchEnd',[]); await g.evaluate("T.run(.9)"); print(f'start button at {off:+.1f} s:',await said(),'| push',await g.evaluate("[T.race.cars[0].kick.toFixed(2),(T.race.cars[0].v*6.12).toFixed(0)+' km/h']"))
+        # the thumb slides from the slide button up to the booster button
+        await g.evaluate("()=>{ T.start(); T.race.t=-.1; window.T.bot=1; while(T.race.cars[0].u<585) T.run(1/60); window.T.bot=0; T.race.cars[0].sb=0; }"); await g.evaluate(LOG); await t('touchStart',[(1,200,600)]); await t('touchMove',[(1,165,600)]); await t('touchStart',[(1,165,600),(2,*S[0])]); await g.evaluate("T.run(.8)"); x,y=S[0]; X,Y=S[1]; print('sliding',await g.evaluate("[T.race.cars[0].dr,T.race.cars[0].sb]"),await said())
+        for k in range(1,7): await t('touchMove',[(1,165,600),(2,x+(X-x)*k/6,y+(Y-y)*k/6)]); await g.evaluate("T.run(.017)")
+        await g.evaluate("T.run(.05)"); print('thumb went up:',await said(),'| slide',await g.evaluate("T.hand.slide")); await t('touchEnd',[])
+        # letting go, then the blue button with another finger
+        await g.evaluate("()=>{ T.start(); T.race.t=-.1; window.T.bot=1; while(T.race.cars[0].u<585) T.run(1/60); window.T.bot=0; T.race.cars[0].sb=0; }"); await g.evaluate(LOG); await t('touchStart',[(1,200,600)]); await t('touchMove',[(1,165,600)]); await t('touchStart',[(1,165,600),(2,*S[0])]); await g.evaluate("T.run(.8)"); await t('touchEnd',[(2,*S[0])]); await g.evaluate("T.run(.12)"); print('blue button:',await g.inner_text('#bn')); n=await g.evaluate("T.race.cars[0].stock"); await t('touchStart',[(1,165,600),(2,*S[1])]); await g.evaluate("T.run(.03)"); await t('touchEnd',[(2,*S[1])]); print('pressed:',await said(),'| boosters',n,'->',await g.evaluate("T.race.cars[0].stock"),'| button now',await g.inner_text('#bn')); await t('touchStart',[(1,165,600),(2,*S[1])]); await g.evaluate("T.run(.03)"); await t('touchEnd',[]); print('pressed again:',await said())
+        # three quick taps on the free glass
+        await g.evaluate("()=>{ T.start(); T.race.t=-.1; T.run(4.5); }"); await g.evaluate(LOG)
+        for k in range(3): await t('touchStart',[(1,180,520)]); await g.evaluate("T.run(.05)"); await t('touchEnd',[]); await g.evaluate("T.run(.1)")
+        print('three quick taps:',await said())
+        await g.tap('#eye'); print('view',await g.inner_text('#eye')); await g.tap('#eye'); print(await g.inner_text('#eye')); await g.tap('#eye'); print(await g.inner_text('#eye')); await g.tap('#snd'); print(await g.inner_text('#snd')); await g.tap('#back'); print('page',await g.evaluate("T.page")); await b.close()
+asyncio.run(main())
