@@ -1,7 +1,7 @@
 // The screens of a room, the same for every game: my name, make a room, enter a number, invite, seats, start.
 const $ = q => document.querySelector(q), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const mem = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
-/** g: { net: file, game: { id, digits, v }, other: { digits, page }, title, how, color(i), on: what the net calls, start(host's net), racing() } */
+/** g: { net: file, game: { id, digits, v }, others: [{ digits, page }], title, how, color(i), on: what the net calls, start(host's net), racing() } */
 export function makeRoom(g) {
 	const M = { net: null, info: null, at: 'off' }, how = $('#how'), alone = how.textContent; let busy = false, wake = null;
 	const note = M.note = s => { $('#mpe').textContent = s; };
@@ -15,7 +15,7 @@ export function makeRoom(g) {
 	const on = { ...g.on, room(i) { M.info = i; seats(); g.on.room?.(i); }, joined(n) { note(''); g.on.joined?.(n); }, lost(why) { M.net = null; if (!g.on.lost(why)) { show('in'); note(why); } } };
 	async function go(fn, label, b) { if (busy) return; busy = true; const old = b.textContent; b.textContent = label; note(''); const name = $('#nick').value.trim(); mem.set('mp-name', name); try { const net = await import(g.net); M.net = await fn(net, { name }); if (!g.racing()) show('room'); if (M.net.host) M.net.room(); } catch (e) { note(e.message || '연결하지 못했어요. 다시 해주세요.'); } busy = false; b.textContent = old; }
 	/** The number of digits tells which game a room belongs to. */
-	const num = v => (String(v ?? '').match(/\d+/) ?? [''])[0], elsewhere = c => { if (c.length !== g.other.digits) return false; mem.set('mp-name', $('#nick').value.trim() || (mem.get('mp-name') ?? '')); location.href = `${g.other.page}?room=${c}&in=1`; return true; };
+	const num = v => (String(v ?? '').match(/\d+/) ?? [''])[0], elsewhere = c => { const o = g.others.find(o => o.digits === c.length); if (!o) return false; mem.set('mp-name', $('#nick').value.trim() || (mem.get('mp-name') ?? '')); location.href = `${o.page}?room=${c}&in=1`; return true; };
 	$('#nick').value = mem.get('mp-name') ?? ''; $('#mpo').onclick = () => { if (!M.net) show('in'); }; $('#mpx').onclick = () => show('off'); $('#mk').onclick = () => go((n, me) => n.host(g.game, me, on), '방을 만드는 중…', $('#mk'));
 	$('#jn').onclick = () => { const c = num($('#code').value); if (c.length !== g.game.digits) { if (!elsewhere(c)) note(`방 번호 ${g.game.digits}자리를 넣어 주세요.`); return; } go((n, me) => n.join(g.game, c, me, on), '연결 중…', $('#jn')); }; $('#code').onkeydown = e => { if (e.key === 'Enter') $('#jn').click(); };
 	const quit = M.quit = () => { M.net?.close(); M.net = null; M.info = null; show('in'); $('#mk').hidden = false; }; $('#lv').onclick = quit; $('#mgo').onclick = () => { if (M.net?.host) g.start(M.net, M.info); }; $('#bots').onchange = e => M.net?.host && M.net.setBots(e.target.checked);

@@ -1,0 +1,5 @@
+눈길 랠리
+산, 숲, 하늘, 구름, 눈길, 자동차, 사람, 소리는 모두 계산으로 만들었습니다. 밖에서 가져온 사진, 모델, 소리는 없습니다.
+3D 화면: three.js r188 (MIT License, Copyright 2010-2026 three.js authors) https://threejs.org
+여럿이 연결하기: PeerJS 1.5.5 (MIT License, Copyright 2015 Michelle Bu, Eric Zhang) https://peerjs.com
+자동차 삼각형 줄이기(만들 때만): meshoptimizer (MIT License, Copyright 2016-2026 Arseny Kapoulkine) https://github.com/zeux/meshoptimizer
