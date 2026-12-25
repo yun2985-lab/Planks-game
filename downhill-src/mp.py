@@ -34,6 +34,7 @@ async def main():
         await asyncio.sleep(3.5); res=[await q.evaluate("()=>[...document.querySelectorAll('#list li')].map(l=>l.innerText.replace(/\\s+/g,' ')).join(' / ')") for q in P]; print('result on the host:',res[0]); 
         for i,q in enumerate(P[1:]): print(f'  phone {i+1} same:',res[i+1].replace(' (나)','')==res[0].replace(' (나)',''),'|',await txt(q,'#et'),'| buttons',await txt(q,'#home'),'·',await txt(q,'#again'))
         H_=[await q.evaluate("()=>[T.words??0,T.heard??0,T.hits.length]") for q in P]; print('  sent, heard, ends heard on each phone:',H_)
+        Z=[await q.evaluate("()=>[T.race.balls.map(b=>+b.wear.toFixed(3)),JSON.stringify(T.scar())]") for q in P]; print('  broken on the host',Z[0][0],'| the same on every phone:',all(z[0]==Z[0][0] for z in Z),'| the same splinters:',all(z[1]==Z[0][1] for z in Z))
         print('  host buttons',await txt(H,'#home'),'·',await txt(H,'#again'),'| packets',S[0]['stat'],S[1]['stat'])
         await ck(H,'#again'); await asyncio.sleep(9); S=await asyncio.gather(*[q.evaluate(st) for q in P]); print('second race t',[round(s['t'],2) for s in S],'clock',[round(s['n']/1000,2) for s in S])
         if K>2: # one leaves on the way

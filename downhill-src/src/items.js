@@ -2,6 +2,7 @@
 // R is the race. Whoever steers a marble decides what happens to it; R.send tells the others.
 import { height, centre } from './land.js';
 import { at, toGo, along } from './fall.js';
+import { knock, HIT } from './wear.js';
 export const BALL = 1, ROCKET = 2, WHIRL = 3, SHIELD = 4;
 const ROWS = [450, 690, 1320, 1690, 1960, 2400, 2870, 3310, 3670, 4240], clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 /** Rows of boxes across the line, clear of trees and stones. */
@@ -34,7 +35,7 @@ export function act(R, m) {
 /** It has come to a marble steered here. */
 function settle(R, b, what, q) {
 	const ok = !(b.shield > 0) && !(b.rocket > 0) && R.t > b.safe && !b.fin; if (b.shield > 0) b.shield = 0;
-	if (ok) { b.safe = R.t + (what === BALL ? 5 : 6); b.boost = 0; b.draft = 0; if (what === BALL) { const low = b.y - height(b.x, b.s) < 5, k = low ? 0.55 : 0.74; b.stun = 0.9; b.vx *= k; b.vs *= k; if (low) b.vy = Math.max(b.vy, 8); } else b.whirl = 1.45; }
+	if (ok) { b.safe = R.t + (what === BALL ? 5 : 6); b.boost = 0; b.draft = 0; if (what === BALL) { const low = b.y - height(b.x, b.s) < 5, k = low ? 0.55 : 0.74; b.stun = 0.9; b.vx *= k; b.vs *= k; if (low) b.vy = Math.max(b.vy, 8); knock(R, b, HIT.snow); } else b.whirl = 1.45; }
 	R.send({ k: 'hit', w: what, n: q.n, by: q.by, to: b.id, ok });
 }
 export function tricks(R, dt) {

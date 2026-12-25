@@ -23,6 +23,13 @@ Rooms here have 4 digits, rooms of the space track 5: a number typed in the wron
 `node net.test.mjs 4 60 0.02 3`: four people, 60 ms one way, 2 % lost, 3 races, without pictures.
 `python3 mp.py 3` and `python3 mp2.py`: real pages linked over WebRTC (needs a local PeerServer on port 9000 and the site on port 8772).
 
+## Breaking
+
+`src/wear.js`: every knock (trees, stones, scrap, other marbles, hard landings, snowballs) breaks a marble a little more. One number per marble, `wear` 0..1, says it all; whoever steers the marble raises it and sends it along, and from the seed of the race every phone works out the same splinters and cracks.
+A broken marble comes up again a little after a landing and a little askew (`askew`), and gets small pushes to the side while it rolls (`rattle`): at 0.6 about 0.7 m to the side after 1.2 s, 0.2 m off the snow. It does not get slower.
+`BREAK` in `src/things.js` draws it: hollows like shells with ripples, short cracks around them, thin sheets of cracks inside the glass; the outline is cut too, and a hollow turned to the ground lets the marble down a little (`dip`). `src/shards.js`: the splinters that fly off.
+`node wear.test.mjs 24 [whole]`: how far marbles are broken along the way, and what it does to the times (whole: nothing breaks, to compare).
+
 ## Coming back from behind
 
 `src/items.js`: rows of boxes (the further behind, the stronger the present: snowball, rocket, whirlwind, shield, one more boost) and the wind shadow of the marble in front. Whoever steers a marble decides whether it was hit and tells the others.

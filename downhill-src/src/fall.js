@@ -5,6 +5,7 @@
 // It is about 250 at the start, shrinks steadily and is 1 for the last kilometres, so that both worlds are the same one before the marbles touch the snow.
 // Both ways point the same way everywhere, therefore the Earth moves in the picture as it would if the marbles really flew that fast.
 import { ground, height } from './land.js';
+import { knock, HIT } from './wear.js';
 const D = Math.PI / 180, cl = (x, a, b) => x < a ? a : x > b ? b : x, sst = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 export const RE = 6371000, SEA = 400; // radius of the Earth; the game's height 0 is so high above the sea
 export const LEN = 16400, DL = 10, N = LEN / DL + 1; // metres of the game from the station to the landing
@@ -60,7 +61,7 @@ export function fly(G, b, dt) {
 	if (!b.human) { const d = G.pace - b.s; more += (d < 0 ? Math.max(-38, d / 6) : Math.min(16, d / 10)) + (b.skill - 1) * 190; } else if (G.humans > 1) more += cl((G.top - b.s - 20) / 6, 0, 26); // a friend who fell behind gets a little wind in the back
 	const late = sst(250, 1900, l); v += cl((V + more * (0.35 + 0.65 * late) - v) * (v > V ? 0.75 : 1.15), -150, 150) * dt; if (v < 12) v = 12; b.vs = v * ts; b.vx = v * tx + wx; b.vy = v * ty + wy; const s0 = b.s; b.x += b.vx * dt; b.y += b.vy * dt; b.s += b.vs * dt; b.up[0] = 0; b.up[1] = 1; b.up[2] = 0; if (b.ghost > 0) b.ghost -= dt; b.near = null;
 	for (let i = b.ji ?? 0; i < G.junk.length; i++) { const q = G.junk[i]; if (q.s < s0 - 14) { b.ji = i + 1; continue; } if (q.s > b.s + 14) break; const c = q.kind === 6 ? 6.5 : 0, dx = b.x - q.x, dy = b.y - q.y - c, ds = b.s - q.s, d2 = dx * dx + dy * dy + ds * ds, m = q.r + R; if (d2 < (m + 9) ** 2 && d2 > m * m) b.near = q; if (d2 >= m * m || b.ghost > 0 || b.rocket > 0) continue;
-		const d = Math.sqrt(d2) + 0.01, hard = Math.min(45, Math.abs(b.vx * dx + b.vy * dy + b.vs * ds) / d * 0.16 + 9); b.ghost = 0.6; const k = q.kind === 6 ? 0.8 : 0.66, sx = (ox >= q.ox ? 1 : -1), sy = oy >= q.oy ? 1 : -1; b.vx = v * k * tx + sx * 46; b.vy = v * k * ty + sy * 26; b.vs = v * k * ts; if (G.t - b.hit > 0.25) G.say({ k: 'crash', b, q, hard }); b.hit = G.t; if (!G.quiet) q.hitT = G.t; }
+		const d = Math.sqrt(d2) + 0.01, hard = Math.min(45, Math.abs(b.vx * dx + b.vy * dy + b.vs * ds) / d * 0.16 + 9); b.ghost = 0.6; const k = q.kind === 6 ? 0.8 : 0.66, sx = (ox >= q.ox ? 1 : -1), sy = oy >= q.oy ? 1 : -1; b.vx = v * k * tx + sx * 46; b.vy = v * k * ty + sy * 26; b.vs = v * k * ts; if (G.t - b.hit > 0.25) { G.say({ k: 'crash', b, q, hard }); knock(G, b, HIT.scrap(hard, q.kind === 6), [-dx / d, -dy / d, -ds / d]); } b.hit = G.t; if (!G.quiet) q.hitT = G.t; }
 	if (l < 420 && b.y - R <= ground(b.x, b.s, g3)) return true; return b.s > LAND.s + 40;
 }
 /** The computer's hand in the sky: rings, boxes, and around the scrap. Sets b.want and b.up_. */
