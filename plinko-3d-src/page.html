@@ -48,12 +48,14 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 #warnm{position:fixed;left:50%;top:27%;transform:translateX(-50%);padding:9px 16px;border-radius:12px;background:rgba(200,24,14,.88);font-weight:800;pointer-events:none;white-space:nowrap}#warnm:before{content:"";position:fixed;left:-50vw;right:-50vw}
 #cd{position:fixed;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:#fff;text-shadow:0 4px 30px #000;pointer-events:none}
 @view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
-#pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}#pick a{position:relative;min-width:0;height:88px;padding:0 4px 8px 10px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:16px;border:2px solid rgba(255,255,255,.26);color:#fff;text-decoration:none;text-shadow:0 1px 6px rgba(0,0,0,.7);background:linear-gradient(rgba(7,9,22,0) 24%,rgba(7,9,22,.86) 84%),var(--p) var(--x) var(--y,50%)/cover #0a0d1e;background-origin:border-box}#pick b{font-size:15px;line-height:1.25;letter-spacing:-.02em;white-space:nowrap}#pick small{font-size:11.5px;color:#e4e7f3;white-space:nowrap}#pick a:active{transform:scale(.97)}#pick a:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#pick [aria-current]{border-color:var(--gold);pointer-events:none}#pick [aria-current]:after{content:"✓";position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#2a1600;font-size:13px;font-weight:900;line-height:20px;text-align:center}.sp{--p:url(./pick/space.webp);--x:33%}.mt{--p:url(./pick/mountain.webp);--x:50%;--y:20%}.ry{--p:url(./pick/rally.webp?v=2);--x:74%}
+#pick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}#pick a{position:relative;min-width:0;height:66px;padding:0 4px 6px 11px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:16px;border:2px solid rgba(255,255,255,.26);color:#fff;text-decoration:none;text-shadow:0 1px 6px rgba(0,0,0,.7);background:linear-gradient(90deg,rgba(7,9,22,.80),rgba(7,9,22,.30) 62%,rgba(7,9,22,0)),var(--p) var(--x) var(--y,50%)/cover #0a0d1e;background-origin:border-box}#pick b{font-size:15px;line-height:1.25;letter-spacing:-.02em;white-space:nowrap}#pick small{font-size:11.5px;color:#e4e7f3;white-space:nowrap}#pick a:active{transform:scale(.97)}#pick a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#pick [aria-current]{border-color:var(--gold);pointer-events:none}#pick [aria-current]:after{content:"✓";position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#2a1600;font-size:13px;font-weight:900;line-height:20px;text-align:center}.sp{--p:url(./pick/space.webp);--x:33%}.mt{--p:url(./pick/mountain.webp);--x:50%;--y:20%}.ry{--p:url(./pick/rally.webp?v=2);--x:74%}.wm{--p:url(./pick/worm.webp);--x:50%}#pick s{text-decoration:none}
 #load{z-index:5;color:#fff;font-size:17px;font-weight:700;text-shadow:0 1px 14px rgba(0,0,0,.75);overflow:hidden}#load:before{content:"";position:absolute;inset:-40px;z-index:-1;background:linear-gradient(rgba(8,18,46,.40),rgba(8,12,30,.46)),var(--p) var(--x) 50%/cover;filter:blur(16px)}
 @media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 #lob:has(#mp:not([hidden])) #pick{display:none}
 @media (min-width:760px){#say{left:50%;right:auto;transform:none;margin-left:-190px;width:380px;text-align:center;top:14px}#lob{right:auto;width:500px;padding-right:48px;background:linear-gradient(90deg,rgba(5,5,16,.86) 30%,rgba(5,5,16,.66) 72%,transparent)}}
+@media (max-height:690px) and (orientation:portrait){#pick a{height:50px}#pick{margin-bottom:10px}}
+@media (max-height:460px){#pick{grid-template-columns:repeat(4,1fr);margin-bottom:9px}#pick a{height:50px;padding:0 3px 4px 7px}#pick b{font-size:12.5px}#pick small,#pick s{display:none}}
 @media (prefers-reduced-motion:reduce){#say.on{animation-duration:2.6s}}
 </style>
 </head>
@@ -73,7 +75,7 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 <div id="bot"><button id="home" hidden></button><button id="again" hidden>한 번 더</button><button id="cam" aria-pressed="true">1인칭 자동</button><button id="rb">순위</button></div>
 </div>
 <div class="lobby-ui" id="lob"><div>
-<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=18" aria-current="page"><b>우주 트랙</b><small>멀티 대전</small></a><a class="mt" href="./downhill.html?v=7"><b>지구 다이빙</b><small>멀티 경주</small></a><a class="ry" href="./rally.html?v=6"><b>눈길 랠리</b><small>멀티 랠리</small></a></nav>
+<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=19" aria-current="page"><b>우주 트랙</b><small>멀티 대전</small></a><a class="mt" href="./downhill.html?v=8"><b>지구 다이빙</b><small>멀티 경주</small></a><a class="ry" href="./rally.html?v=7"><b>눈길 랠리</b><small>멀티 랠리</small></a><a class="wm" href="./worm.html?v=1"><b><s>지렁이 </s>땅따먹기</b><small>멀티 땅 뺏기</small></a></nav>
 <h1>우주 지렁이 레이스 3D</h1>
 <p><span id="how">화면을 끌면 둘러보고, 두 손가락으로 확대해요. 두 번 누르면 원래 시점으로 돌아와요.</span> <a id="src" href="./plinko-3d/CREDITS.txt" target="_blank" rel="noopener">사진 출처</a></p>
 <div id="solo">
@@ -98,6 +100,6 @@ ol,ul{list-style:none;margin:0;padding:0}#list{overflow:auto;touch-action:pan-y}
 // going over to the other game: hand back this one's picture memory, and start afresh when coming back
 addEventListener('pagehide',()=>{const g=document.getElementById('c').getContext('webgl2');g&&g.getExtension('WEBGL_lose_context')?.loseContext()});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script>
-<script type="module" src="./plinko-3d/game.js?v=17"></script>
+<script type="module" src="./plinko-3d/game.js?v=18"></script>
 </body>
 </html>

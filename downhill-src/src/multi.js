@@ -5,7 +5,7 @@ const NET = './net.js?v=4', EVERY = 33;
 /** c: { race(), enter(o), exit(), say(text), color(i), over() } */
 export function makeMulti(c) {
 	const M = { on: false, me: -1, names: [], id: 0, at: 0, off: 0, stat: { sent: 0, got: 0 } }; let last = [], heard = [], sentAt = 0, backAt = 0;
-	const R = M.room = makeRoom({ net: NET, game: { id: 'planksdh-r1-', digits: 4, v: 4 }, others: [{ digits: 5, page: './plinko-3d.html' }, { digits: 6, page: './rally.html' }], title: '우주 지렁이 다운힐', color: c.color, racing: () => M.on, start: (net, info) => startRace(net, info),
+	const R = M.room = makeRoom({ net: NET, game: { id: 'planksdh-r1-', digits: 4, v: 4 }, others: [{ digits: 5, page: './plinko-3d.html' }, { digits: 6, page: './rally.html' }, { digits: 3, page: './worm.html' }], title: '우주 지렁이 다운힐', color: c.color, racing: () => M.on, start: (net, info) => startRace(net, info),
 		how: '친구들과 우주 정거장에서 함께 뛰어내려 설산 골대까지 달려요. 화면을 누른 채 밀면 그쪽으로 움직여요. 상자에서 나온 아이템으로 앞사람을 따라잡아요.', on: {
 			start: begin, joined(n) { if (M.on) c.say(`${n} 들어왔어요`); }, places(A, id, seat) {
 				if (!M.on || id !== M.id) return; const race = c.race(); M.stat.got++; if (R.net?.host) { const b = race.balls[seat]; if (!b || A.length !== N || A[0] !== seat || b.gone) return; if (b.away) { b.away = false; b.net = true; } last[seat] = A; heard[seat] = performance.now(); race.hear(A, 0); if (document.hidden) M.pump(); } else for (let o = 0; o + N <= A.length; o += N) race.hear(A, o); },
