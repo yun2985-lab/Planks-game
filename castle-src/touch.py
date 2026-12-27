@@ -1,0 +1,24 @@
+# fingers and keys: drawing a wall, digging, patting, things, crabs, shells, two fingers, views, buttons
+import asyncio
+from playwright.async_api import async_playwright
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]); c=await b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True); g=await c.new_page(); g.on("pageerror",lambda e:print("ERR",str(e)[:400]))
+        await g.goto('http://localhost:8791/castle.html?test=1'); await g.wait_for_function("window.T",timeout=120000); await asyncio.sleep(1); await g.evaluate("()=>{T.S.draw=()=>{}}"); await g.tap('#go'); await g.evaluate("T.run(1.2)"); s=await c.new_cdp_session(g)
+        async def t(k,P): await s.send('Input.dispatchTouchEvent',{'type':k,'touchPoints':[{'x':x,'y':y,'id':i} for i,x,y in P]})
+        E=g.evaluate; st="(()=>{const m=T.game.p[0],h=T.hand,s=T.game.s,n=T.game.at(h.x,h.z);return {x:+h.x.toFixed(2),z:+h.z.toFixed(2),on:h.on,act:m.act,tool:m.t,sand:+(m.sand*1000).toFixed(0),built:+(m.built*1000).toFixed(0),rise:+(s.b[n]-s.b0[n]).toFixed(2),k:+s.k[n].toFixed(2),shells:m.shells}})()"
+        print('start',await E(st)); await t('touchStart',[(1,130,470)]); await E("T.run(.4)"); print('finger down',await E(st))
+        for i in range(12): await t('touchMove',[(1,130+12*i,470-2*i)]); await E("T.run(.16)")
+        print('drawn to the right',await E(st)); await t('touchEnd',[]); await E("T.run(.2)"); print('let go',await E(st))
+        r=await g.evaluate("[...document.querySelectorAll('.tool')].map(e=>{const q=e.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]})")
+        await g.touchscreen.tap(*r[1]); await t('touchStart',[(1,200,420)]); await E("T.run(1.5)"); print('dig',await E(st)); await t('touchEnd',[]); await g.touchscreen.tap(*r[2]); await t('touchStart',[(1,190,460)]); await E("T.run(1.2)"); print('pat',await E(st)); await t('touchEnd',[]); await E("T.run(.1)")
+        I=g.locator('.item'); await E("T.game.p[0].shells=20")
+        for k,n in ((0,'stone'),(1,'fence'),(2,'tower')): await I.nth(k).tap(); print(n,'chosen',await E("[T.hand.item,document.querySelector('#say').innerText.replace('\\n',' / ')]")); await t('touchStart',[(1,120+60*k,410)]); await E("T.run(.2)"); await t('touchMove',[(1,124+60*k,405)]); print('  carried',await E("[T.hand.ghost,!!T.S.carry||1]")); await t('touchEnd',[]); await E("T.run(.2)"); print('  set down',await E("[T.game.items.map(i=>[i.i,+i.x.toFixed(2),+i.z.toFixed(2),i.a]).at(-1),T.game.p[0].shells,T.hand.item]"))
+        await E("T.game.parts[1].hp=.5"); await E("T.run(.2)"); await I.nth(3).tap(); await E("T.run(.2)"); print('mend',await E("[+T.game.parts[1].hp.toFixed(2),T.game.p[0].shells]"))
+        await E("(()=>{const g=T.game; g.crabs.push({id:900,x:.2,z:-.6,tx:.2,tz:-.6,st:2,t:0,dug:0,c:1,d:0}); g.shells.push({id:901,x:-1.0,z:-.5,v:2,a:.3,t:g.t}); T.run(.1)})()"); q=await E("(()=>{const f=(x,z)=>{const v=T.S.cam.position.clone().set(x,T.game.s.b[T.game.at(x,z)],z).project(T.S.cam);return [(v.x*.5+.5)*innerWidth,(.5-v.y*.5)*innerHeight]};return [f(.2,-.6),f(-1.0,-.5)]})()"); n0=await E("T.game.p[0].shells"); await t('touchStart',[(1,*q[0])]); await E("T.run(.1)"); await t('touchEnd',[]); await E("T.run(.1)"); print('crab tapped: state',await E("[T.game.crabs.at(-1).st,T.game.p[0].crabs]")); await t('touchStart',[(1,*q[1])]); await E("T.run(.3)"); await t('touchEnd',[]); print('shell tapped: shells',n0,'->',await E("T.game.p[0].shells"))
+        v="[+T.view.x.toFixed(2),+T.view.z.toFixed(2),+T.view.d.toFixed(2),T.hand.on]"; print('view',await E(v)); await t('touchStart',[(1,150,400),(2,250,400)]); await t('touchMove',[(1,100,430),(2,300,430)]); await E("T.run(.3)"); print('two fingers apart',await E(v)); await t('touchEnd',[]); await E("T.run(.1)")
+        for i in range(3): await g.tap('#eye'); await E("T.run(1)"); print('view:',(await g.inner_text('#eye')).replace('\n',' '),await E(v))
+        await g.tap('#snd'); print('sound',await g.get_attribute('#snd','aria-label')); await g.keyboard.press('2'); print('key 2: tool',await E("T.hand.tool")); await g.keyboard.press('4'); print('key 4: item',await E("T.hand.item")); await g.keyboard.press('Escape'); print('Esc: item',await E("T.hand.item")); await g.keyboard.press('v'); print('v:',(await g.inner_text('#eye')).replace('\n',' '))
+        await E("T.game.hp=.2; T.game.parts.forEach(p=>p.hp=.2); T.run(6)"); await asyncio.sleep(3.4); print('lost:',await g.inner_text('#et'),'|',await g.inner_text('#es'),'|',await g.inner_text('#again')); await g.tap('#again'); await E("T.run(.5)"); print('again',await E("[T.page,+T.game.t.toFixed(1),document.querySelector('#end').hidden,document.body.className]")); await g.tap('#back'); print('back',await E("[T.page,document.body.className]"))
+        await b.close()
+asyncio.run(main())

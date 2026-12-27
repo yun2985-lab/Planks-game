@@ -6,7 +6,7 @@ export const BOTS = ['모래바람', '전갈', '사막여우', '신기루', '노
 /** c: { game(), enter(o), exit(), say(text, sec), color(i) } */
 export function makeMulti(c) {
 	const M = { on: false, me: -1, names: [], id: 0, at: 0, off: 0, stat: { sent: 0, got: 0, words: 0, whole: 0 } }; let last = [], heard = [], sentAt = 0, backAt = 0;
-	const R = M.room = makeRoom({ net: NET, game: { id: 'plankswm-r1-', digits: 3, v: 1 }, others: [{ digits: 5, page: './plinko-3d.html' }, { digits: 4, page: './downhill.html' }, { digits: 6, page: './rally.html' }], title: '지렁이 땅따먹기', color: c.color, racing: () => M.on, start: (net, info) => begins(net, info),
+	const R = M.room = makeRoom({ net: NET, game: { id: 'plankswm-r1-', digits: 3, v: 1 }, others: [{ digits: 5, page: './plinko-3d.html' }, { digits: 4, page: './downhill.html' }, { digits: 6, page: './rally.html' }, { digits: 2, page: './castle.html' }], title: '지렁이 땅따먹기', color: c.color, racing: () => M.on, start: (net, info) => begins(net, info),
 		how: '친구들과 같은 사막에서 땅을 넓혀요. 친구가 땅 밖에 남긴 빛줄을 머리로 끊으면 그 땅까지 내 것이 돼요.', on: {
 			start: begin, joined(n) { if (M.on) c.say(`${n} 들어왔어요`); }, places(A, id, seat) {
 				if (!M.on || id !== M.id) return; const g = c.game(); M.stat.got++; if (R.net?.host) { const w = g.w[seat]; if (!w || A.length !== N || A[0] !== seat || w.gone) return; if (w.away) { w.away = false; w.net = true; w.T = []; } last[seat] = A; heard[seat] = performance.now(); g.hear(A, 0); if (document.hidden) M.pump(); } else for (let o = 0; o + N <= A.length; o += N) g.hear(A, o); },

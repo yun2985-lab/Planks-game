@@ -1,0 +1,19 @@
+// A helper steered by the computer: builds a bow of walls before the castle, digs before it, pats it, picks up shells, mends the castle.
+import { CX, CZ, D, W, FULL, COST, at, away } from './game.js';
+const BOW = []; for (let i = 0; i <= 34; i++) { const f = i / 34 * 2 - 1, a = Math.abs(f), x = f < -0.62 ? -1.78 : f > 0.62 ? 1.78 : f / 0.62 * 1.78, z = a > 0.62 ? CZ - 1.50 + (a - 0.62) / 0.38 * 2.1 : CZ - 1.62 + (x / 1.78) ** 4 * 0.12; BOW.push({ x: CX + x, z }); }
+export const BOWS = BOW;
+/** p: the player, skill 0..1; gives orders like a hand does, about ten times a second. rnd: chance (not the game's own) */
+export function help(g, p, skill, rnd) {
+	const A = p.ai ??= { t: 0, mode: 'look', x: p.x, z: p.z, off: rnd() * 6, own: rnd() }; if (g.t < A.t) return null; A.t = g.t + 0.12 + 0.10 * rnd(); const s = g.s, out = (t, x, z, on = 1) => ({ k: 'b', p: p.id, t, x: Math.round(x * 100), z: Math.round(z * 100), on }), top = q => Math.max(s.b[at(q.x, q.z)] - s.b0[at(q.x, q.z)], s.b[at(q.x, q.z) + W] - s.b0[at(q.x, q.z)], s.b[at(q.x, q.z) - W] - s.b0[at(q.x, q.z)]), deep = q => s.h[at(q.x, q.z)];
+	const next = g.W[Math.min(g.W.length - 1, g.wave + 1)], calm = g.wave < 0 ? true : g.t > g.W[g.wave].hit + 2.2, share = g.p.filter(q => q.on).length, want = 0.20 + 0.75 * (next?.H ?? 0.2) + 0.05 * skill;
+	if (rnd() > 0.35 + 0.65 * skill) { A.t += 0.5 * rnd(); return A.last ?? null; } const done = m => (A.last = m);
+	for (const c of g.crabs) if (c.st > 0 && c.st < 3 && Math.hypot(c.x - p.x, c.z - p.z) < 1.6 && rnd() < 0.3 * skill) { A.mode = 'look'; return p.act ? done(out(p.t, c.x, c.z, 0)) : done(out(2, c.x, c.z)); }
+	if (calm) { let b = 1.3, q = null; for (const c of g.shells) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < b) { b = d; q = c; } } if (q && rnd() < 0.5) return done(out(p.t === 0 ? 2 : p.t, q.x, q.z)); }
+	if (p.shells >= COST[3] + 1 && g.hp < 0.72 && rnd() < 0.10) return { k: 'i', p: p.id, i: 3, x: 0, z: 0, a: 0 }; if (p.shells >= 4 && calm && rnd() < 0.05 * skill) { const q = BOW[9 + Math.floor(rnd() * 17)]; if (!g.items.some(i => !i.gone && Math.hypot(i.x - q.x, i.z - (q.z - 0.34)) < 0.7)) return { k: 'i', p: p.id, i: rnd() < 0.5 ? 1 : 0, x: Math.round(q.x * 100), z: Math.round((q.z - 0.34) * 100), a: 0 }; }
+	if (p.sand < FULL * 0.12) A.mode = 'dig'; if (A.mode === 'dig') { if (p.sand > FULL * 0.96) A.mode = 'look'; else { if (!A.hole || rnd() < 0.05 || s.b[at(A.hole.x, A.hole.z)] - s.b0[at(A.hole.x, A.hole.z)] < -0.30) { const q = BOW[Math.floor(6 + rnd() * 23)]; A.hole = { x: q.x, z: q.z - 0.50 - 0.35 * rnd() }; if (deep(A.hole) > 0.12) A.hole = { x: (rnd() < 0.5 ? -1 : 1) * (2.4 + rnd()), z: CZ + 0.6 + rnd() }; } return done(out(1, A.hole.x + (rnd() - 0.5) * 0.35, A.hole.z + (rnd() - 0.5) * 0.2)); } }
+	const sick = g.parts.filter(q => q.hp > 0 && q.hp < 0.80).sort((a, b) => a.hp / a.w - b.hp / b.w)[0]; if (sick && calm && rnd() < 0.30) return done(out(0, CX + sick.x, CZ + sick.z));
+	let best = -9, Q = null; for (let i = 0; i < BOW.length; i++) { const q = BOW[i], y = top(q), mid = 1 - Math.abs(i - 17) / 17, mine = share > 1 ? 0.10 * (1 - Math.abs(i / 34 - (p.id + 0.5) / share)) : 0, v = (want * (0.72 + 0.28 * Math.min(1, mid * 2.4)) - y) * 2.2 - Math.hypot(q.x - p.x, q.z - p.z) * 0.10 + mine + (deep(q) > 0.10 ? -0.4 : 0); if (v > best) { best = v; Q = q; } }
+	const y = Q ? top(Q) : 1; if (Q && y < want * 0.94) return done(out(0, Q.x + (rnd() - 0.5) * 0.10 * (1.4 - skill), Q.z + (rnd() - 0.5) * 0.10 * (1.4 - skill)));
+	let weak = 1, R = null; for (const q of BOW) { const n = at(q.x, q.z); if (s.b[n] - s.b0[n] > 0.10 && s.k[n] < weak - 0.02 * Math.hypot(q.x - p.x, q.z - p.z)) { weak = s.k[n]; R = q; } } if (R && weak < 0.9) return done(out(2, R.x + (rnd() - 0.5) * 0.1, R.z + (rnd() - 0.5) * 0.12)); return done(out(0, BOW[17].x, BOW[17].z));
+}
+void away; void D;
