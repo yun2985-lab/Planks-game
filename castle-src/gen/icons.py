@@ -45,6 +45,20 @@ I=[item('pile',140),item('dig'),edge(over(pad(cut('pat',130),20),vec(taps)))]+[i
 t=pad(cut('tower',118),16); I.append(edge(over(edge(t,0,0),vec(plus)))); t=np.zeros((Z,Z,4),np.float32); q=cut('tower',74); t[48:122,43:117]=q; I.append(edge(over(edge(t,1.5,0),vec(bubble)))); I.append(edge(vec(wave),0.01))
 I+=[item('shell',134),item('crab',142)]
 I+=[disc('bucket',(1,.88,.55),(.95,.66,.24)),disc('tetra',(.52,.88,1),(.12,.55,.90),104),disc('penguin',(.66,.94,.62),(.20,.66,.36),104),disc('clam',(1,.72,.62),(.92,.36,.30),104),disc(cv2.resize(vec(bubble),(104,104),interpolation=cv2.INTER_AREA),(.80,.70,1),(.46,.34,.86))]
+def netp(x): # a net of seaweed over a heap of sand
+    g=C.LinearGradient(0,40,0,140); g.add_color_stop_rgb(0,.93,.80,.58); g.add_color_stop_rgb(1,.80,.62,.40); path=lambda:(x.new_path(),x.move_to(12,136),x.curve_to(26,128,34,44,80,40),x.curve_to(126,44,134,128,148,136),x.close_path()); path(); x.set_source(g); x.fill(); x.save(); path(); x.clip()
+    for w,c in((8.5,(.10,.22,.08)),(5.0,(.36,.52,.20))):
+        x.set_source_rgb(*c); x.set_line_width(w)
+        for i in range(-3,9): x.move_to(i*26-8,30); x.curve_to(i*26+18,66,i*26+44,104,i*26+58,144); x.stroke(); x.move_to(i*26+34,30); x.curve_to(i*26+12,66,i*26-16,104,i*26-32,144); x.stroke()
+    for a,b,r,q in((52,84,13,.5),(96,66,11,-.6),(112,112,13,.8),(66,122,11,-.3)):
+        x.save(); x.translate(a,b); x.rotate(q); x.scale(1,.55); x.arc(0,0,r+2,0,6.3); x.restore(); x.set_source_rgb(.10,.22,.08); x.fill(); x.save(); x.translate(a,b); x.rotate(q); x.scale(1,.55); x.arc(0,0,r,0,6.3); x.restore(); x.set_source_rgb(.28,.62,.22); x.fill()
+    x.restore(); path(); x.set_source_rgb(*NAVY); x.set_line_width(3.6); x.stroke()
+def sunp(x):
+    for w,c in((17,NAVY),(10,(1,.74,.22))):
+        x.set_source_rgb(*c); x.set_line_width(w)
+        for i in range(10): a=i*.6283+.2; x.move_to(80+45*math.cos(a),80+45*math.sin(a)); x.line_to(80+59*math.cos(a),80+59*math.sin(a)); x.stroke()
+    x.arc(80,80,37,0,6.3); x.set_source_rgb(*NAVY); x.fill(); g=C.RadialGradient(68,66,4,80,80,36); g.add_color_stop_rgb(0,1,.97,.72); g.add_color_stop_rgb(1,1,.76,.24); x.arc(80,80,33.5,0,6.3); x.set_source(g); x.fill()
+I+=[item('stud',142),edge(vec(netp),.01),item('reed',140),edge(vec(sunp),.01)]
 print(len(I)); rows=(len(I)+7)//8; S=np.zeros((rows*Z,8*Z,4),np.float32)
 for i,o in enumerate(I): S[i//8*Z:i//8*Z+Z,i%8*Z:i%8*Z+Z]=o
 a=S[...,3:]; o=np.where(a>1e-4,S[...,:3]/np.maximum(a,1e-4),0); u=(np.clip(np.concatenate([o,a],-1),0,1)*255+.5).astype(np.uint8); cv2.imwrite('/tmp/w/icons.png',u); from PIL import Image; Image.fromarray(u[...,[2,1,0,3]]).save('/home/claude/sand/assets/icons.webp',quality=88,method=6); bg=np.zeros_like(S[...,:3])+np.float32([.62,.66,.52]); cv2.imwrite('/tmp/w/icons.jpg',((bg*(1-a)+S[...,:3])*255).astype(np.uint8))

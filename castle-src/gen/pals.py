@@ -136,6 +136,8 @@ for i in range(30):
         for e in(-1,1): v.append(tuple(c+s*wd*e)); nn=np.array([0,.8,0])+d*-.3+s*e*.3; n.append(tuple(nn/np.linalg.norm(nn))); a.append(.35+.65*f_); m.append(1)
         if k: A=b+(k-1)*2; t.extend([[A,A+1,A+2],[A+1,A+3,A+2],[A,A+2,A+1],[A+1,A+2,A+3]])
 L['grass']=(np.array(v,f),np.array(n,f),np.array(a,f),np.array(m,np.uint8),np.array(t))
+# ---- a pebble
+L['peb']=mesh(lambda p:ell(p,(0,0,0),(.046,.030,.038))+.010*noise(p,22,5)+.006*np.abs(p[...,0]*.6+p[...,2]*.8),(-.07,-.05,-.07),(.07,.05,.07),.009,84)
 # ---- a crystal of ice
 v,n,t=[],[],[]
 for i in range(6):
