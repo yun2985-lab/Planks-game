@@ -1,3 +1,3 @@
 #!/bin/bash
 # games of different skill side by side: many.sh games people skills...
-cd /home/claude/sand; g=$1; p=$2; shift 2; for s in "$@"; do echo "$s"; done | xargs -P 2 -I{} sh -c "node sim.test.mjs $g $p {} > /tmp/w/sk_{}.txt"; for s in "$@"; do echo "== people $p skill $s"; cut -c1-175 /tmp/w/sk_$s.txt; done
+cd /home/claude/sand; g=$1; p=$2; shift 2; for s in "$@"; do echo "$s"; done | xargs -P 2 -I{} sh -c "node sim.test.mjs $g $p {} > /tmp/w/sk_{}.txt"; for s in "$@"; do echo "== people $p skill $s"; cut -c1-420 /tmp/w/sk_$s.txt; done
