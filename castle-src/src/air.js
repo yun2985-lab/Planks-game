@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { NX, NZ, D, X0, Z0 } from './game.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), v = x => ({ value: x }), mix = (a, b, t) => a + (b - a) * t, cl = (x, a, b) => x < a ? a : x > b ? b : x;
 export const sst = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; export { mix, cl };
-export const VER = globalThis.location?.search.includes('test') ? '' : '?v=4';
+export const VER = globalThis.location?.search.includes('test') ? '' : '?v=5';
 /** the eight shovels */
 export const HUES = [[0.90, 0.055, 0.035], [0.020, 0.20, 0.78], [0.96, 0.52, 0.015], [0.035, 0.46, 0.10], [0.80, 0.07, 0.36], [0.015, 0.50, 0.58], [0.34, 0.09, 0.62], [0.95, 0.23, 0.02]], CSS = ['#ff5a4d', '#5aa2ff', '#ffcf3a', '#5fd97a', '#ff7ac0', '#3fd9e6', '#b58aff', '#ff9a4a'];
 export const U = { eye: v(V3()), sunDir: v(V3(0, 1, 0)), sunC: v(V3()), skyC: v(V3()), gndC: v(V3()), horC: v(V3()), zenC: v(V3()), glC: v(V3()), time: v(0), tide: v(0), eve: v(0), star: v(0), warm: v(0), night: v(0), litK: v(0), fL: v(null), fG: v(null), fA: v(null), fB: v(null), fF: v(null), fW: v(null), fS: v(null), fI: v(null), inT: v(new THREE.Vector4()), gul: v([new THREE.Vector4(), new THREE.Vector4()]) };
