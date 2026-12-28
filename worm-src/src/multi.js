@@ -1,7 +1,7 @@
 // The desert for several phones: one clock for all. Every phone steers its own worm and tells the others where it is; what changes the land goes through the host, in one order for all.
 import { makeRoom } from './room.js';
 import { SIZE as N } from './worms.js';
-const NET = './net.js?v=1', EVERY = 33;
+const NET = './net.js?v=2', EVERY = 33;
 export const BOTS = ['모래바람', '전갈', '사막여우', '신기루', '노을', '도마뱀', '별똥별'];
 /** c: { game(), enter(o), exit(), say(text, sec), color(i) } */
 export function makeMulti(c) {

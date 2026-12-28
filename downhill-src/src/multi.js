@@ -1,7 +1,7 @@
 // The mountain for several phones: one clock for all, every phone tells the others about the marbles it steers.
 import { makeRoom } from './room.js';
 import { SIZE as N } from './race.js';
-const NET = './net.js?v=4', EVERY = 33;
+const NET = './net.js?v=5', EVERY = 33;
 /** c: { race(), enter(o), exit(), say(text), color(i), over() } */
 export function makeMulti(c) {
 	const M = { on: false, me: -1, names: [], id: 0, at: 0, off: 0, stat: { sent: 0, got: 0 } }; let last = [], heard = [], sentAt = 0, backAt = 0;

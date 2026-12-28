@@ -15,7 +15,7 @@ async def main():
         if BOTS: await ck(H,'#bots')
         await asyncio.sleep(1.2); print('chosen',await P[-1].evaluate("()=>[...document.querySelectorAll('#modes button')].map(e=>e.className)"),'quick',[await q.evaluate("()=>[T.MP.net.quick,Math.round(T.MP.net.ping)]") for q in P[1:]]); await ck(H,'#mgo'); await asyncio.sleep(2)
         st="()=>{const D=T.duel;return {t:+T.game.t.toFixed(1),n:T.game.n,over:D?.over,F:D?.F.map(f=>[f.id,Math.round(f.hp*100),f.alive?1:0,f.place,f.sent,f.got]),stat:D?.stat,heard:D?.F.map(f=>f.ghost?+(performance.now()/1000-f.ghost.heard).toFixed(2):null),off:D?+(D.time()-T.game.t).toFixed(2):0,watch:T.watch,cls:document.body.className}}"; t0=time.time(); k=0; errs=[]; gaps=[]
-        while time.time()-t0<330:
+        while time.time()-t0<430:
             await asyncio.sleep(2); S=await asyncio.gather(*[q.evaluate(st) for q in P]); k+=1
             for i,s in enumerate(S):
                 for j,h in enumerate(s['heard'] or []):
