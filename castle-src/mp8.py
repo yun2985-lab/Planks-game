@@ -14,7 +14,7 @@ async def main():
             g=await page(i); await ck(g,'#mpo'); await g.evaluate("([n,c])=>{document.querySelector('#nick').value=n;document.querySelector('#code').value=c}",[f'친구{i}',code]); await ck(g,'#jn')
             if i<8: await g.wait_for_selector('#mprm:not([hidden])',timeout=30000); P.append(g)
             else: await asyncio.sleep(3); print('the ninth is told:',await g.inner_text('#mpe')); await g.close()
-        await asyncio.sleep(1.5); print('quick lines',[await g.evaluate("()=>[T.MP.net.quick,Math.round(T.MP.net.ping)]") for g in P[1:]]); await ck(H,'#mgo')
+        await asyncio.sleep(1.5); print('quick lines',[await g.evaluate("()=>[T.MP.net.quick,Math.round(T.MP.net.ping)]") for g in P[1:]]); await ck(H,'#modes button:nth-child(2)'); await asyncio.sleep(.3); await ck(H,'#mgo')
         for q in P: await q.evaluate("()=>{const m=T.sums=new Map(), s=T.MP.stepped; T.MP.stepped=()=>{s(); const g=T.game; if(g.n%90===0) m.set(g.n,g.sum()); }}")
         st="()=>{const g=T.game;return {n:g.n,t:g.t,hp:g.hp,done:g.done,won:g.won,stat:T.MP.stat,cost:T.cost,up:g.upTo===Infinity?'inf':g.upTo,built:g.p.map(p=>Math.round(p.built*1000)),said:T.said}}"; t0=time.time(); D=[]
         if SHORT:

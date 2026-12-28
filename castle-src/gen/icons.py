@@ -59,6 +59,41 @@ def sunp(x):
         for i in range(10): a=i*.6283+.2; x.move_to(80+45*math.cos(a),80+45*math.sin(a)); x.line_to(80+59*math.cos(a),80+59*math.sin(a)); x.stroke()
     x.arc(80,80,37,0,6.3); x.set_source_rgb(*NAVY); x.fill(); g=C.RadialGradient(68,66,4,80,80,36); g.add_color_stop_rgb(0,1,.97,.72); g.add_color_stop_rgb(1,1,.76,.24); x.arc(80,80,33.5,0,6.3); x.set_source(g); x.fill()
 I+=[item('stud',142),edge(vec(netp),.01),item('reed',140),edge(vec(sunp),.01)]
+def surge(x,y0=0,k=1.0,ox=0): # one curling wave
+    x.save(); x.translate(ox,y0); x.scale(k,k); g=C.LinearGradient(0,30,0,146); g.add_color_stop_rgb(0,.50,.93,1); g.add_color_stop_rgb(.55,.12,.62,.90); g.add_color_stop_rgb(1,.05,.34,.74)
+    x.new_path(); x.move_to(8,140); x.curve_to(6,86,28,34,82,24); x.curve_to(122,18,146,46,140,72); x.curve_to(134,92,106,92,104,74); x.curve_to(103,66,109,60,116,61); x.curve_to(108,50,88,52,80,68); x.curve_to(68,94,92,120,152,122); x.line_to(152,140); x.close_path(); x.set_source(g); x.fill_preserve(); x.set_source_rgb(*NAVY); x.set_line_width(4.6); x.stroke()
+    for w,c in((13,NAVY),(8,(1,1,1))): # foam on the crest
+        x.set_source_rgb(*c); x.set_line_width(w); x.new_path(); x.move_to(30,72); x.curve_to(44,44,64,34,88,33); x.curve_to(114,33,130,48,130,66); x.stroke()
+    x.set_source_rgba(1,1,1,.75); x.set_line_width(5); x.move_to(26,128); x.curve_to(26,108,32,92,42,80); x.stroke(); x.move_to(48,132); x.curve_to(48,118,52,108,58,100); x.stroke()
+    for a,b,r in((140,30,6),(124,14,4.5),(150,50,3.6)): x.arc(a,b,r+1.8,0,6.3); x.set_source_rgb(*NAVY); x.fill(); x.arc(a,b,r,0,6.3); x.set_source_rgb(.92,.98,1); x.fill()
+    x.restore()
+def trio(x): surge(x,16,.60,-2); surge(x,38,.60,32); surge(x,62,.60,64)
+def cloud(x):
+    P_=((52,62,27),(84,48,33),(114,64,25),(82,70,30)); 
+    for a,b,r in P_: x.arc(a,b,r+4,0,6.3); x.set_source_rgb(*NAVY); x.fill()
+    x.rectangle(48,62,70,30); x.set_source_rgb(*NAVY); x.fill()
+    g=C.LinearGradient(0,18,0,96); g.add_color_stop_rgb(0,.92,.95,1); g.add_color_stop_rgb(1,.48,.56,.72)
+    for a,b,r in P_: x.arc(a,b,r,0,6.3); x.set_source(g); x.fill()
+    x.rectangle(50,62,66,26); x.set_source(g); x.fill()
+    for i,(a,b) in enumerate(((46,104),(72,112),(98,104),(120,112),(60,134),(88,138))):
+        for w,c in((13,NAVY),(7.5,(.30,.74,1))): x.set_source_rgb(*c); x.set_line_width(w); x.move_to(a,b); x.line_to(a-5,b+12); x.stroke()
+def splat(x):
+    import random; r=random.Random(4); P_=[(80,80,40)]+[(80+44*math.cos(t)*k,80+42*math.sin(t)*k,q) for t,k,q in((.2,1.05,15),(.9,1.15,18),(1.7,1.0,14),(2.4,1.2,17),(3.2,1.0,16),(3.9,1.15,19),(4.7,1.05,15),(5.5,1.2,18))]
+    for g_,c in((4,NAVY),(0,(.16,.10,.34))):
+        for a,b,q in P_: x.arc(a,b,q+g_,0,6.3); x.set_source_rgb(*c); x.fill()
+        for (a,b,q),(d,e) in zip(P_[1:],((146,96),(118,146),(66,150),(20,120),(16,66),(44,20),(84,12),(132,36))): x.set_line_width(13+2*g_); x.set_source_rgb(*c); x.move_to(80,80); x.line_to(a,b); x.stroke(); x.arc(d,e,5.5+g_*.8,0,6.3); x.fill()
+    x.set_source_rgba(1,1,1,.85); x.save(); x.translate(64,62); x.rotate(-.7); x.scale(1,.5); x.arc(0,0,13,0,6.3); x.restore(); x.fill(); x.arc(48,82,4.5,0,6.3); x.fill(); x.set_source_rgba(.62,.50,1,.55); x.set_line_width(5); x.arc(80,80,31,.3,1.5); x.stroke()
+def looking(x): # a mirror in a shell
+    path=lambda s:(x.new_path(),x.save(),x.translate(80,76),x.scale(s,s),x.move_to(-14,62),[x.curve_to(*q) for q in((-64,50,-78,6,-62,-14),(-66,-40,-44,-56,-28,-50),(-18,-70,18,-70,28,-50),(44,-56,66,-40,62,-14),(78,6,64,50,14,62))],x.close_path(),x.restore())
+    path(1.0); x.set_source_rgb(*NAVY); x.fill(); g=C.RadialGradient(80,140,10,80,90,96); g.add_color_stop_rgb(0,1,.72,.62); g.add_color_stop_rgb(1,1,.93,.84); path(.945); x.set_source(g); x.fill(); x.set_source_rgba(.80,.42,.36,.65); x.set_line_width(3.6)
+    for a in(-1.05,-.62,-.21,.21,.62,1.05): x.move_to(80+12*math.sin(a),132); x.line_to(80+66*math.sin(a),84-62*math.cos(a)+8); x.stroke()
+    x.arc(80,74,38,0,6.3); x.set_source_rgb(*NAVY); x.fill(); g=C.LinearGradient(50,44,112,108); g.add_color_stop_rgb(0,.90,1,1); g.add_color_stop_rgb(.5,.52,.86,1); g.add_color_stop_rgb(1,.30,.60,.95); x.arc(80,74,34,0,6.3); x.set_source(g); x.fill(); x.save(); x.arc(80,74,34,0,6.3); x.clip(); x.set_source_rgba(1,1,1,.75)
+    for o,w in((-12,13),(10,6)): x.set_line_width(w); x.move_to(44+o+18,112); x.line_to(92+o+18,36); x.stroke()
+    x.restore()
+def out_(x): # a wave that is thrown over: arrow
+    surge(x,34,.72,4)
+    for w,c in((22,NAVY),(13,(1,.86,.30))): x.set_source_rgb(*c); x.set_line_width(w); x.move_to(96,40); x.curve_to(108,18,128,16,142,26); x.stroke(); x.move_to(126,42); x.line_to(144,28); x.line_to(130,10); x.stroke()
+I+=[edge(vec(surge),.01),edge(vec(trio),.01),item('gang',146),edge(vec(cloud),.01),edge(vec(splat),.01),item('thief',146),edge(vec(looking),.01),disc(cv2.resize(vec(surge),(108,108),interpolation=cv2.INTER_AREA),(1,.66,.60),(.86,.24,.26)),item('boat',142)]
 print(len(I)); rows=(len(I)+7)//8; S=np.zeros((rows*Z,8*Z,4),np.float32)
 for i,o in enumerate(I): S[i//8*Z:i//8*Z+Z,i%8*Z:i%8*Z+Z]=o
 a=S[...,3:]; o=np.where(a>1e-4,S[...,:3]/np.maximum(a,1e-4),0); u=(np.clip(np.concatenate([o,a],-1),0,1)*255+.5).astype(np.uint8); cv2.imwrite('/tmp/w/icons.png',u); from PIL import Image; Image.fromarray(u[...,[2,1,0,3]]).save('/home/claude/sand/assets/icons.webp',quality=88,method=6); bg=np.zeros_like(S[...,:3])+np.float32([.62,.66,.52]); cv2.imwrite('/tmp/w/icons.jpg',((bg*(1-a)+S[...,:3])*255).astype(np.uint8))

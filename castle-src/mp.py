@@ -16,7 +16,7 @@ async def main():
             else: print('link opens with',await q.evaluate("()=>[document.querySelector('#code').value,!document.querySelector('#mpin').hidden]"))
             await q.evaluate("n=>{document.querySelector('#nick').value=n}",['','친구','초대','초대'][min(i,3)]); await ck(q,'#jn'); await q.wait_for_selector('#mprm:not([hidden])',timeout=30000); P.append(q)
         await asyncio.sleep(1.5); print('seats:',await txt(H,'#seats'),'| guest button:',await txt(P[1],'#mgo')); print('quick line',[await q.evaluate("()=>[T.MP.net.quick,Math.round(T.MP.net.ping*10)/10]") for q in P[1:]])
-        await ck(H,'#mgo'); await asyncio.sleep(2); print('countdown',[await txt(q,'#cd') for q in P]); await H.evaluate("()=>{T.log=[]}")
+        await ck(H,'#modes button:nth-child(2)'); await asyncio.sleep(.3); await ck(H,'#mgo'); await asyncio.sleep(2); print('countdown',[await txt(q,'#cd') for q in P]); await H.evaluate("()=>{T.log=[]}")
         for q in P: await q.evaluate("()=>{const m=new Map(), g=()=>T.game; T.sums=m; const s=T.MP.stepped; T.MP.stepped=()=>{s(); if(g().n%90===0) m.set(g().n,g().sum()); }}")
         st="()=>{const g=T.game;return {n:g.n,t:g.t,hp:g.hp,stat:T.MP.stat,done:g.done,won:g.won,page:T.page,built:g.p.map(p=>Math.round(p.built*1000)),up:g.upTo===Infinity?'inf':g.upTo}}"; t0=time.time(); lag=[]
         while time.time()-t0<215:

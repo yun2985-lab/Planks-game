@@ -58,9 +58,13 @@ X void water(float dt) {
 	for (int j = 1; j <= 10; j++) { float w = (11 - j) / 10.f; w *= w * 0.5f; for (int i = 1; i <= NX; i++) { int n = j * W + i; float a = in[i], d = MAX(tide + a - Z[n], 0.02f); h[n] += w * (d - h[n]); v[n] += w * (a * SQ(G / MAX(tide - Z[n], 0.05f)) - v[n]); s[n] *= 1.f - w; } }
 }
 
+static void speeds(void) { for (int j = 1; j <= NZ; j++) for (int i = 1; i <= NX; i++) { int n = j * W + i; float x = 0.5f * (u[n] + u[n - 1]), y = 0.5f * (v[n] + v[n - W]); sp[n] = h[n] > 0.004f ? x * x + y * y : 0.f; } }
+static void foam(float dt);
+/** For a beach that is only looked at: foam and spray, but no sand is moved. */
+X void froth(float dt) { speeds(); foam(dt); }
 /** Slower things: wetness, sand taken and left by the water, slopes that slide, foam. */
 X void sand(float dt) {
-	for (int j = 1; j <= NZ; j++) for (int i = 1; i <= NX; i++) { int n = j * W + i; float x = 0.5f * (u[n] + u[n - 1]), y = 0.5f * (v[n] + v[n - W]); sp[n] = h[n] > 0.004f ? x * x + y * y : 0.f; }
+	speeds();
 	for (int j = 1; j <= NZ; j++) for (int i = 1; i <= NX; i++) { int n = j * W + i;
 		float wet = h[n] > 0.003f ? 1.f : 0.f, M = m[n], q = 0.25f * (m[n - 1] + m[n + 1] + m[n - W] + m[n + W]) - M; M += dt * (wet * (1.f - M) * 5.f + (1.f - wet) * (-MAX(M - 0.62f, 0.f) * 0.30f - MAX(M - 0.10f, 0.f) * 0.006f) + 0.22f * q); tmp[n] = CL(M, 0.f, 1.f);
 		// water sinks into sand that is not full yet
@@ -74,7 +78,10 @@ X void sand(float dt) {
 			// the side of a wall that stands in the water
 			int lo = y > 0.f ? p : n, hi = y > 0.f ? n : p; float c = MIN(e[lo], b[hi]) - b[lo], w = h[lo] > 0.006f ? MAX(0.f, c) * free : 0.f; float K = k[hi], g = dt * w * C[0] * (C[2] + C[3] * MIN(sp[lo], 2.f)) * (1.f - 0.86f * K) * (1.f - 0.92f * ar[hi]); g = MIN(g, 0.008f); t = y > 0.f ? t : -t; float gg = y > 0.f ? g : -g; ds[n] -= t + (gg > 0.f ? gg : 0.f); ds[p] += t - (gg < 0.f ? -gg : 0.f); tmp[lo] += g; } }
 	for (int j = 1; j <= NZ; j++) for (int i = 1; i <= NX; i++) { int n = j * W + i; b[n] = MAX(b[n] + ds[n], b0[n] - 0.42f); s[n] += tmp[n]; float a = ds[n] > 0.f ? ds[n] : -ds[n]; k[n] = MAX(0.f, k[n] - a * C[5]); r[n] = MIN(1.f, r[n] + a * 9.f * (1.f - MIN(1.f, h[n] * 60.f))); }
-	// foam: where water runs together and breaks; it drifts, bursts, and stays a while on the wet sand
+	foam(dt);
+}
+/** foam: where water runs together and breaks; it drifts, bursts, and stays a while on the wet sand */
+static void foam(float dt) {
 	for (int j = 1; j <= NZ; j++) for (int i = 1; i <= NX; i++) { int n = j * W + i; float c = -(u[n] - u[n - 1] + v[n] - v[n - W]) / D, gx = e[n + 1] - e[n - 1], gz = e[n + W] - e[n - W], st = (gx * gx + gz * gz) / (4.f * D * D), wall = MAX(0.f, MAX(MAX(Z[n - 1], Z[n + 1]), MAX(Z[n - W], Z[n + W])) - e[n] - 0.03f); float a = h[n] > 0.004f ? MAX(0.f, c - 1.1f) * 1.7f + MAX(0.f, st - 0.045f) * 22.f + MAX(0.f, sp[n] - 1.7f) * 0.8f + dr[n] * MAX(0.f, sp[n] - 0.10f) * 7.f : 0.f; hit[n] = h[n] > 0.02f ? MIN(1.f, wall * 5.f) * MAX(0.f, sp[n] - 0.25f) + MAX(0.f, c - 4.f) * 0.06f : 0.f; tmp[n] = MIN(1.35f, f[n] + dt * (a + hit[n] * 5.f)); }
 	for (int n = 0; n < W; n++) { tmp[n] = tmp[W + n]; tmp[(NZ + 1) * W + n] = 0.f; } for (int j = 0; j < NZ + 2; j++) { tmp[j * W] = tmp[j * W + 1]; tmp[j * W + NX + 1] = tmp[j * W + NX]; }
 	for (int j = 1; j <= NZ; j++) for (int i = 1; i <= NX; i++) { int n = j * W + i; float a = u[n], c = u[n - 1], d = v[n], q = v[n - W], F = tmp[n] + dt / D * ((c > 0.f ? c * tmp[n - 1] : c * tmp[n]) - (a > 0.f ? a * tmp[n] : a * tmp[n + 1]) + (q > 0.f ? q * tmp[n - W] : q * tmp[n]) - (d > 0.f ? d * tmp[n] : d * tmp[n + W])); F += h[n] > 0.03f ? 0.045f * (0.25f * (tmp[n - 1] + tmp[n + 1] + tmp[n - W] + tmp[n + W]) - tmp[n]) : 0.f; f[n] = MAX(0.f, F - dt * F * (h[n] > 0.004f ? 0.46f : 0.85f) - dt * 0.012f); }
@@ -87,6 +94,8 @@ X float dig(float x, float z, float R, float q, float deep) { int i0 = MAX(1, (i
 X float suck(float x, float z, float R, float q, float turn) { int i0 = MAX(2, (int)(x - R)), i1 = MIN(NX - 1, (int)(x + R) + 1), j0 = MAX(12, (int)(z - R)), j1 = MIN(NZ - 1, (int)(z + R) + 1); float S = 0.f, U = 0.f; for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { int n = j * W + i; float d = ((i - x) * (i - x) + (j - z) * (j - z)) / (R * R), w = d < 1.f ? (1.f - d) * MIN(h[n], 0.25f) : 0.f; tmp[n] = w; S += w; } if (S < 1e-5f) return 0.f; q /= S * D * D; for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { int n = j * W + i; float a = MIN(h[n] * 0.5f, q * tmp[n]), k = tmp[n] * 0.30f, dx = (x - i) / R, dz = (z - j) / R; if (a <= 0.f) continue; h[n] -= a; s[n] *= 0.98f; U += a; u[n] = CL(u[n] + k * (dx - turn * dz), -2.6f, 2.6f); v[n] = CL(v[n] + k * (dz + turn * dx), -2.6f, 2.6f); } return U * D * D; }
 /** Time makes a wall hard: firmness goes towards `to`, standing free of water also dries it. */
 X void cure(float x, float z, float R, float q, float to) { int i0 = MAX(1, (int)(x - R)), i1 = MIN(NX, (int)(x + R) + 1), j0 = MAX(13, (int)(z - R)), j1 = MIN(NZ, (int)(z + R) + 1); for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { int n = j * W + i; float d = ((i - x) * (i - x) + (j - z) * (j - z)) / (R * R); if (d >= 1.f || o[n] > b[n]) continue; float w = MIN(1.f, 1.6f * (1.f - d)) * q; k[n] += w * MAX(0.f, to - k[n]); if (h[n] < 0.003f) m[n] += w * (0.46f - m[n]); } }
+/** Rain: the sand gets wet and soft; pebbles, nets and roots still hold it. k: how hard it rains */
+X void rain(float dt, float K) { for (int j = 13; j <= NZ; j++) for (int i = 1; i <= NX; i++) { int n = j * W + i; m[n] += dt * K * 0.34f * MAX(0.f, 0.90f - m[n]); k[n] -= dt * K * 0.040f * MAX(0.f, k[n] - 0.22f) * (1.f - 0.8f * ar[n]) * 2.f; r[n] -= dt * K * 0.10f * r[n]; if (b[n] > tide + 0.02f && o[n] < b[n]) h[n] += dt * K * 0.0035f; } }
 /** Patting makes sand firm and smooth. */
 X float pat(float x, float z, float R, float q) { int i0 = MAX(1, (int)(x - R)), i1 = MIN(NX, (int)(x + R) + 1), j0 = MAX(13, (int)(z - R)), j1 = MIN(NZ, (int)(z + R) + 1); float U = 0.f; for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { int n = j * W + i; tmp[n] = 0.25f * (b[n - 1] + b[n + 1] + b[n - W] + b[n + W]); } for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { int n = j * W + i; float d = ((i - x) * (i - x) + (j - z) * (j - z)) / (R * R); if (d >= 1.f || o[n] > b[n]) continue; float w = (1.f - d) * q, a = w * (1.f - k[n]) * (h[n] > 0.03f ? 0.3f : 1.f); k[n] += a; U += a; b[n] += MIN(1.f, w * 1.5f) * 0.35f * (tmp[n] - b[n]) - a * 0.05f * MAX(0.f, b[n] - b0[n]); m[n] += w * (0.50f - m[n]) * 0.5f; r[n] -= r[n] * MIN(1.f, w * 1.6f); } return U; }
 
