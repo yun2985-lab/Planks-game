@@ -57,3 +57,22 @@ assert.equal(p.shells,18);
 assert.equal(p.xp,1);
 assert.equal(keep.hp,.51);
 console.log('Passed: island buildings, costs, ownership, upgrades, production and reload');
+
+// A previously saved world uses the island number until a slot is assigned.
+const arch=new Game(options);
+delete arch.rivals[0].slot;
+const scout=x=>arch.act({k:'scout',p:0,x,z:0});
+for (const i of [0,-1,7,1,4,4,6,5]) scout(i);
+assert.deepEqual(arch.rivals.map(r=>r.slot??r.no),[1,4,6]);
+arch.fall_(arch.rivals[1]);
+arch.n+=23*90;
+arch.folks(1/30,arch.t);
+scout(4);
+assert.equal(arch.foes,3);
+arch.settle();
+const after=new Game(options);
+after.load(arch.save());
+assert.equal(after.sum(),arch.sum());
+assert.equal(after.territories[0].slot,4);
+assert.deepEqual(after.rivals.map(r=>r.slot??r.no),[1,6,2]);
+console.log('Passed: legacy layout, scouting, capture, expansion and map restore');
