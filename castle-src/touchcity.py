@@ -14,7 +14,7 @@ async def main():
         o=await E(me+".offer.join()"); n=await E(me+".shells"); await g.tap('.slot:nth-child(1) .swap'); await asyncio.sleep(.5); await E("T.run(.2)"); await asyncio.sleep(.2); await E("T.run(.1)"); print(' other cards:',o,'->',await E(me+".offer.join()"),'shells',n,'->',await E(me+".shells"),'next costs',await txt('.slot:nth-child(1) .swap')); await asyncio.sleep(.6); await g.tap('.slot:nth-child(2) .card'); await asyncio.sleep(.5); await E("T.run(.3)"); await asyncio.sleep(.6); more=await E("T.pick.view")=='offer'
         if more: await g.tap('.slot:nth-child(1) .card'); await asyncio.sleep(.5); await E("T.run(.3)")
         print(' one more to choose:',more,'taken:',await E(me+".took.join()"),'view',repr(await E("T.pick.view")),'| says',await say()); a=await E("T.game.n"); await E("T.run(1)"); print(' time goes on:',await E("T.game.n")-a,'steps'); await E("document.querySelector('#star').click(); T.run(.1)"); print(' star without a choice:',repr(await E("T.pick.view")),(await txt('#mine'))[:120]); await g.tap('#shut'); print(' closed:',repr(await E("T.pick.view")))
-        await E("T.game.gain(T.game.p[0],400); T.run(1)"); k=0
+        await E("T.game.gain(T.game.p[0],400)"); await asyncio.sleep(1.7); await E("T.run(1)"); k=0
         while await E("T.pick.view")=='offer' and k<9: k+=1; await asyncio.sleep(.65); await g.tap('.slot:nth-child(1) .card'); await asyncio.sleep(.4); await E("T.run(.2)")
         print(' several at once: chosen',k,'level',await E(me+".lv"),'due',await E(me+".due"),'took',await E(me+".took.length"))
         # disasters

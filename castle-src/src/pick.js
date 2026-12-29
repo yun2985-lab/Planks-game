@@ -3,16 +3,18 @@ import { CARDS, METAL, SORT, STEPS, SWAP, need, kit } from './cards.js';
 const $ = s => document.querySelector(s), set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 /** c: { icon(i), game(), order(m), sound, buzz, solo(): nobody else has to wait when time stands still, say, calm(): no finger is on the glass } */
 export function makePick(c) {
-	const star = $('#star'), ring = $('#xpr'), num = $('#lvn_'), badge = $('#due'), box = $('#lvup'), trio = $('#trio'), later = $('#later'), mine = $('#mine'), me = () => { const g = c.game(); return g.p[g.me]; }; let shown = null, sent = 0, late = 0, xp = 0, lv = 1;
+	const star = $('#star'), ring = $('#xpr'), num = $('#lvn_'), badge = $('#due'), box = $('#lvup'), trio = $('#trio'), later = $('#later'), mine = $('#mine'), me = () => { const g = c.game(); return g.p[g.me]; }; let shown = null, sent = 0, late = 0, xp = 0, lv = 1, /** put aside by a line on the beach: they wait at the star */ kept = false;
 	const P = { /** '' closed, 'offer' three cards, 'mine' what one has */ view: '', /** opens by itself when nobody else has to wait */ auto: true, get frozen() { return P.view !== '' && c.solo(); },
-		reset() { P.close(); shown = null; sent = late = 0; xp = 0; lv = 1; star.classList.remove('due'); },
+		reset() { P.close(); shown = null; kept = false; sent = late = 0; xp = 0; lv = 1; star.classList.remove('due'); },
 		close() { P.view = ''; box.hidden = mine.hidden = true; shown = null; document.body.classList.remove('pick', 'dim'); },
-		open(v) { P.view = v; box.hidden = v !== 'offer'; mine.hidden = v !== 'mine'; document.body.classList.toggle('pick', v !== ''); document.body.classList.toggle('dim', v !== '' && c.solo()); if (v === 'offer') { shown = null; fill(); } if (v === 'mine') list(); },
+		/** a line is drawn while they lie there: they make room, the star has them */
+		aside() { kept = P.view === 'offer'; P.close(); if (kept) c.say('별을 누르면 다시 고를 수 있어요', 1.3); },
+		open(v) { kept = false; P.view = v; box.hidden = v !== 'offer'; mine.hidden = v !== 'mine'; document.body.classList.toggle('pick', v !== ''); document.body.classList.toggle('dim', v !== '' && c.solo()); if (v === 'offer') { shown = null; fill(); } if (v === 'mine') list(); },
 		/** a level more: in a moment the cards are shown */
-		up() { late = 0.55; },
+		up() { late = 0.55; kept = false; },
 		frame(dt, on) {
 			const p = me(); if (!p || !on) { if (P.view) P.close(); return; } const f = Math.min(1, p.xp / need(p.lv)); if (p.lv !== lv) { lv = p.lv; xp = 0; } xp += (f - xp) * Math.min(1, dt * 7); ring.style.strokeDasharray = `${(xp * 100).toFixed(1)} 100`; set(num, String(p.lv)); star.classList.toggle('due', !!p.offer); star.dataset.m = p.offer ? p.tier : ''; badge.hidden = !(p.due > 1); set(badge, String(p.due)); if (late > 0) late -= dt;
-			if (P.view === 'offer') { if (!p.offer) P.close(); else if (p.offer !== shown) { sent = 0; fill(); } else if (sent && performance.now() - sent > 2500) { sent = 0; trio.querySelectorAll('.off,.took').forEach(e => e.classList.remove('off', 'took')); lock(false); } if (P.view) swaps(p); } else if (P.view === '' && p.offer && P.auto && c.solo() && late <= 0 && c.calm()) P.open('offer');
+			if (P.view === 'offer') { if (!p.offer) P.close(); else if (p.offer !== shown) { sent = 0; fill(); } else if (sent && performance.now() - sent > 2500) { sent = 0; trio.querySelectorAll('.off,.took').forEach(e => e.classList.remove('off', 'took')); lock(false); } if (P.view) swaps(p); } else if (P.view === '' && p.offer && P.auto && !kept && c.solo() && late <= 0 && c.calm()) P.open('offer');
 		} };
 	const lock = v => trio.querySelectorAll('.card,.swap').forEach(e => { e.disabled = v; });
 	/** what the little button below each card says */
