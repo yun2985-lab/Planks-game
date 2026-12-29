@@ -113,7 +113,7 @@ export class Game {
             if (!p.on || !Number.isInteger(target) || spell?.tab!==5 || spell.k==='mirror') return;
             if (this.vs ? target===p.id || !this.p[target] : !this.rivals.some(r=>r.no===target && r.hp>0)) return;
             this.place(p,m.i,0,0,target,true);
-        } else if (m.k === 'scout') this.scout(p,m.x); else if (m.k === 'outpost') buildOutpost(this,p,m.x,m.i,m.a); else if (m.k === 'b') this.found(p, m.i | 0, m.a | 0); else if (m.k === 'w') this.muster_(p, m.i | 0, !this.vs && m.i === 0 && m.x > 63 ? m.x : m.a | 0); else if (m.k === 'c') { if (!p.jobs.length && !p.cur) this.unstake(p); for (const j of p.jobs) this.back(p, j); p.jobs.length = 0; p.cur = null; } else if (m.k === 'gone') { p.on = false; p.act = false; this.traits(); }
+        } else if (m.k === 'scout') this.scout(p,m.x); else if (m.k === 'outpost') buildOutpost(this,p,m.x,m.i,m.a); else if (m.k === 'grow') this.growCastle(p,m.i,m.a); else if (m.k === 'w') this.muster_(p, m.i | 0, !this.vs && m.i === 0 && m.x > 63 ? m.x : m.a | 0); else if (m.k === 'c') { if (!p.jobs.length && !p.cur) this.unstake(p); for (const j of p.jobs) this.back(p, j); p.jobs.length = 0; p.cur = null; } else if (m.k === 'gone') { p.on = false; p.act = false; this.traits(); }
 	}
 	/** what was paid for the part of a stroke that is not done yet is given back */
 	back(p, j) { if (j.c) { const w = long(j.L); p.shells = Math.min(this.full(p), p.shells + (j.on ? w > 0 ? Math.floor(j.c * Math.max(0, 1 - j.w / w) + 0.2) : 0 : j.c)); } }

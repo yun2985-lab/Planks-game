@@ -81,8 +81,8 @@ export function makeAtlas(c){
             $('info19').textContent=full?'먼저 적 섬을 점령하세요':'정찰하면 새 적이 나타나 본섬을 공격할 수 있어요';
             act.textContent=full?'적 섬 3곳':'정찰하기';act.disabled=full;
         }else if(own){
-            $('info19').textContent='건물 '+nodes[selected].count+'/3 · '+(r.outposts?.map((q,i)=>q?['무역항','도서관','신전'][i]+' '+q.lv+'단계':'').filter(Boolean).join(' · ')||'건설 가능');
-            act.textContent='건설·강화';
+            $('info19').textContent='건물 '+nodes[selected].count+'/3 · '+(r.outposts?.map((q,i)=>q?['무역항','도서관','신전'][i]+' '+q.lv+'단계':'').filter(Boolean).join(' · ')||'성 강화 가능');
+            act.textContent='성 강화';
         }else{
             $('info19').textContent='성 '+Math.round(r.hp*100)+'% · '+(r.cap>0?'점령 '+Math.round(r.cap*100)+'%':!port?'본섬에 항구 필요':!troops?'병사 훈련 필요':'출격 가능');
             act.textContent=troops?'출격 '+troops+'명':'출격';act.disabled=!port||!troops||g.ships.length>11;

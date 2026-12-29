@@ -6,10 +6,20 @@ export const OUTPOSTS = [
     { b:5, x: 0,    z:-1.75, name:'진주 신전', cost:8, effect:'모래성 수리' }
 ];
 export const outpostLevel = (r,i) => r.outposts?.[i]?.lv ?? 0;
+export function islandGrowth(r){
+    const rows=OUTPOSTS.map((h,i)=>({...h,i,lv:outpostLevel(r,i)}));
+    const rank=1+rows.reduce((n,h)=>n+h.lv,0);
+    const next=rows.find(h=>h.lv===Math.min(...rows.map(q=>q.lv)) && h.lv<3);
+    if(next){
+        next.cost+=4*next.lv;
+        next.effect='15초마다 본섬에 '+next.effect+' +'+(next.lv+1)+(next.i===2?'%':'');
+    }
+    return {rank,rows,next};
+}
 export function buildOutpost(g,p,no,i,expected) {
     if (g.done || g.vs || !p.on || !Number.isInteger(i) || !OUTPOSTS[i]) return;
     const r = g.rivals.find(r => r.no === no) ?? g.territories.find(r => r.no === no);
-    if (!r || r.hp > 0) return;
+    if (!r || r.hp > 0 || islandGrowth(r).next?.i!==i) return;
     const lv = outpostLevel(r,i), cost = OUTPOSTS[i].cost + lv * 4;
     if (lv !== expected || lv >= 3 || p.shells < cost) return;
     p.shells -= cost;

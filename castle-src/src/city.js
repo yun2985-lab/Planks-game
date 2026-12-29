@@ -23,7 +23,7 @@ export const city = {
 	/** what a building asks for now; it: the one that is to grow */
 	rent(p, i, it) { const q = HOUSE[i], c = it ? Math.ceil(q.c * (0.55 + 0.45 * it.lv)) : q.c + this.houses().length; return Math.max(2, c - (p.has.plan ? 2 : 0) - (bond(p, 2) > 1 ? 1 : 0)); },
 	/** May p build i on plot n? */
-	site(i, n) { const q = this.parts[FIRST + n], S = HOUSE[i]; if (!q || !S) return false; if (q.hp > 0) return q.b === i && q.lv < 3 && q.own < 0; return this.tech(i) && !(S.sea && PLOTS[n][1] > -0.9 && PLOTS[n][1] < 1.4) && (n < OLD || !!this.open?.[n]) && !(S.late > this.era) && !(S.max && this.houses().filter(h => h.b === i).length >= S.max); },
+	site(i, n) { const q = this.parts[FIRST + n], S = HOUSE[i]; if (!q || !S) return false; if (q.hp > 0) return q.b === i && q.lv < 3 && q.own < 0; return (q.b===i || this.tech(i)) && !(S.sea && PLOTS[n][1] > -0.9 && PLOTS[n][1] < 1.4) && (n < OLD || !!this.open?.[n]) && !(S.late > this.era) && !(S.max && this.houses().filter(h => h.b === i).length >= S.max); },
 	/** does everything stand that i needs? */
 	tech(i) { const L = NEED[HOUSE[i].k]; return !L || L.every(k => this.town(k) > 0); },
 	/** how many neighbours a plot has that stand */
@@ -34,12 +34,49 @@ export const city = {
 	town(k) { return this.tw[k] ?? 0; },
 	/** those that are ours count, not those that somebody has taken */
 	count() { const L = this.houses().filter(q => q.own < 0); this.wonder = L.some(q => q.b === 7); this.tw = {}; for (const q of L) this.tw[HOUSE[q.b].k] = (this.tw[HOUSE[q.b].k] ?? 0) + this.yield_(q); },
-	found(p, i, n) {
+	    // Derive progress from saved plots. A ruin retains its unlock and can be repaired.
+    growth(p) {
+        const path=[8,0,4,6,1,2,3,5,7], rows=path.map(i=>{
+            const all=this.parts.filter(q=>q.plot!==undefined && q.b===i);
+            const live=all.filter(q=>q.hp>0);
+            const best=(live.length?live:all).sort((a,b)=>b.lv-a.lv || a.own-b.own)[0];
+            return {i,name:HOUSE[i].n,lv:best?.lv||0,q:best,ruin:!!best && !(best.hp>0)};
+        });
+        const rank=1+rows.reduce((n,r)=>n+r.lv,0);
+        const next=rows.find(r=>r.ruin) || rows.find(r=>r.lv===Math.min(...rows.map(r=>r.lv)) && r.lv<3);
+        if(!next)return {rank,rows};
+        const {i,q,lv,ruin}=next, S=HOUSE[i];
+        const cost=this.rent(p,i,ruin?null:q);
+        let plot=q?.plot, reason='';
+        if(!q){
+            // Prefer clear adjacent sites. Keep the waterfront available for the port.
+            let score=-Infinity;
+            for(let n=0;n<PLOTS.length;n++){
+                const t=this.parts[FIRST+n];
+                if(t.b>=0 || !this.site(i,n))continue;
+                const d=o=>(o.x-CX-t.x)**2+(o.z-CZ-t.z)**2;
+                const blocked=this.blocks.some(o=>d(o)<=.13)||this.gaps.some(o=>d(o)<=.16)||
+                    this.items.some(o=>!o.gone&&!SHOP[o.i].free&&d(o)<(S.r+SHOP[o.i].r*.5)**2);
+                const v=this.near(n)*4-(blocked?100:0)-(n>=12?3:0)-
+                    (!S.sea && !this.town('port') && (t.z<=-.9||t.z>=1.4)?2:0);
+                if(v>score){score=v;plot=n}
+            }
+        }
+        if(q?.own>=0) reason='빼앗긴 건물을 먼저 되찾으세요';
+        else if(plot===undefined || (!ruin&&!this.site(i,plot))) reason='필요한 시설이나 빈 땅을 확인하세요';
+        return {rank,rows,next:{...next,cost,plot,reason,effect:S.w,b:i}};
+    },
+    growCastle(p,rank,id){
+        const plan=this.growth(p), t=plan.next;
+        if(!t || t.reason || rank!==plan.rank || id!==t.i+(t.ruin?9:0) || p.shells<t.cost)return;
+        this.found(p,t.i,t.plot,t.ruin?t.lv:1);
+    },
+    found(p, i, n, tier=1) {
 		const S = HOUSE[i], q = this.parts[FIRST + n]; if (this.done || !this.site(i, n)) return; const s = this.s, old = q.hp > 0 ? q : null, c = this.rent(p, i, old), x = CX + q.x, z = CZ + q.z; if (p.shells < c) return; p.shells -= c; p.score += 14 * c; this.gain(p, c);
 		if (old) { q.lv++; q.H = S.H * (1 + 0.10 * (q.lv - 1)); q.hp = Math.min(1, q.hp + 0.5); q.n2 = this.n; this.count(); this.redo(); this.say({ k: 'raise', q, p: p.id }); return; }
 		/* what lies in the way goes back to whoever has set it there; the ground is made even */ for (const it of this.items) if (!it.gone && !SHOP[it.i].free && (it.x - x) * (it.x - x) + (it.z - z) * (it.z - z) < (S.r + SHOP[it.i].r * 0.5) * (S.r + SHOP[it.i].r * 0.5)) { it.gone = -9999; const o = this.p[it.p]; if (o && SHOP[it.i].tab > 0) o.shells = Math.min(this.full(o), o.shells + SHOP[it.i].c); } this.items = this.items.filter(it => it.gone !== -9999); this.blocks = this.blocks.filter(b => (b.x - x) * (b.x - x) + (b.z - z) * (b.z - z) > 0.13); this.gaps = this.gaps.filter(b => (b.x - x) * (b.x - x) + (b.z - z) * (b.z - z) > 0.16); for (const c of this.crabs) if (c.k !== 2 && (c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < 0.13) this.beat(c, 9, p);
 		let y = 0, m = 0; round(x, z, S.r + 0.05, k => { y += s.b0[k]; m++; }); y = y / m + 0.035; q.in = []; q.ring = []; round(x, z, S.r + 0.42, (k, d) => { d *= S.r + 0.42; if (d < S.r + 0.02) q.in.push(k); else if (d < S.r + 0.085) q.ring.push(k); const f = d < S.r + 0.07 ? 1 : cl((S.r + 0.42 - d) / 0.35, 0, 1), low = y - 0.02 - 0.75 * Math.max(0, d - S.r - 0.06); if (d < S.r + 0.02) { s.b[k] = y; s.h[k] = 0; s.k[k] = 0.85; s.m[k] = 0.4; s.r[k] = 0.2; } else if (s.b[k] < low) { s.b[k] += (low - s.b[k]) * f; s.r[k] = 0.8; } });
-		q.b = i; q.lv = 1; q.hp = 1; q.r = S.r; q.H = S.H; q.hard = S.hard * (p.has.plan ? 1.5 : 1) * (1 + 0.25 * (p.has.brick ?? 0)) * (this.bond(3) > 0 ? 1.3 : 1); q.base = y; q.wet = -9; q.p = p.id; q.n = this.n; q.n2 = 0; q.acc = 0; q.pinch = 0; q.hurt = 0; q.fell = 0; q.line = []; q.prog = 0; q.own = q.by = -1; q.take = 0; this.count(); this.held = true; this.slow(); this.redo(); this.say({ k: 'house', q, p: p.id }); const L = this.houses().length; while (this.era < 3 && L >= FROM[this.era + 1]) { this.era++; for (const w of this.parts) if (w.w && w.hp > 0) w.hp = Math.min(1, w.hp + 0.12); for (const o of this.p) if (o.on) { this.pay(o, 3); this.gain(o, 8); } this.redo(); this.say({ k: 'era', e: this.era, p: p.id }); }
+		q.b = i; q.lv = tier; q.hp = 1; q.r = S.r; q.H = S.H*(1+.1*(tier-1)); q.hard = S.hard * (p.has.plan ? 1.5 : 1) * (1 + 0.25 * (p.has.brick ?? 0)) * (this.bond(3) > 0 ? 1.3 : 1); q.base = y; q.wet = -9; q.p = p.id; q.n = this.n; q.n2 = 0; q.acc = 0; q.pinch = 0; q.hurt = 0; q.fell = 0; q.line = []; q.prog = 0; q.own = q.by = -1; q.take = 0; this.count(); this.held = true; this.slow(); this.redo(); this.say({ k: 'house', q, p: p.id }); const L = this.houses().length; while (this.era < 3 && L >= FROM[this.era + 1]) { this.era++; for (const w of this.parts) if (w.w && w.hp > 0) w.hp = Math.min(1, w.hp + 0.12); for (const o of this.p) if (o.on) { this.pay(o, 3); this.gain(o, 8); } this.redo(); this.say({ k: 'era', e: this.era, p: p.id }); }
 	},
 	/** what the buildings do, with every third step */
 	live(dt) {
