@@ -200,7 +200,7 @@ const told = {}, bossAt = [], /** a point above the castle over there */ yonder_
 function events() {
 	const play = page === 'play'; if (watch >= 0) { game.events.length = 0; return; } for (const q of game.events) {
 		const mine = play && q.p === game.me, it = q.it, x = q.x ?? it?.x, z = q.z ?? it?.z, y = x !== undefined ? sand(x, z) : 0, pan = x !== undefined ? panOf(x) : 0; switch (q.k) {
-			case 'wave': if (play) { const big = q.w.k === 'king'; sound.wave(big); if (duel && !big) { if (q.i > 9 && q.i % 10 === 0) arena.tell('바다가 더 거세졌어요!', 2); break; } if (big) shout('왕파도가 와요!', 1.9, true); else say(`${q.i + 1}번째 파도\n${KINDS[q.w.k]}`, 1.7, true); if (big) buzz([60, 60, 60, 60, 140]); } break;
+			case 'wave': if (play) { const big = q.w.k === 'king'; sound.wave(big); if (duel && !big) { if (q.i > 9 && q.i % 10 === 0) arena.tell('바닷물이 더 높아졌어요!', 2); break; } if (q.i > 9 && q.i % 10 === 0) setTimeout(() => { if (page === 'play' && !view.end) say('바닷물이 더 높아졌어요\n벽을 더 높이 쌓으세요', 2.4, true); }, 3000); if (big) shout('왕파도가 와요!', 1.9, true); else say(`${q.i + 1}번째 파도\n${KINDS[q.w.k]}`, 1.7, true); if (big) buzz([60, 60, 60, 60, 140]); } break;
 			// ---------- disasters
 			case 'omen': if (play) { sound.horn(); buzz([40, 60, 40, 60, 90]); const n = DOOM[q.d.k].n; say(`${by(n, '이', '가')} 오고 있어요!\n${helps(q.d)}`, 2.6, true); } break;
 			case 'doom': if (play) { if (q.d.k === 'flood') { sound.wave(true); say('뒤쪽에서 흙탕물이 밀려와요!', 1.8, true); } else if (q.d.k === 'tidal') { sound.wave(true); say('바닷물이 높이 솟아요!', 1.8, true); } else if (q.d.k === 'fire') { sound.jolt(0.8); say('빨간 원을 두 번 누르면 식어요', 2.4, true); } else if (q.d.k === 'twist') say('회오리를 톡톡 눌러 밀어내요', 2.4, true); } break;

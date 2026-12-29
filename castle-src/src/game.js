@@ -66,6 +66,8 @@ export class Game {
 	/** old sand holds less and is harder to mend: 1 for the first seven minutes of the clock, then more and more */
 	get age() { const x = Math.max(0, this.t - 302); return 1 + x / 1100 + x * x / 720000; }
 	/** the first of the islands over there that is not ours yet */
+	/** with every ten waves the sea stands a little higher (metres), in the end up to the feet of the castle */
+	get flood() { const x = Math.max(0, this.t - this.W[9].t) / 300; return Math.min(0.42, 0.036 * x + 0.010 * x * x); }
 	/** what every neighbour adds to a building */
 	get side() { return this.any('spire') ? 0.5 : 0.25; }
 	get rival() { return this.rivals.find(R => R.hp > 0) ?? this.rivals[0] ?? null; }
@@ -97,7 +99,7 @@ export class Game {
 	// ---------- one ninetieth of a second
 	step() {
 		if (this.n >= this.upTo) return false; while (this.q.length && this.q[0].n <= this.n) this.act(this.q.shift()); const s = this.s, n = this.n++, t = this.t; if (this.done && !this.won && t > this.fell + 14) return true;
-		if (n % 3 === 0) { const u = t / this.W[9].t, /* later on high water and low water take turns */ v = (t - this.W[9].t) / 210, f = u < 1 ? u : 1 - 0.45 * smooth(1 - Math.abs(2 * (v - Math.floor(v)) - 1)), end = this.won ? cl((t - this.end) / 12, 0, 1) : 0; if (this.ebb > 0) this.ebb = Math.max(0, this.ebb - 3 * STEP); this.tide = -0.04 + (this.high + 0.04) * f - end * 0.20 - 0.13 * smooth(cl(Math.min(this.ebb, 18 - this.ebb) / 3.5, 0, 1)) - 0.21 * pull(this, t) - this.lows; s.x.setTide(this.tide); this.sea(t); } s.x.water(STEP);
+		if (n % 3 === 0) { const u = t / this.W[9].t, /* later on high water and low water take turns */ v = (t - this.W[9].t) / 210, f = u < 1 ? u : 1 - 0.45 * smooth(1 - Math.abs(2 * (v - Math.floor(v)) - 1)), end = this.won ? cl((t - this.end) / 12, 0, 1) : 0; if (this.ebb > 0) this.ebb = Math.max(0, this.ebb - 3 * STEP); this.tide = -0.04 + (this.high + 0.04 + this.flood) * f - end * 0.20 - 0.13 * smooth(cl(Math.min(this.ebb, 18 - this.ebb) / 3.5, 0, 1)) - 0.21 * pull(this, t) - this.lows; s.x.setTide(this.tide); this.sea(t); } s.x.water(STEP);
 		if (n % 3 === 0) { const dt = 3 * STEP; rage(this, dt, t); s.x.sand(dt); for (const p of this.p) if (p.on) this.work(p, dt); if (n % 9 === 0) { this.harm(9 * STEP); if (this.fresh) { this.fresh = false; this.survey(); } } this.life(dt, t); this.crawl(dt, t); this.guard(dt, t); this.stem(dt, t); this.shower(dt); this.live(dt); this.folks(dt, t); this.ferry(t); this.prowl(dt, t); this.wonders(dt, t); if (this.vs) this.evil(dt); if (this.wave + 3 > this.W.length || this.wave < 0 && this.W.length < 10) this.more(); while (this.wave + 1 < this.W.length && t > this.W[this.wave + 1].t - 1.2) { this.wave++; this.say({ k: 'wave', i: this.wave, w: this.W[this.wave] }); } if (!this.done && t > this.end) { this.done = this.won = true; for (const c of this.crabs) if (c.st < 3) this.beat(c, 99, null); this.say({ k: 'over', won: true }); } }
 		return true;
 	}
