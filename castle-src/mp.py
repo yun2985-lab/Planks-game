@@ -19,7 +19,7 @@ async def main():
         await ck(H,'#modes button:nth-child(2)'); await asyncio.sleep(.3); await ck(H,'#mgo'); await asyncio.sleep(2); print('countdown',[await txt(q,'#cd') for q in P]); await H.evaluate("()=>{T.log=[]}")
         for q in P: await q.evaluate("()=>{const m=new Map(), g=()=>T.game; T.sums=m; const s=T.MP.stepped; T.MP.stepped=()=>{s(); if(g().n%90===0) m.set(g().n,g().sum()); }}")
         st="()=>{const g=T.game;return {n:g.n,t:g.t,hp:g.hp,stat:T.MP.stat,done:g.done,won:g.won,page:T.page,built:g.p.map(p=>Math.round(p.built*1000)),up:g.upTo===Infinity?'inf':g.upTo}}"; t0=time.time(); lag=[]
-        while time.time()-t0<215:
+        while time.time()-t0<540:
             await asyncio.sleep(1.5); S=await asyncio.gather(*[q.evaluate(st) for q in P])
             if S[0]['done']: break
             lag+= [S[0]['n']-s['n'] for s in S[1:]]

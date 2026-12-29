@@ -159,6 +159,10 @@ def frost(o): # as if made of glass
 I+=[item(n,s) for n,s in(('market',146),('forge',142),('school',140),('light',148),('camp',144),('shrine',144),('port',146),('wonder',150))]
 I+=[edge(vec(q),.01) for q in(quake,storm,tid2,boltp,twistp,firep,floodp)]
 I+=[disc('school',(1,.90,.62),(.90,.58,.26),100),edge(vec(starp),.01),edge(over(small('dig',126,14,0),vec(rush))),edge(frost(pad(cut('tower',134),12))),edge(vec(moonp),.01),edge(over(edge(small('tower',124,-12,-6),0,0),vec(heart))),edge(over(edge(small('pile',116,-16,6),0,0),vec(upp)))]
+def plusp(x):
+    for w,c in((25,NAVY),(15,(.36,.86,.42))):
+        x.set_source_rgb(*c); x.set_line_width(w); x.move_to(126,86); x.line_to(126,130); x.move_to(104,108); x.line_to(148,108); x.stroke()
+I+=[item('worker',140),item('soldier',148),item('troop',156),item('cannon',152),item('spike',150),disc('soldier',(.62,.80,1),(.24,.46,.86),112),edge(over(edge(small('mending',128,-12,-4),0,0),vec(plusp))),item('raiders',156)]
 print(len(I)); rows=(len(I)+7)//8; S=np.zeros((rows*Z,8*Z,4),np.float32)
 for i,o in enumerate(I): S[i//8*Z:i//8*Z+Z,i%8*Z:i%8*Z+Z]=o
 a=S[...,3:]; o=np.where(a>1e-4,S[...,:3]/np.maximum(a,1e-4),0); u=(np.clip(np.concatenate([o,a],-1),0,1)*255+.5).astype(np.uint8); cv2.imwrite('/tmp/w/icons.png',u); from PIL import Image; Image.fromarray(u[...,[2,1,0,3]]).save('/home/claude/sand/assets/icons.webp',quality=82,method=6); bg=np.zeros_like(S[...,:3])+np.float32([.62,.66,.52]); cv2.imwrite('/tmp/w/icons.jpg',((bg*(1-a)+S[...,:3])*255).astype(np.uint8))

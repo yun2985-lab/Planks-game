@@ -18,10 +18,7 @@ const MELT = 'float e_=c.y; if(e_>.002&&q.y>0.){ float y_=q.y, m_=clamp(e_*(.32+
 	else if(Kd<5.5){ a=mix(vec3(.24,.24,.235),vec3(.60,.57,.52),s); n=bump(Q,n,6.,.35); gl=.22; ro=40.; } else { a=vec3(.030,.021,.014); ao=.3; em=vec3(2.6,1.05,.26)*warm*(.55+.12*sin(time*8.+C.x*9.)); }
 	em+=vec3(3.2,1.9,.60)*cut;`, CUT = 'if(position.y*sc>c.w) hy=-9.;';
 export function makeTown(scene, maps, tex, M, G, spray, glow) {
-	const N = { market: 'vec3(1.)', forge: 'vec3(1.)', school: 'vec3(1.)', light: 'vec3(3.8,2.1,.70)', camp: 'vec3(1.)', shrine: 'vec3(1.5,1.15,1.35)', port: 'vec3(1.)', wonder: 'vec3(.55,2.3,3.1)' }, f = {}; for (const h of HOUSE) f[h.k] = flock(scene, maps, M[h.k], h.k === 'wonder' ? 2 : 13, { tex, bend: MELT, look: LOOK(N[h.k]), cut: CUT, two: h.k === 'port' || h.k === 'market' || h.k === 'shrine', flat: true });
-	// soldiers: like crabs, but blue-green, with a white shell for a helmet
-	const CRABLEG = 'if(k>1.5){ float i=k-2., sd=i<3.5?-1.:1., j=mod(i,4.), ph=c.w*9.+j*2.2+(sd>0.?1.57:0.); vec3 h=vec3(sd*.05,.044,.018-.020*j); vec3 d=q-h; float o=smoothstep(0.,.05,abs(d.x)); float sw=sin(ph)*.55*o*step(.001,c.w), li=max(0.,cos(ph))*.022*o*step(.001,c.w); float cs=cos(sw*.5), sn=sin(sw*.5); d.xz=vec2(d.x*cs-d.z*sn,d.x*sn+d.z*cs); q=h+d+vec3(0.,li,0.); }';
-	f.men = flock(scene, maps, G.crab, 40, { tex, bend: CRABLEG, look: 'if(E.y>.5&&E.y<1.5){ a=vec3(.012); gl=1.; ro=160.; } else { float s=vn(Q.xz*160.)*.6+vn(Q.xz*60.)*.4; a=mix(vec3(.030,.17,.25),vec3(.16,.46,.52),smoothstep(.35,.8,s)); em=vec3(1.,.8,.6)*C.y*.7; a=mix(a,vec3(.93,.80,.62),smoothstep(.2,-.6,M.y)*.75); gl=.55; ro=34.; }' });
+	const N = { market: 'vec3(1.)', forge: 'vec3(1.)', school: 'vec3(1.)', light: 'vec3(3.8,2.1,.70)', camp: 'vec3(1.)', shrine: 'vec3(1.5,1.15,1.35)', port: 'vec3(1.)', wonder: 'vec3(.55,2.3,3.1)' }, f = {}; for (const h of HOUSE) f[h.k] = flock(scene, maps, M[h.k], h.k === 'wonder' ? 3 : 22, { tex, bend: MELT, look: LOOK(N[h.k]), cut: CUT, two: h.k === 'port' || h.k === 'market' || h.k === 'shrine', flat: true });
 	f.cap = flock(scene, maps, G.scallop, 60, { tex, shadow: false, look: 'float r=length(Q.xz+vec2(0.,.040)), b=.5+.5*sin(r*330.+C.r*6.); a=mix(vec3(.96,.93,.88),mix(vec3(.86,.44,.30),vec3(.92,.76,.60),C.g),b*.45); gl=.5; ro=70.;' });
 	// ---------- plots: six-sided, they lie on the sand and follow it. a: x, z, size, what (0 land, 1 a plot that is to be had, 2 a stone is going to fall here, 3 lightning); c: edges or how far, height of the glow
 	const g0 = sheet(12), g = new THREE.InstancedBufferGeometry(); g.index = g0.index; g.setAttribute('position', g0.attributes.position); const at = n => new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), max = 64, A = at(max), B = at(max), C = at(max); g.setAttribute('a', A); g.setAttribute('b', B); g.setAttribute('c', C); g.instanceCount = 0;
@@ -50,8 +47,7 @@ export function makeTown(scene, maps, tex, M, G, spray, glow) {
 				else if (h.k === 'forge' && Math.random() < dt * 2.4) spray.add(3, x - 0.175 * s * Math.cos(a) + 0.055 * s * Math.sin(a) * 0, y + 0.64 * s * (1 - 0.6 * loss), z, 0.05, 0.36, 0.03, 2.8, 0.05 + 0.02 * Math.random(), 0.085);
 			}
 			for (let i = nb; i < 3; i++) beams[i].visible = false;
-			for (const m of game.men) { const mv = m.st === 1, at_ = game.at(m.x, m.z), y = ease(m, '_y', game.s.b[at_] + Math.min(0.05, game.s.h[at_]), 10), hit = m.n1 ? Math.max(0, 1 - age(m.n1) * 5) : 0; m.w = (m.w ?? 0) + (mv ? dt * 1.2 : 0); let d = Math.atan2(m.d, m.c) - (m._a ?? 0); d -= 6.28319 * Math.round(d / 6.28319); m._a = m._a === undefined ? Math.atan2(m.d, m.c) : m._a + d * Math.min(1, dt * 7); const face = ease(m, '_s', mv ? 0 : 1, 6), rx = 0.18 * hit, w = -m._a + Math.PI / 2 * face, X = m.x + Math.cos(m._a) * 0.06 * hit, Z = m.z + Math.sin(m._a) * 0.06 * hit; /* they walk sideways and turn to whom they fight */ f.men.add(X, y + 0.004, Z, 1.95, eul(rx, w, 0), 0, hit, 1, mv ? m.w + 0.01 : 0); f.cap.add(X, y + 0.133, Z, 1.7, eul(-0.42 + rx, w + Math.PI, 0), 0.2, 0.9, 0, 0); }
-			if (!guest) this.land(game, dt, houses, own); for (const k in f) f[k].end(); this.end();
+			if (!guest) this.land(game, dt, houses, own); this.also?.(f); for (const k in f) f[k].end(); this.end();
 		},
 		/** the border of the land, the plots that are to be had */
 		land(game, dt, houses, own) {
