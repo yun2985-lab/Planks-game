@@ -1,8 +1,9 @@
 // The city of sand: plots around the castle, what is built on them, how one helps the next, how a village becomes an empire.
 import { CX, CZ, cl, ci, cj, round } from './grid.js';
 import { SHOP, away } from './game.js';
-/** where the plots lie, seen from the middle of the castle: a ring of twelve, each has two neighbours; the last five lie towards the sea */
-export const PLOTS = [[0, 1.90], [0.8227, 1.425], [-0.8227, 1.425], [1.6454, 0.95], [-1.6454, 0.95], [1.6454, 0], [-1.6454, 0], [1.6454, -0.95], [-1.6454, -0.95], [0.8227, -1.425], [-0.8227, -1.425], [0, -1.90]], NEXT = PLOTS.map(([x, z], i) => PLOTS.map((q, j) => j !== i && (q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < 1 ? j : -1).filter(j => j >= 0)), /** the edge of a plot from its middle */ EDGE = 0.475, FIRST = 9;
+/** where the plots lie, seen from the middle of the castle: a ring of twelve, six more beside it; then those that need land won from the sea */
+export const PLOTS = [[0, 1.90], [0.8227, 1.425], [-0.8227, 1.425], [1.6454, 0.95], [-1.6454, 0.95], [1.6454, 0], [-1.6454, 0], [1.6454, -0.95], [-1.6454, -0.95], [0.8227, -1.425], [-0.8227, -1.425], [0, -1.90], [2.4681, 1.425], [-2.4681, 1.425], [2.4681, 0.475], [-2.4681, 0.475], [2.4681, -0.475], [-2.4681, -0.475],
+	[2.4681, -1.425], [-2.4681, -1.425], [1.6454, -1.90], [-1.6454, -1.90], [0.8227, -2.375], [-0.8227, -2.375], [2.4681, -2.375], [-2.4681, -2.375], [0, -2.85], [1.6454, -2.85], [-1.6454, -2.85], [0.8227, -3.325], [-0.8227, -3.325], [2.4681, -3.325], [-2.4681, -3.325], [0, -3.80], [1.6454, -3.80], [-1.6454, -3.80], [0.8227, -4.275], [-0.8227, -4.275], [0, -4.75]], /** so many are there from the beginning */ OLD = 18, NEXT = PLOTS.map(([x, z], i) => PLOTS.map((q, j) => j !== i && (q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < 1 ? j : -1).filter(j => j >= 0)), /** the edge of a plot from its middle */ EDGE = 0.475, FIRST = 9;
 /** What can be built. n: name, w: what it does, c: price, H: height, r: how much room, hard, sea: only on the side of the sea, late: from which age on, max: how many */
 export const HOUSE = [
 	{ k: 'market', n: '조개 시장', w: '14초마다 조개를 벌어 와요', c: 6, H: 0.54, r: 0.32, hard: 0.9 }, { k: 'forge', n: '모래 공방', w: '손이 빨라지고 물막이·도구가 싸져요', c: 7, H: 0.64, r: 0.31, hard: 1.0 }, { k: 'school', n: '모래 도서관', w: '경험치를 더 많이 얻어요', c: 7, H: 0.68, r: 0.32, hard: 1.0 }, { k: 'light', n: '모래 등대', w: '재해를 일찍 알리고 벼락을 대신 맞아요', c: 6, H: 1.20, r: 0.25, hard: 1.1 },
@@ -16,7 +17,7 @@ export const city = {
 	/** what a building asks for now; it: the one that is to grow */
 	rent(p, i, it) { const q = HOUSE[i], c = it ? Math.ceil(q.c * (0.55 + 0.45 * it.lv)) : q.c + this.houses().length; return Math.max(2, c - (p.has.plan ? 2 : 0)); },
 	/** May p build i on plot n? */
-	site(i, n) { const q = this.parts[FIRST + n], S = HOUSE[i]; if (!q || !S) return false; if (q.hp > 0) return q.b === i && q.lv < 3; return !(S.sea && n < 7) && !(S.late > this.era) && !(S.max && this.houses().filter(h => h.b === i).length >= S.max); },
+	site(i, n) { const q = this.parts[FIRST + n], S = HOUSE[i]; if (!q || !S) return false; if (q.hp > 0) return q.b === i && q.lv < 3; return !(S.sea && PLOTS[n][1] > -0.9) && (n < OLD || !!this.open?.[n]) && !(S.late > this.era) && !(S.max && this.houses().filter(h => h.b === i).length >= S.max); },
 	/** how many neighbours a plot has that stand */
 	near(n) { let k = 0; for (const j of NEXT[n]) if (this.parts[FIRST + j].hp > 0) k++; return k; },
 	/** how strong one building is: its size, its neighbours, the wonder */
@@ -40,7 +41,7 @@ export const city = {
 	march(dt) {
 		const s = this.s; for (let i = this.men.length; i--;) { const m = this.men[i]; let q = m.h >= 0 ? this.parts[FIRST + m.h] : null; if (q && (!(q.hp > 0) || q.b !== 4)) { m.h = -1; q = null; } m.t += dt; m.cd -= dt; const X = q ? CX + q.x : CX, Z = q ? CZ + q.z : CZ - 0.62; let b = 6.5, e = null; for (const c of this.crabs) { if (c.st > 2) continue; const u = (c.x - X) * (c.x - X) + (c.z - Z) * (c.z - Z), v = u + 0.4 * ((c.x - m.x) * (c.x - m.x) + (c.z - m.z) * (c.z - m.z)); if (u < 6.8 && v < b) { b = v; e = c; } } const row = this.men.length > 15 ? 7 : 5, k = q ? i % 3 - 1 : i % row - (row >> 1), tx = e ? e.x : X + k * 0.31, tz = e ? e.z : Z - 0.42 - (q ? 0 : 0.27 * (Math.floor(i / row) % (row - 2))), dx = tx - m.x, dz = tz - m.z, d = Math.sqrt(dx * dx + dz * dz) + 1e-6, near = e ? 0.19 + (e.k === 2 ? 0.16 : 0) : 0.05, h = s.h[this.at(m.x, m.z)];
 			if (d > near) { let v = (e ? 0.66 : 0.40) * dt * (h > 0.05 ? 0.5 : 1); const nx = m.x + dx / d * v, nz = m.z + dz / d * v, stop = this.parts.find(p => p.hp > 0 && away(p, nx - CX, nz - CZ) < 0.06); if (stop) { const ox = m.x - CX - stop.x, oz = m.z - CZ - stop.z, l = Math.sqrt(ox * ox + oz * oz) + 1e-6, sg = ox * dz - oz * dx > 0 ? 1 : -1; /* round about it */ m.x += (ox * 0.35 - oz * sg) / l * v; m.z += (oz * 0.35 + ox * sg) / l * v; } else { m.x = nx; m.z = nz; } m.c = dx / d; m.d = dz / d; m.st = 1; } else { m.st = e ? 2 : 0; if (e) { m.c = dx / d; m.d = dz / d; if (m.cd <= 0) { m.cd = 1.0; m.n1 = this.n; const o = this.p[m.p]?.on ? this.p[m.p] : null; this.beat(e, o ? this.grade(o) : 1, o); this.say({ k: 'stab', x: e.x, z: e.z, m }); } } }
-			if (h > 0.10) { m.x = cl(m.x + 0.3 * dt * s.u[this.at(m.x, m.z)], -4.2, 4.2); m.z = cl(m.z + 0.3 * dt * s.v[this.at(m.x, m.z)], -2.6, 3.7); } }
+			if (h > 0.10) { m.x = cl(m.x + 0.3 * dt * s.u[this.at(m.x, m.z)], -4.2, 4.2); m.z = cl(m.z + 0.3 * dt * s.v[this.at(m.x, m.z)], this.brink(m.x), 3.7); } }
 	}
 };
 void ci; void cj;

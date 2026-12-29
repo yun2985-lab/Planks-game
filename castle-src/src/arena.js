@@ -21,6 +21,7 @@ export function makeArena(c) {
 		const n = L.length; if (!n) return; port = W < H; /* three signs fit beside the clock: so nothing hides the castle over there */ const few = port && n < 4 && W >= 350; document.body.classList.toggle('few', few); const top = Math.max(0, $('#back').getBoundingClientRect().top - 12), gap = n > 5 || few ? 4 : 6, x0 = port ? few ? 64 : 66 : 232, x1 = port ? few ? W - (W < 375 ? 90 : 98) : W - 11 : W - 212, w = Math.floor(Math.min(94, (x1 - x0 - gap * (n - 1)) / n)), y = top + (port ? few ? 69 : W < 375 ? 86 : 97 : 11); L.forEach((q, i) => { q.x = x1 - w - (n - 1 - i) * (w + gap); q.y = y; q.w = w; q.h = 24; q.key = ''; }); wy = port ? few ? top + 103 : y + 34 : top + 106; warnBox.style.top = wy + 'px';
 	}
 	const card = i => L.find(q => q.f.id === i), middle = i => { const q = card(i); return q ? [q.x + q.w / 2, q.y + q.h / 2] : c.castle(); };
+	/** the sign of i's castle */ A.sign = i => card(i)?.e ?? null;
 	function tapped(f) { if (!D) return; c.sound.start(); if (D.seat.dead || D.over) { if (f.alive || D.over) { c.sound.tap(); c.watch(f.id); } return; } if (!f.alive) return; c.sound.tap(); c.buzz(10); const k = D.target(f.id); c.say(k === f.id ? `이제 ${f.name}만 노려요\n다시 누르면 자동으로 골라요` : '상대를 자동으로 골라요', 1.5); mem.set('cs-aim', 1); }
 	/** a sticker flies from one castle to another */
 	A.fly = m => {

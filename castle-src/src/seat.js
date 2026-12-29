@@ -1,12 +1,11 @@
 // One castle of a duel. What its owner does well turns into waves, crabs and rain for somebody else; what the others send comes in here.
-import { Game, CRAB, RIVAL } from './game.js';
+import { Game, CRAB, RIVAL, might } from './game.js';
 /** what flies over. n: what it is called, i: its picture, own: what the sender is told, 'to' stands for the name */
 export const FLY = { back: { n: '튕긴 파도', i: 33 }, spit: { n: '고래 파도', i: 11 }, rage: { n: '복수의 파도', i: 33 }, surf: { n: '큰 파도', i: 33 }, trio: { n: '연속 파도', i: 34 }, gang: { n: '게 떼', i: 35 }, king: { n: '대왕게', i: 23 }, rain: { n: '소나기', i: 36 }, ink: { n: '먹물', i: 37 }, thief: { n: '갈매기 도둑', i: 38 }, fairy: { n: '요정 파도', i: 33 }, loot: { n: '훔친 조개', i: 22 }, gift: { n: '응원 조개', i: 22 }, army: { n: '상륙 부대', i: 71 }, home: { n: '돌아온 부대', i: 66 } };
 /** these harm nobody */
 export const KIND = new Set(['loot', 'gift', 'home']);
 export const WAVES_ = new Set(['back', 'spit', 'rage', 'surf', 'trio', 'fairy']), BASKET = 5;
-/** how high a wave is that is worth its price; it grows with the day like the sea's own waves */
-export const might = t => 0.195 + 0.145 * Math.min(1.3, Math.max(0, t - 20) / 225);
+export { might } from './game.js';
 export class Seat {
 	/** o: { sea, seed, id, level, name }; out(message): goes to the others */
 	constructor(o, out) { this.id = o.id; this.out = out; this.g = new Game({ sea: o.sea, seed: o.seed, me: o.id, humans: 8, level: o.level, vs: true }); this.combo = 0; this.best = 0; this.basket = 0; this.falls = 0; this.last = -1; this.lastT = -99; this.dead = false; this.sent = this.got = this.held = 0; this.no = 0; this.spat = -99; }

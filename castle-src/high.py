@@ -20,7 +20,7 @@ async def main():
         along="(z,t)=>T.game.along(Array.from({length:12},(_,i)=>{const x=-1.1+.2*i; return [x,z+(x/1.8)**4*.14];}),t)"; HI=lambda z,t:E(f"[-.25,-.19,-.12,-.06,0,.06,.12,.19,.25].map(o=>({along})({z}+o,{t}))")
         for k in range(N): w=await stroke(-.01,k%2,OUT and k in(1,)); h=await HI(-.01,0); print(f'wall, stroke {k+1}: finger off by {w[1]} px, the label says "{w[0]}" -> {max(h)*100:.0f} cm'); 
         if OUT: await pic()
-        await g.tap('.op:nth-child(2)')
+        await g.tap('.op:nth-child(3)')
         for k in range(N): w=await stroke(-.75,k%2,OUT and k in(1,)); h=await HI(-.75,1); print(f'ditch, stroke {k+1}: finger off by {w[1]} px, the label says "{w[0]}" -> {max(h)*100:.0f} cm deep')
         if OUT: await pic(); import cv2,numpy as np; cv2.imwrite(OUT,np.hstack(I),[1,90])
         await b.close()

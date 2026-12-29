@@ -163,6 +163,23 @@ def plusp(x):
     for w,c in((25,NAVY),(15,(.36,.86,.42))):
         x.set_source_rgb(*c); x.set_line_width(w); x.move_to(126,86); x.line_to(126,130); x.move_to(104,108); x.line_to(148,108); x.stroke()
 I+=[item('worker',140),item('soldier',148),item('troop',156),item('cannon',152),item('spike',150),disc('soldier',(.62,.80,1),(.24,.46,.86),112),edge(over(edge(small('mending',128,-12,-4),0,0),vec(plusp))),item('raiders',156)]
+def isletp(x): # an islet that grows where sand is poured
+    bold(x,lambda:(x.new_path(),x.move_to(13,120),x.curve_to(18,94,142,94,147,120),x.curve_to(142,150,18,150,13,120),x.close_path()),(.20,.66,.86))
+    x.new_path(); x.move_to(18,128); x.curve_to(30,110,50,104,62,92); x.curve_to(74,82,88,82,100,94); x.curve_to(112,106,132,112,142,128); x.curve_to(120,142,40,142,18,128); x.close_path(); x.set_source(grad(0,84,0,140,(0,(.98,.87,.64)),(1,(.84,.66,.42)))); x.fill_preserve(); x.set_source_rgb(*NAVY); x.set_line_width(4.2); x.stroke()
+    x.new_path(); x.move_to(66,46); x.curve_to(70,62,70,78,64,96); x.line_to(98,96); x.curve_to(92,78,90,62,90,46); x.close_path(); x.set_source_rgb(.97,.85,.60); x.fill_preserve(); x.set_source_rgb(*NAVY); x.set_line_width(3.6); x.stroke()
+def outp(x): # it grows to both sides
+    for w,c in((19,NAVY),(10.5,(.36,.86,.42))):
+        x.set_source_rgb(*c); x.set_line_width(w)
+        for a,b in((52,19),(108,141)): e=1 if b>a else -1; x.move_to(a,126); x.line_to(b,126); x.move_to(b-15*e,112); x.line_to(b,126); x.line_to(b-15*e,140)
+        x.stroke()
+I+=[edge(over(over(vec(isletp),edge(small('tipped',86,14,-34),1.7,0)),vec(outp)),.01)]
+def spyp(x): # a spyglass that looks to the other side
+    x.save(); x.translate(80,80); x.rotate(-.52); path=lambda a,b,h0,h1:(x.new_path(),x.move_to(a,-h0),x.line_to(b,-h1),x.line_to(b,h1),x.line_to(a,h0),x.close_path())
+    for a,b,h0,h1,c in((-66,-26,13,15,(.97,.78,.34)),(-28,14,18,20,(.62,.36,.20)),(12,58,24,28,(.97,.78,.34))):
+        path(a,b,h0,h1); x.set_source_rgb(*NAVY); x.set_line_width(11); x.stroke(); path(a,b,h0,h1); g=C.LinearGradient(0,-h1,0,h1); g.add_color_stop_rgb(0,*[min(1,v*1.18) for v in c]); g.add_color_stop_rgb(1,*[v*.74 for v in c]); x.set_source(g); x.fill()
+    x.save(); x.translate(58,0); x.scale(.42,1); x.arc(0,0,28,0,6.3); x.restore(); x.set_source_rgb(.55,.88,1); x.fill_preserve(); x.set_source_rgb(*NAVY); x.set_line_width(5); x.stroke(); x.restore()
+    for a in(-.9,-.45,0.): x.set_source_rgb(*NAVY); x.set_line_width(13); r0,r1=74,88; w=-.52+a*.62+.28; x.move_to(80+r0*math.cos(w),80+r0*math.sin(w)); x.line_to(80+r1*math.cos(w),80+r1*math.sin(w)); x.stroke(); x.set_source_rgb(1,.86,.36); x.set_line_width(7); x.move_to(80+r0*math.cos(w),80+r0*math.sin(w)); x.line_to(80+r1*math.cos(w),80+r1*math.sin(w)); x.stroke()
+I+=[edge(over(np.zeros((Z,Z,4),np.float32),cv2.warpAffine(vec(spyp),np.float32([[.80,0,10],[0,.80,18]]),(Z,Z),flags=cv2.INTER_AREA)),.01)]
 print(len(I)); rows=(len(I)+7)//8; S=np.zeros((rows*Z,8*Z,4),np.float32)
 for i,o in enumerate(I): S[i//8*Z:i//8*Z+Z,i%8*Z:i%8*Z+Z]=o
 a=S[...,3:]; o=np.where(a>1e-4,S[...,:3]/np.maximum(a,1e-4),0); u=(np.clip(np.concatenate([o,a],-1),0,1)*255+.5).astype(np.uint8); cv2.imwrite('/tmp/w/icons.png',u); from PIL import Image; Image.fromarray(u[...,[2,1,0,3]]).save('/home/claude/sand/assets/icons.webp',quality=82,method=6); bg=np.zeros_like(S[...,:3])+np.float32([.62,.66,.52]); cv2.imwrite('/tmp/w/icons.jpg',((bg*(1-a)+S[...,:3])*255).astype(np.uint8))
