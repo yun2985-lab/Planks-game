@@ -25,7 +25,7 @@ export class Seat {
 			case 'beaten': if (this.g.done || e.p < 0) break; if (e.c.k === 2) { if (e.c.foe < 0) L.push({ k: 'king', a: this.send('king') }); } else if (e.c.foe < 0 && ++this.basket >= BASKET) { this.basket = 0; L.push({ k: 'gang', a: this.send('gang', -1, 3) }); } break;
 			case 'spout': if (this.g.t - this.spat > 18) { this.spat = this.g.t; L.push({ k: 'spit', a: this.send('spit', -1, might(this.g.t) * (0.48 + 0.10 * e.it.lv)) }); } break;
 			case 'part': if (!this.g.done && e.i > 0 && this.falls++ < 3) L.push({ k: 'rage', a: this.send('rage', this.last) }); break;
-			case 'send': L.push({ k: 'sent', a: this.send(e.w) }); break;
+			case 'send': L.push({ k: 'sent', a: this.send(e.w,e.to ?? -1) }); break;
 			case 'sail': this.sailing = e.q; L.push({ k: 'sail', a: this.send('army', e.q.to < 8 && e.q.to !== this.id ? e.q.to : -1), q: e.q }); this.sailing = null; break;
 			/* a boat that had landed here has done what it came for: those who are left go home, or nobody does */ case 'spent': if (e.f !== RIVAL && e.f >= 0) this.out({ k: 'a', f: this.id, t: e.f, w: 'home', v: e.n, n: e.v, r: e.q.msg, g: e.q.n0, id: this.id * 1000 + this.no++ % 1000, back: 1 }); break;
 			case 'mirror': { const a = { ...e.a.raw, f: this.id, t: e.a.from, back: 1 }; this.post(a); L.push({ k: 'mirror', a }); break; }

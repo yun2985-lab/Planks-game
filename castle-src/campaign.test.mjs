@@ -76,3 +76,34 @@ assert.equal(after.sum(),arch.sum());
 assert.equal(after.territories[0].slot,4);
 assert.deepEqual(after.rivals.map(r=>r.slot??r.no),[1,6,2]);
 console.log('Passed: legacy layout, scouting, capture, expansion and map restore');
+
+// An explicit attack must never fall back to another live island.
+const {KIND_OF}=await import('./src/game.js');
+const {Seat}=await import('./src/seat.js');
+const battle=new Game(options);
+const foe=battle.settle(), captain=battle.p[0];
+const cast=(id,to,name)=>({k:'cast',p:id,x:to,z:0,i:KIND_OF[name]});
+captain.shells=60;
+battle.act(cast(0,foe.no,'rain'));
+assert.ok(foe.wet>0 && !battle.rivals[0].wet);
+battle.act(cast(0,foe.no,'trio'));
+assert.equal(battle.tides.filter(t=>t.to===foe.no).length,3);
+battle.fall_(foe);
+const money=captain.shells;
+battle.act(cast(0,foe.no,'surf'));
+assert.equal(captain.shells,money);
+assert.equal(battle.tides.length,0);
+battle.tw.port=1;
+battle.enlist(captain,null,1,0,1);
+battle.act({k:'w',p:0,x:0,z:0,i:0,a:foe.no});
+assert.equal(battle.troop(captain),1);
+const sent=[];
+const seat=new Seat({...options,id:1},m=>sent.push(m));
+for(const [to,name] of [[0,'surf'],[2,'thief'],[3,'ink'],[4,'gang'],[5,'trio'],[6,'rain']]){
+    seat.p.shells=50;
+    seat.g.act(cast(1,to,name));
+    seat.read(seat.g.events.splice(0));
+    assert.equal(sent.at(-1).t,to);
+    assert.equal(sent.at(-1).w,name);
+}
+console.log('Passed: directed magic and troops, stale targets, six duel attacks including player zero');
