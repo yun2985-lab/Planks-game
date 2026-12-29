@@ -1,3 +1,4 @@
+import { campaign } from './campaign.js';
 import * as THREE from 'three';
 import { makeStage } from './stage.js';
 import { U, CSS, HUES, VER, cl, sst, hourOf } from './air.js';
@@ -53,7 +54,7 @@ canvas.addEventListener('pointerdown', e => {
 	begin_(e);
 });
 /** Is the island on the other side meant? */
-const yonder = (px, py) => { if (!sight_ || view.mode !== 3) return false; ND.set(px / W * 2 - 1, 1 - py / H * 2); ray.setFromCamera(ND, cam); const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -0.02) return true; return o.z + d.z * (0.3 - o.y) / d.y > 7.6; }, /** a look at it from near by, for a while */ visit = (on, no = 0) => { if (on && no && view.over > 0 && view.who !== no) { view.who = no; view.over = 16; glide(); sound.gust(0); return; } if (on === view.over > 0 || on && (page !== 'play' || view.end || !(duel ? sight_ : game.rivals.length))) return; glide(); view.over = on ? 16 : 0; view.who = on ? no : 0; $('#homeward').hidden = !on; document.body.classList.toggle('yond', on); if (on) { sound.gust(0); far = 1; } };
+const yonder = (px, py) => { if (!sight_ || view.mode !== 3) return false; ND.set(px / W * 2 - 1, 1 - py / H * 2); ray.setFromCamera(ND, cam); const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -0.02) return true; return o.z + d.z * (0.3 - o.y) / d.y > 7.6; }, /** a look at it from near by, for a while */ visit = (on, no = 0) => { if (on && no && view.over > 0 && view.who !== no) { view.who = no; view.over = 16; glide(); sound.gust(0); return; } if (on === view.over > 0 || on && (page !== 'play' || view.end || !(duel ? sight_ : (game.rivals.length || game.territories.length)))) return; glide(); view.over = on ? 16 : 0; view.who = on ? no : 0; $('#homeward').hidden = !on; document.body.classList.toggle('yond', on); if (on) { sound.gust(0); far = 1; } };
 /** a finger on something that rages: the whirl is pushed away, a stone that is going to fall is cooled */
 function meet(px, py, r) { /* the great ones first: where they are to be seen, not where they stand */ { let k = 1, f = null; for (const b of game.beasts) { if (b.st > 7) continue; const at = b.k === 'kraken' ? b.arms.filter(a => a.st === 3).map(a => [a._x ?? a.x, sand(cl(a.x, -4.3, 4.3), cl(a.z, -7, 3.8)) + 0.2, a._z ?? a.z, a.x, a.z, 62]) : [[...S.brood.spot(b), b.x, b.z, b.k === 'ufo' ? 78 : 74]]; for (const [x, y, z, X, Z, w] of at) { const [a, c] = onGlass(x, y, z), v = Math.hypot(a - px, c - py) / (w * Math.max(0.8, Math.min(W, H) / 390)); if (v < k) { k = v; f = [X, Z]; } } } if (f) { order({ k: 'h', p: game.me, i: 4, x: cm(f[0]), z: cm(f[1]) }); buzz(12); return true; } } const d = game.D.find(d => d.k === 'twist' && d.on === 2 && !d.gone); if (d) { const y = sand(d.x, d.z), [x, a] = onGlass(d._x ?? d.x, y, d._z ?? d.z), [, b] = onGlass(d._x ?? d.x, y + 1.9, d._z ?? d.z); if (Math.abs(x - px) < 46 + (a - py) * 0.12 && py < a + 26 && py > b - 10) { order({ k: 'h', p: game.me, i: 2, x: cm(d.x), z: cm(d.z) }); buzz(10); return true; } } let k = (r + 16) ** 2, f = null; for (const q of game.fire) { if (q.c > 1) continue; const [x, y] = onGlass(q.x, sand(q.x, q.z), q.z), v = (x - px) ** 2 + ((y - py) * 1.3) ** 2; if (v < k) { k = v; f = q; } } if (!f) return false; order({ k: 'h', p: game.me, i: 3, x: cm(f.x), z: cm(f.z) }); buzz(10); return true; }
 /** the finger starts to draw or to carry */
@@ -285,7 +286,7 @@ function events() {
 			case 'beaten_': if (play) { sound.lost(); say('부대가 모두 부서졌어요\n더 모아서 다시 보내요', 1.9, true); } break;
 			case 'far': yard(q.x, q.z, (X, Y, Z) => { spray.crumbs(X, Y + 0.12, Z, 16, 0.7, 0.8); spray.dust(X, Y + 0.05, Z, 3, 0.1, 0.13, 0.3); }, q.R); if (play && R() < 0.5) sound.clash(0); break;
 			case 'took_': flagsWon++; yard(0, 0, (X, Y, Z) => { for (let i = 0; i < 9; i++) { const a = R() * 6.28; spray.dust(X + Math.sin(a) * 0.9, Y + 0.6 * R() + 0.2, Z + Math.cos(a) * 0.9, 6, 0.5, 0.3, 0.5); glow.spark(X + Math.sin(a) * 0.8, Y + 1.2 + R(), Z + Math.cos(a) * 0.8, 9, 0.3, i % 2 ? GOLD : ICY, 0.09, 1.2, 1.2); } }, q.R); if (play && q.hp > 0) { sound.seize(); shout('깃발을 뺏었어요!', 1.9, true); say(`${q.R.no}번 적의 성이 ${Math.round(q.hp * 100)}%로 무너졌어요`, 2, true); buzz([30, 50, 30, 50, 120]); } break;
-			case 'conquered': if (play) { sound.era(); shine = 0.8; shout(`${q.R.no}번 적 섬 점령!`, 2.4, true); const T0 = game; setTimeout(() => { if (game === T0 && page === 'play') say('섬에서 조개를 보내와요\n곧 더 센 적이 나타나요', 2.4, true); }, 1700); for (let i = 0; i < 7; i++) setTimeout(() => { if (game === T0) glow.rocket(ISLE.x + (R() - 0.5) * 5, 0.8, ISLE.z + (R() - 0.5) * 3, 0, 0.7 + 0.4 * R()); }, 420 * i); buzz([40, 60, 40, 60, 40, 60, 160]); } break;
+			case 'conquered': if (play) { queueMicrotask(checkpoint); sound.era(); shine = 0.8; shout(`${q.R.no}번 적 섬 점령!`, 2.4, true); const T0 = game; setTimeout(() => { if (game === T0 && page === 'play') say('섬에서 조개를 보내와요\n곧 더 센 적이 나타나요', 2.4, true); }, 1700); for (let i = 0; i < 7; i++) setTimeout(() => { if (game === T0) glow.rocket(ISLE.x + (R() - 0.5) * 5, 0.8, ISLE.z + (R() - 0.5) * 3, 0, 0.7 + 0.4 * R()); }, 420 * i); buzz([40, 60, 40, 60, 40, 60, 160]); } break;
 			case 'home': if (play) { sound.home(); if (mine) { say(`병사 ${q.n}명이 돌아왔어요${q.v ? `\n조개 +${q.v}` : ''}`, 1.6, true); if (hand.tab === 7) mark(); } } break;
 			case 'news': if (play && mine) { if (q.n > 0) { sound.seize(); shout('깃발을 뺏었어요!', 1.8, true); say(`${who_(q.from)}의 성이 크게 무너졌어요${q.v ? `\n조개 ${q.v}개를 싣고 와요` : ''}`, 2.2, true); buzz([30, 50, 30, 50, 120]); } else { sound.lost(); say(`${who_(q.from)}의 섬에서\n부대가 막혔어요`, 1.8, true); } } break;
 			case 'tribute': if (play) { $('#purse').classList.remove('hop'); void $('#purse').offsetWidth; $('#purse').classList.add('hop'); } break;
@@ -362,10 +363,10 @@ const CH = []; function chips(dt) {
 }
 /** the war: how the island over there fares, how many soldiers stand ready, which boats are coming */
 const IS = [], signOf = no => IS.find(e => !e.hidden && e.no === no) ?? null, AIM = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.500"/><path d="M12 1.500v6M12 16.500v6M1.500 12h6M16.500 12h6"/></svg>';
-function isles() {
+function isles() { showTerritories(game);
 	const g = game, L = duel || view.end ? [] : g.rivals, a = aimed(); while (IS.length < L.length) { const e = document.createElement('button'); e.className = 'foe'; e.innerHTML = `<em class="aim">${AIM}</em><span class="nm">적</span><b></b><i><u></u></i><s></s>`; e.onclick = () => { sound.start(); sound.tap(); if (view.over > 0 && view.who === e.no) visit(false); else visit(true, e.no); }; $('#isles').append(e); IS.push(e); }
 	IS.forEach((e, i) => { const R = L[i]; e.hidden = !R; if (!R) return; if (e.no !== R.no) { e.no = R.no; e.seen = R.hp; e.style.setProperty('--c', hueOf(R.no)); e.children[1].dataset.n = R.no; e.setAttribute('aria-label', `${R.no}번 적 섬 보기`); e.classList.remove('new'); void e.offsetWidth; e.classList.add('new'); } const won = R.hp <= 0, v = Math.round(R.hp * 100); if (R.hp < e.seen - 0.012) { e.seen = R.hp; e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); clearTimeout(e.calm); e.calm = setTimeout(() => e.classList.remove('hit'), 420); } else if (R.hp > e.seen) e.seen = R.hp; e.classList.toggle('won', won); e.classList.toggle('next', !won && (view.over > 0 ? view.who : a) === R.no && L.length > 1); set(e.children[1], won ? '우리 땅' : '적'); set(e.children[2], won ? '' : String(v)); e.children[3].className = v < 40 ? 'bad' : v < 65 ? 'mid' : ''; e.children[3].firstChild.style.transform = `scaleX(${won ? 1 : R.hp.toFixed(3)})`; const n = R.H.filter(q => q.own >= 0).length; e.children[4].hidden = won || !(R.wall <= OPEN || n); set(e.children[4], n ? `건물 ${n}/${R.H.length}` : '성벽 뚫림'); });
-	/* what is to be read while one looks at it from near by */ const on = view.over > 0 && page === 'play' && !view.end, y = $('#yon'); y.hidden = !on; if (!on) return; const f = duel?.F[facing], R = duel ? null : g.rivals.find(R => R.no === (view.who || a)), n = g.troop(me()); if (!f && !R) { y.hidden = true; return; } y.style.setProperty('--c', f ? CSS[f.id] : hueOf(R.no)); set($('#yn'), f ? f.name : `${R.no}번 적 섬`); set($('#yh'), f ? `성 ${Math.round(f.hp * 100)}%` : R.hp <= 0 ? '우리 땅이에요' : `성 ${Math.round(R.hp * 100)}%`); $('#yw').hidden = !!f || R.hp <= 0; if (R && R.hp > 0) { const k = R.H.filter(q => q.own >= 0).length; set($('#yw'), `${R.wall > OPEN ? `성벽 ${Math.round((R.wall - OPEN) / (1 - OPEN) * 100)}%` : '성벽이 뚫렸어요'} · 빼앗은 건물 ${k}/${R.H.length}`); } const s = $('#strike'); s.hidden = !n || !(g.town('port') > 0) || g.done || !!R && R.hp <= 0; set(s, `병사 ${n}명 보내기`);
+	/* what is to be read while one looks at it from near by */ const on = view.over > 0 && page === 'play' && !view.end, y = $('#yon'); y.hidden = !on; if (!on) return; const f = duel?.F[facing], R = duel ? null : g.rivals.find(R => R.no === (view.who || a)) ?? g.territories.find(R => R.no === view.who), n = g.troop(me()); if (!f && !R) { y.hidden = true; return; } y.style.setProperty('--c', f ? CSS[f.id] : R.hp <= 0 ? CSS[0] : hueOf(R.no)); set($('#yn'), f ? f.name : R.hp <= 0 ? `${R.no}번 점령지` : `${R.no}번 적 섬`); set($('#yh'), f ? `성 ${Math.round(f.hp * 100)}%` : R.hp <= 0 ? '우리 땅이에요' : `성 ${Math.round(R.hp * 100)}%`); $('#yw').hidden = !!f || R.hp <= 0; if (R && R.hp > 0) { const k = R.H.filter(q => q.own >= 0).length; set($('#yw'), `${R.wall > OPEN ? `성벽 ${Math.round((R.wall - OPEN) / (1 - OPEN) * 100)}%` : '성벽이 뚫렸어요'} · 빼앗은 건물 ${k}/${R.H.length}`); } const s = $('#strike'); s.hidden = !n || !(g.town('port') > 0) || g.done || !!R && R.hp <= 0; set(s, `병사 ${n}명 보내기`);
 }
 const WS = { folk: $('#folkq'), men: $('#menq'), boats: $('#boats'), a: $('#capA'), b: $('#capB') };
 /** a bar for each great beast: its name, how much it still bears */
@@ -410,16 +411,16 @@ function teach(dt) {
 function listen(dt) { const g = seen(), s = g.s, play = page === 'play'; if ((seaAt -= dt) > 0) return; seaAt = 0.07; let r = 0, run = 0, back = 0, p = 0, w = 0; for (let j = 60; j < 176; j += 5) for (let i = 4; i < 142; i += 6) { const n = j * 146 + i, h = s.h[n]; if (h < 0.004) continue; const v = 0.5 * (s.v[n] + s.v[n - 146]), k = Math.min(h, 0.2) * Math.abs(v); if (v > 0.25) { run += k; p -= k * (i - 72) / 72; w += k; } else if (v < -0.2) back += k; r += s.hit[n]; } run = cl(run / 9, 0, 1); back = cl(back / 9, 0, 1); let big = 0; for (const q of g.K) { const a = (g.t - q.t - 3.6) / (q.w + 0.7); big = Math.max(big, q.H / 0.32 * Math.exp(-a * a)); } roar += (cl(big, 0, 1) - roar) * 0.3; if (page === 'play') { sound.sea(roar * 0.85, run, back, w > 0 ? p / w : 0); sound.rain(Math.min(1, g.rain)); const gl_ = gale(g, g.t), tw = g.D.find(d => d.k === 'twist' && d.on === 2 && !d.gone), fi = g.D.some(d => d.k === 'fire' && g.t > d.t - 1 && g.t < d.e - 1); sound.storm(Math.max(Math.abs(gl_) * 0.9, tw ? 0.45 + 0.3 * (tw.hp ?? 1) : 0), tw ? panOf(tw.x) : gl_, Math.min(1, tremor(g, g.t) + (fi ? 0.22 : 0))); } hitAt -= 0.07; if (play && r > 0.9 && hitAt < 0) { hitAt = 0.5 + 0.4 * R(); const k = cl(r / 7, 0.15, 1); sound.splash(k, w > 0 ? p / w : 0); view.shake = Math.max(view.shake, 0.30 + 0.62 * k * (0.5 + roar)); } }
 
 // ---------- pages
-function go(o) { sound.start(); box.fresh(); awake(true); hold(); if (!settled && !trial && pr < PR) dots(Math.min(PR, pr * 1.25), fine); watch = -1; game = duel ? duel.seat.g : new Game({ sea: S.sea, ...o }); page = 'play'; document.body.className = 'play' + (duel ? ' vs' : MP.on ? ' team' : ''); $('#faces').hidden = true; known = !TEST && !!mem.get('cs-ok2'); pick.reset(); begin(); glideIn(); size(); view.first = false; }
+function go(o, restored = null) { sound.start(); box.fresh(); awake(true); hold(); if (!settled && !trial && pr < PR) dots(Math.min(PR, pr * 1.25), fine); watch = -1; game = duel ? duel.seat.g : restored ?? new Game({ sea: S.sea, ...o }); page = 'play'; document.body.className = 'play' + (duel ? ' vs' : MP.on ? ' team' : ''); $('#faces').hidden = true; known = !TEST && !!mem.get('cs-ok2'); pick.reset(); begin(); glideIn(); size(); view.first = false; }
 const glideIn = () => { view.first = true; camera(0); const p = PL.clone(), t = TL.clone(); P0.set(p.x + 1.8, p.y * 0.55, p.z + 3.4); T0.set(t.x, t.y + 0.2, t.z + 0.8); view.ease = 1; };
 function begin() { soilWon = highest = deepest = sunk = melted = beaten_ = flagsWon = warded = drumAt = spreadAt = 0; brink = false; view.who = 0; robbed = -99; S.fresh(game); tags.names(names); acc = 0; view.first = true; view.end = view.shake = view.over = 0; $('#homeward').hidden = true; document.body.classList.remove('yond', 'build'); bub.close(); tree.hide(); hand.tab = 0; hand.pan = view.keep = null; sight_ = null; facing = -1; home(); hand.tool = 0; hand.ghost = false; hand.L = hand.sent = null; hand.house = hand.plot = -1; hand.build = false; view.town = 0; hand.put = had = 0; hand.x = 0.4; hand.z = 0.1; tab(0, true); lastTick = 99; lesson = lessonT = 0; shown = game.hp; $('#cd').hidden = true; $('#end').hidden = true; $('#say').classList.remove('on'); sayTo = 0; quiet_(); $('#pops').textContent = ''; for (const h of HL) { h.lift = undefined; const p = game.p[h.id]; h.x = p.x; h.z = p.z; } $('#lvn').textContent = duel ? `${duel.alive}명 남음` : '0:00'; endT0 = 0; letGo(); }
-function start() { names = ALONE; go({ seed: TEST ? window.SEED ?? 5 : (R() * 1e9) | 0, me: 0, humans: 1, level }); }
-function lobby() { duel?.stop(); duel = null; watch = -1; arena.close(); names = ALONE; game = new Game({ sea: S.sea, seed: TEST ? 3 : (R() * 1e9) | 0, me: -1, humans: 3, level: 1 }); game.D = []; for (const R of game.rivals) R.next = 1e9; game.comes = 1e9; game.lay(); stand(game); game.n = Math.round(16.8 / STEP); page = 'lobby'; document.body.className = 'lobby'; begin(); sound.quiet(); view.shot = -1; levels(); if (!MP?.on && !MP?.net) awake(false); const l = box.last(); $('#diary').hidden = !l; set($('#diary'), l); }
+function start() { names = ALONE; go({ seed: TEST ? window.SEED ?? 5 : (R() * 1e9) | 0, me: 0, humans: 1, level }); soloGame = game; lastSave = -1; checkpoint(); }
+function lobby() { checkpoint(); soloGame = null; duel?.stop(); duel = null; watch = -1; arena.close(); names = ALONE; game = new Game({ sea: S.sea, seed: TEST ? 3 : (R() * 1e9) | 0, me: -1, humans: 3, level: 1 }); game.D = []; for (const R of game.rivals) R.next = 1e9; game.comes = 1e9; game.lay(); stand(game); game.n = Math.round(16.8 / STEP); page = 'lobby'; document.body.className = 'lobby'; begin(); sound.quiet(); view.shot = -1; levels(); if (!MP?.on && !MP?.net) awake(false); const l = box.last(); $('#diary').hidden = !l; set($('#diary'), l); }
 /** When the page opens a wall stands already, and some friends with it. */
 function stand(g) { const s = g.s.x, C = (x, z) => [(x - X0) * 16 + 0.5, (z + 8) * 16 + 0.5], B = []; for (let i = 0; i <= 64; i++) { const f = i / 64 * 2 - 1, a = Math.abs(f); B.push([a > 0.62 ? Math.sign(f) * (1.72 + 0.10 * Math.sin((a - 0.62) * 6)) : f / 0.62 * 1.72, a > 0.62 ? CZ - 1.66 + (a - 0.62) / 0.38 * 1.6 : CZ - 1.86 + (f / 0.62) ** 4 * 0.20]); } for (let k = 0; k < 3; k++) for (const [x, z] of B) { const [i, j] = C(x, z); s.pile(i, j, 3.3, 0.0062, 0.40); if (k === 2) s.pat(i, j, 3.6, 0.35); } for (const [x, z, dx, dz] of blocksOf(B)) { const n = g.at(x, z); g.blocks.push({ id: g.no++, x, z, dx, dz, n: -900, p: 0, firm: 1, low: 0, top: g.s.b[n] - g.s.b0[n] }); } g.n = 90 * 60; const p = g.p[0]; for (const [k, x, z] of [['penguin', 0.18, -0.02], ['lamp', -1.36, -0.02], ['lamp', 1.30, 0.02], ['squid', -0.75, 0.10], ['pearl', 0.98, 0.22], ['duck', 0.98, -0.95], ['tetra', -0.52, -0.92], ['tetra', 0.30, -1.02], ['coral', -1.45, -1.25], ['coral', 1.72, -1.15], ['turtle', -2.05, 0.9], ['whale', -0.6, -2.9], ['clam', 1.62, 0.95], ['net', 0.62, -0.32], ['reed', -1.02, -0.22]]) { p.shells = 60; g.act({ k: 'i', p: 0, i: KIND_OF[k], x: cm(x), z: cm(z), a: 0 }); } for (const [i, a] of [[3, 4], [2, 3], [0, 1], [1, 2], [5, 6], [4, 5]]) { p.shells = 60; g.act({ k: 'b', p: 0, i, a, x: 0, z: 0 }); } for (const q of g.houses()) q.n = -900; for (const q of g.items) { q.n = -900; if (q.k === 'coral' || q.k === 'reed') q.full = 0.95; } B.forEach(([x, z], i) => { if (i > 4 && i < 20 && i % 2 === 0) g.peb.push({ id: g.no++, x, z, hp: 1, n: -900, p: 0 }); }); for (const b of g.blocks) b.firm = 1; g.held = true; g.slow(); for (const q of g.p) if (q.on) { q.shells = 9; q.offer = null; q.due = 0; } g.events.length = 0; }
 /** how long the best castle has stood, seconds of a game: alone and together */
 const record = v => { const k = MP.on ? 'cs-time2' : 'cs-time', a = +(mem.get(k) ?? 0) || 0; if (v > a) mem.set(k, Math.round(v * 10) / 10); return a; }; let before = 0;
-function finish() { if (duel) return fallen(); const g = game; before = record(g.t); if (g.t / PACE >= 600 && g.level + 1 > best && g.level < 30) { best = g.level + 1; mem.set('cs-best', best); opened = true; } else opened = false; letGo(); glide(); view.end = 0.001; tip(''); ui.len.hidden = true; document.body.classList.add('over'); if (g.won) { sound.win(); say('성을 지켜 냈어요!', 2.4, true); buzz([40, 60, 40, 60, 120]); if (g.level + 1 > best && g.level <= 30) { best = g.level + 1; mem.set('cs-best', best); } level = Math.min(best, g.level + 1); } else { sound.lose(); sound.fall(1); view.shake = 1.4; say(g.fell - robbed < 3 ? '적에게 성을 빼앗겼어요' : '성이 무너졌어요', 2.6, true); buzz([140, 60, 200]); level = g.level; } setTimeout(() => { if (game !== g || page !== 'play') return; $('#end').hidden = false; board(); }, 3200); }
+function finish() { if (game === soloGame) { soloGame = null; slot?.commit(null); } if (duel) return fallen(); const g = game; before = record(g.t); if (g.t / PACE >= 600 && g.level + 1 > best && g.level < 30) { best = g.level + 1; mem.set('cs-best', best); opened = true; } else opened = false; letGo(); glide(); view.end = 0.001; tip(''); ui.len.hidden = true; document.body.classList.add('over'); if (g.won) { sound.win(); say('성을 지켜 냈어요!', 2.4, true); buzz([40, 60, 40, 60, 120]); if (g.level + 1 > best && g.level <= 30) { best = g.level + 1; mem.set('cs-best', best); } level = Math.min(best, g.level + 1); } else { sound.lose(); sound.fall(1); view.shake = 1.4; say(g.fell - robbed < 3 ? '적에게 성을 빼앗겼어요' : '성이 무너졌어요', 2.6, true); buzz([140, 60, 200]); level = g.level; } setTimeout(() => { if (game !== g || page !== 'play') return; $('#end').hidden = false; board(); }, 3200); }
 function board() {
 	if (duel) return ranking();
 	const g = game, p = me(), O = g.order, two = g.people > 1, wall = p => `벽 ${(p.built * 13).toFixed(1)} m`; const fresh = g.t > before + 0.5; $('#et').textContent = `${spanOf(g.t)} 버텼어요!`; $('#stars').hidden = false; [...$('#stars').children].forEach((e, i) => e.classList.toggle('on', i < g.stars)); $('#es').textContent = `${fresh && before > 0 ? '새 기록이에요! · 전에는 ' + spanOf(before) : fresh ? '첫 기록이에요!' : '최고 기록 ' + spanOf(before)}${opened ? ` · ${g.level + 1}단계가 열렸어요` : ''}`;
@@ -461,7 +462,74 @@ function ranking() {
 // ---------- smiles for everybody
 $('#faces').innerHTML = FACES.map((f, i) => `<button aria-label="표정 ${i + 1}">${f}</button>`).join(''); let smileAt = 0; [...$('#faces').children].forEach((e, i) => { e.onclick = () => { const n = performance.now(); if (n < smileAt) return; smileAt = n + 900; $('#faces').hidden = true; duel ? duel.emoji(i) : MP.emoji(i); }; }); $('#smile').onclick = () => { sound.start(); sound.tap(); $('#faces').hidden = !$('#faces').hidden; };
 const levels = () => { const r = +(mem.get('cs-time') ?? 0) || 0; $('#rec').hidden = !r; set($('#rec'), `최고 기록 ${spanOf(r)}`); level = cl(level, 1, best); $('#lvt').textContent = `${level}단계`; $('#lvd').disabled = level <= 1; $('#lvu').disabled = level >= best; $('#lvl').hidden = best < 2; }; $('#lvd').onclick = () => { level--; levels(); sound.start(); sound.tap(); }; $('#lvu').onclick = () => { level++; levels(); sound.start(); sound.tap(); };
-$('#go').onclick = start; $('#again').onclick = () => MP.on ? MP.again() : duel ? alone() : start(); $('#vs').onclick = () => { sound.start(); MP.way(0); }; $('#co').onclick = () => { sound.start(); MP.way(1); }; $('#now').onclick = () => MP.room.mode === 1 ? MP.local(3) : alone(); /* back to where one chooses a game */ const out_ = () => { lobby(); if (!MP.room.net) MP.room.show('off'); }; $('#back').onclick = () => MP.on ? MP.back() : out_(); $('#home').onclick = () => MP.on ? MP.home() : out_(); $('#eye').onclick = () => { sound.start(); sound.tap(); look(view.mode + 1); }; $('#snd').onclick = () => { sound.start(); const o = sound.toggle(); $('#snd').classList.toggle('mute', !o); $('#snd').setAttribute('aria-label', o ? '소리 끄기' : '소리 켜기'); };
+let soloGame = null, slot, lastSave = -1, listGame, listCount;
+const resumeButton = $('#resumeRun'), goButton = $('#go'), note = $('#saveNote');
+goButton.disabled = true;
+function showSave(row) {
+    goButton.disabled = false;
+    resumeButton.hidden = !row;
+    set($('#goText'), row ? '새 게임' : '혼자 시작');
+    note.hidden = !row;
+    if (row) {
+        set($('#resumeTime'), row.level + '단계 · ' + clockOf(row.time));
+        set(note, '이 기기에 자동 저장 · 점령지 ' + row.lands + '곳');
+    }
+}
+function saveFailed() {
+    goButton.disabled = false;
+    note.hidden = false;
+    set(note, '저장 공간을 확인해 주세요. 자동 저장에 실패했어요.');
+    if (soloGame && page === 'play') say('저장 실패\n기기 저장 공간을 확인하세요', 3, true);
+}
+try { slot = campaign(showSave, saveFailed); } catch { saveFailed(); }
+function checkpoint() {
+    const g = soloGame;
+    if (!slot || !g || g !== game || page !== 'play' || duel || MP.on || g.done || lastSave === g.n) return;
+    try {
+        slot.commit({ version: 1, seed:g.seed, level:g.level, time:g.t, lands:g.lands, state:g.save(),
+            stats:{ highest, deepest, soilWon, sunk, melted, flagsWon, warded, beaten_, lesson } });
+        lastSave = g.n;
+    } catch { saveFailed(); }
+}
+setInterval(checkpoint, 12000);
+addEventListener('pagehide', () => { checkpoint(); slot?.flush(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { checkpoint(); slot?.flush(); } });
+resumeButton.onclick = () => {
+    const row = slot?.current;
+    if (!row || page !== 'lobby') return;
+    try {
+        const restored = new Game({ sea:S.sea, seed:row.seed, level:row.level, humans:1, me:0 });
+        if (row.version !== 1 || !row.state.a?.byteLength) throw Error();
+        restored.load(row.state);
+        if (restored.done || restored.t !== row.time || restored.lands !== row.lands || restored.save().a.byteLength !== row.state.a.byteLength) throw Error();
+        names = ALONE;
+        level = row.level;
+        go({},restored);
+        soloGame = restored;
+        lastSave = restored.n;
+        ({ highest, deepest, soilWon, sunk, melted, flagsWon, warded, beaten_, lesson } = row.stats);
+        maps.old = true;
+        say('이어서 시작해요', 1.5);
+    } catch {
+        note.hidden = false;
+        set(note, '저장을 열 수 없어요. 기존 데이터는 유지됩니다.');
+    }
+};
+const landsList = $('#landsList');
+landsList.onchange = () => {
+    const no = Number(landsList.value);
+    landsList.selectedIndex = 0;
+    if (no && game.territories.some(r => r.no === no)) visit(true,no);
+};
+function showTerritories(g) {
+    if (listGame === g && listCount === g.territories.length) return;
+    listGame = g;
+    listCount = g.territories.length;
+    landsList.hidden = !listCount;
+    landsList.replaceChildren(new Option('우리 섬 ' + listCount + ' ▾',''));
+    for (const r of g.territories) landsList.add(new Option(r.no + '번 섬 · ' + clockOf(r.won) + ' 점령',String(r.no)));
+}
+$('#go').onclick = () => { if (!slot?.current || confirm('새 게임을 시작하면 저장된 진행 상황이 사라집니다. 새로 시작할까요?')) start(); }; $('#again').onclick = () => MP.on ? MP.again() : duel ? alone() : start(); $('#vs').onclick = () => { sound.start(); MP.way(0); }; $('#co').onclick = () => { sound.start(); MP.way(1); }; $('#now').onclick = () => MP.room.mode === 1 ? MP.local(3) : alone(); /* back to where one chooses a game */ const out_ = () => { lobby(); if (!MP.room.net) MP.room.show('off'); }; $('#back').onclick = () => MP.on ? MP.back() : out_(); $('#home').onclick = () => MP.on ? MP.home() : out_(); $('#eye').onclick = () => { sound.start(); sound.tap(); look(view.mode + 1); }; $('#snd').onclick = () => { sound.start(); const o = sound.toggle(); $('#snd').classList.toggle('mute', !o); $('#snd').setAttribute('aria-label', o ? '소리 끄기' : '소리 켜기'); };
 /** A photograph of the castle, without buttons. */
 $('#photo').onclick = async () => { draw(0); const b = await new Promise(f => canvas.toBlob(f, 'image/jpeg', 0.93)); if (!b) return; const f = new File([b], '내 모래성.jpg', { type: 'image/jpeg' }); try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: '모래성 지키기' }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '내 모래성.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); };
 

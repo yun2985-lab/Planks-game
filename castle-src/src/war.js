@@ -26,7 +26,7 @@ const GUARD = [[-0.45, -1.25], [0.45, -1.25], [-0.95, -1.35], [0.95, -1.35], [0,
 
 export const war = {
 	/** at the beginning: two who work, nobody who fights; alone or together also somebody over there */
-	muster() { this.rivals = []; this.foes = this.lands = 0; this.dues = 0; this.comes = 1e9; if (!this.vs) { this.settle(); if (this.people > 3) this.comes = this.t + 60; } this.folk = []; this.ships = []; this.sites = []; this.sand = 10; this.cap = 0; this.capBy = -1; this.safe = 0; let k = 0; for (const p of this.p) { p.duty = p.duty0 = MENDS; if (p.on) for (let i = 0; i < (this.people > 2 ? 1 : 2); i++) this.worker(p, null, k++); } },
+	muster() { this.rivals = []; this.territories = []; this.foes = this.lands = 0; this.dues = 0; this.comes = 1e9; if (!this.vs) { this.settle(); if (this.people > 3) this.comes = this.t + 60; } this.folk = []; this.ships = []; this.sites = []; this.sand = 10; this.cap = 0; this.capBy = -1; this.safe = 0; let k = 0; for (const p of this.p) { p.duty = p.duty0 = MENDS; if (p.on) for (let i = 0; i < (this.people > 2 ? 1 : 2); i++) this.worker(p, null, k++); } },
 	/** one more enemy builds his castle over there, stronger than the one before */
 	settle() { const no = ++this.foes, R = island(this, no, this.level + 0.55 * (no - 1)); this.rivals.push(R); this.comes = this.t + (this.people > 2 ? 150 : 205); if (no > 1) this.say({ k: 'rival', R }); return R; },
 	/** the island with that number, if it is not ours yet; else the first one that is not */
@@ -47,7 +47,14 @@ export const war = {
 	/** the workers of p do something else from now on */
 	duty(p, a) { if (a !== WIDENS) p.duty0 = a; p.duty = a; for (const f of this.folk) if (f.p === p.id && f.st < 3 && f.j !== 8) { f.st = 0; f.cd = Math.min(f.cd, 0.1); f.i = -1; } this.say({ k: 'duty', p: p.id, a }); },
 	/** every third step */
-	folks(dt, t) { this.widen(dt); /* a wave is about to strike: who works before the castle runs in through the gate */ this.scare = this.D.some(d => (d.k === 'tidal' || d.k === 'flood') && t > d.t - 3 && t < d.e - 1) ? 2 : this.W.some(w => w.H > 0.05 && t > w.hit - 4.4 && t < w.hit + 4.8) ? 1 : 0; for (let i = 0; i < this.folk.length; i++) this.labour(this.folk[i], dt, i); this.fleet(dt, t); this.flag(dt); this.squat(dt); if (this.vs || this.done) return; if (t > this.comes) { if (this.rivals.filter(R => R.hp > 0).length < MANY) this.settle(); else this.comes = t + 15; } for (const R of this.rivals) this.isle_(R, dt, t); if (this.rivals.some(R => R.hp <= 0 && t > R.won + 22)) this.rivals = this.rivals.filter(R => R.hp > 0 || t <= R.won + 22); /* what the islands bring in that are ours */ this.dues += dt / 8 * Math.min(4, this.lands); if (this.dues >= 1) { this.dues -= 1; for (const p of this.p) if (p.on) this.pay(p, 1); this.say({ k: 'tribute' }); } },
+	folks(dt, t) { this.widen(dt); /* a wave is about to strike: who works before the castle runs in through the gate */ this.scare = this.D.some(d => (d.k === 'tidal' || d.k === 'flood') && t > d.t - 3 && t < d.e - 1) ? 2 : this.W.some(w => w.H > 0.05 && t > w.hit - 4.4 && t < w.hit + 4.8) ? 1 : 0; for (let i = 0; i < this.folk.length; i++) this.labour(this.folk[i], dt, i); this.fleet(dt, t); this.flag(dt); this.squat(dt); if (this.vs || this.done) return; if (t > this.comes) { if (this.rivals.filter(R => R.hp > 0).length < MANY) this.settle(); else this.comes = t + 15; } for (const R of this.rivals) this.isle_(R, dt, t); if (this.rivals.some(R => R.hp <= 0 && t > R.won + 22)) {
+            // Retire the battle state but preserve each captured island for visits.
+            this.rivals = this.rivals.filter(R => {
+                if (R.hp > 0 || t <= R.won + 22) return true;
+                this.territories.push({ ...R, G: [], A: [], C: [], W: [], T: [], S: [], wet: 0 });
+                return false;
+            });
+        } /* what the islands bring in that are ours */ this.dues += dt / 8 * Math.min(4, this.lands); if (this.dues >= 1) { this.dues -= 1; for (const p of this.p) if (p.on) this.pay(p, 1); this.say({ k: 'tribute' }); } },
 
 	// ---------- workers: what is worst off is mended first
 	labour(f, dt, idx) {
