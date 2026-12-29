@@ -4,11 +4,11 @@ import { help } from './helper.js';
 import { rng, RATE } from './game.js';
 const NET = './net.js?v=2', EVERY = 33, CHECK = 270;
 export const BOTS = ['꼬마게', '갈매기', '돌고래', '소라', '불가사리', '펭귄', '거북이'];
-const KD = ['l', 'h', 'i', 'c', 'gone', 'g'], code = m => m.p | KD.indexOf(m.k) << 3 | (m.t ?? 0) << 6 | (m.f ?? 0) << 8 | (m.i ?? 0) << 10 | ((m.a ?? 0) & 15) << 15, plain = (n, c, x, z) => ({ n, k: KD[c >> 3 & 7], p: c & 7, t: c >> 6 & 3, f: c >> 8 & 3, i: c >> 10 & 31, a: c >> 15 & 15, x, z });
+const KD = ['l', 'h', 'i', 'c', 'gone', 'g', 'p', 'b'], code = m => m.p | KD.indexOf(m.k) << 3 | (m.t ?? 0) << 6 | (m.f ?? 0) << 8 | (m.i ?? 0) << 10 | ((m.a ?? 0) & 15) << 15, plain = (n, c, x, z) => ({ n, k: KD[c >> 3 & 7], p: c & 7, t: c >> 6 & 3, f: c >> 8 & 3, i: c >> 10 & 31, a: c >> 15 & 15, x, z });
 /** c: { game(), enter(o), exit(), say(text, sec), color(i), level(), duel(o): starts a duel and gives it back, emoji(m), wait(yes/no): the host is not to be heard } */
 export function makeMulti(c) {
 	const M = { on: false, vs: null, me: -1, names: [], id: 0, at: 0, off: 0, bots: new Set(), stat: { orders: 0, got: 0, gaps: 0, whole: 0, wait: 0, lag: 0 } }, chance = rng((Math.random() * 1e9) | 0); let log = [], sure = 0, sureAt = 0, castAt = 0, have = 0, seq = 0, seen = [], sums = new Map(), E = 0, J = 6, was = 0, checked = 0, backAt = 0;
-	const R = M.room = makeRoom({ net: NET, game: { id: 'plankssd-r1-', digits: 2, v: 6 }, others: [{ digits: 5, page: './plinko-3d.html' }, { digits: 4, page: './downhill.html' }, { digits: 6, page: './rally.html' }, { digits: 3, page: './worm.html' }], title: '모래성 지키기', color: c.color, racing: () => M.on, start: (net, info) => begins(net, info),
+	const R = M.room = makeRoom({ net: NET, game: { id: 'plankssd-r1-', digits: 2, v: 7 }, others: [{ digits: 5, page: './plinko-3d.html' }, { digits: 4, page: './downhill.html' }, { digits: 6, page: './rally.html' }, { digits: 3, page: './worm.html' }], title: '모래성 지키기', color: c.color, racing: () => M.on, start: (net, info) => begins(net, info),
 		how: '친구들과 서로 파도를 보내며 겨루거나, 성 하나를 함께 지켜요.', modes: 2, on: {
 			start: begin, joined(n) { if (M.on) c.say(`${n} 들어왔어요`); },
 			places(A, id, seat) { if (!M.on || id !== M.id) return; if (M.vs) return M.vs.places(A, seat); if (R.net?.host) { if (document.hidden) M.pump(); } else if (R.net && A.length >= 2) take(A[0], A[1], A, 2); },

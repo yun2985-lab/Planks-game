@@ -94,7 +94,72 @@ def out_(x): # a wave that is thrown over: arrow
     surge(x,34,.72,4)
     for w,c in((22,NAVY),(13,(1,.86,.30))): x.set_source_rgb(*c); x.set_line_width(w); x.move_to(96,40); x.curve_to(108,18,128,16,142,26); x.stroke(); x.move_to(126,42); x.line_to(144,28); x.line_to(130,10); x.stroke()
 I+=[edge(vec(surge),.01),edge(vec(trio),.01),item('gang',146),edge(vec(cloud),.01),edge(vec(splat),.01),item('thief',146),edge(vec(looking),.01),disc(cv2.resize(vec(surge),(108,108),interpolation=cv2.INTER_AREA),(1,.66,.60),(.86,.24,.26)),item('boat',142)]
+def bold(x,path,fill,w=4.6): path(); x.set_source_rgb(*fill); x.fill_preserve(); x.set_source_rgb(*NAVY); x.set_line_width(w); x.stroke()
+def grad(x0,y0,x1,y1,*C_): g=C.LinearGradient(x0,y0,x1,y1); [g.add_color_stop_rgb(t,*c) for t,c in C_]; return g
+def quake(x): # the ground splits
+    def slab(P_,c):
+        x.new_path(); x.move_to(*P_[0]); [x.line_to(*q) for q in P_[1:]]; x.close_path(); x.set_source(grad(0,60,0,150,(0,c),(1,(.62,.44,.26)))); x.fill_preserve(); x.set_source_rgb(*NAVY); x.set_line_width(4.6); x.stroke()
+    slab([(8,74),(62,62),(54,84),(74,98),(60,118),(72,146),(14,140)],(.96,.82,.58)); slab([(84,70),(150,84),(146,142),(94,146),(82,120),(96,102),(78,86)],(.93,.77,.52))
+    for w,c in((13,NAVY),(7,(1,.86,.32))):
+        x.set_source_rgb(*c); x.set_line_width(w)
+        for a in((26,46,36,26,46,42,56,20),(98,46,108,22,118,44,130,24)): x.move_to(a[0],a[1]); [x.line_to(a[i],a[i+1]) for i in(2,4,6)]; x.stroke()
+def storm(x): # palm in the wind
+    for w,c in((15,NAVY),(8.5,(.55,.36,.20))): x.set_source_rgb(*c); x.set_line_width(w); x.move_to(40,146); x.curve_to(44,110,60,82,92,62); x.stroke()
+    for a,b,c_,d in((92,62,140,40),(92,62,150,62),(92,62,142,86),(92,62,118,104),(92,62,112,30)):
+        for w,c in((17,NAVY),(10,(.26,.66,.28))): x.set_source_rgb(*c); x.set_line_width(w); x.move_to(a,b); x.curve_to(a+16,b-(b-d)*.2-10,c_-14,d-8,c_,d); x.stroke()
+    for w,c in((12,NAVY),(6.5,(1,1,1))):
+        x.set_source_rgb(*c); x.set_line_width(w)
+        for y,a,b in((34,10,64),(58,16,54),(116,74,140)): x.move_to(a,y); x.curve_to(a+14,y-7,b-14,y+7,b,y); x.stroke()
+def tidal(x): surge(x,-6,1.06,-4); 
+def tid2(x):
+    tidal(x)
+    for w,c in((16,NAVY),(9.5,(1,.42,.30))): x.set_source_rgb(*c); x.set_line_width(w); x.move_to(134,96); x.line_to(134,116); x.move_to(134,132); x.line_to(134,132.5); x.stroke()
+def boltp(x):
+    x.save(); x.translate(0,-10); P_=((50,54,24),(80,42,30),(110,56,23),(80,62,26))
+    for a,b,r in P_: x.arc(a,b,r+4,0,6.3); x.set_source_rgb(*NAVY); x.fill()
+    g=grad(0,14,0,88,(0,(.72,.76,.88)),(1,(.34,.38,.54)))
+    for a,b,r in P_: x.arc(a,b,r,0,6.3); x.set_source(g); x.fill()
+    x.restore(); bold(x,lambda:(x.new_path(),[x.line_to(*q) for q in((86,60),(56,108),(76,108),(62,150),(112,94),(88,94),(104,60))],x.close_path()),(1,.84,.20),5)
+def twistp(x):
+    for w,o in((8,0),(0,1)):
+        for i,(y,l,s) in enumerate(((24,60,0),(46,50,5),(68,39,-3),(89,28,5),(109,19,-2),(128,11,3))):
+            x.save(); x.translate(80+s,y); x.scale(1,.34); x.arc(0,0,l+w*.6,0,6.3); x.restore(); c=NAVY if not o else tuple(np.array((.93,.80,.58))*(1-.07*i)); x.set_source_rgb(*c); x.set_line_width(1); x.fill()
+            if o: x.save(); x.translate(80+s,y-3); x.scale(1,.26); x.arc(0,0,l*.66,.4,2.9); x.restore(); x.set_source_rgba(.52,.36,.20,.75); x.set_line_width(4.5); x.stroke()
+    for a,b,r in((22,66,5),(138,84,5.5),(42,112,4.5),(120,124,4.5),(146,40,4)): x.arc(a,b,r+2.4,0,6.3); x.set_source_rgb(*NAVY); x.fill(); x.arc(a,b,r,0,6.3); x.set_source_rgb(.93,.80,.58); x.fill()
+def firep(x):
+    for a,b,r in((66,30,15),(88,22,17),(106,36,13)): x.arc(a,b,r+4,0,6.3); x.set_source_rgb(*NAVY); x.fill()
+    for a,b,r in((66,30,15),(88,22,17),(106,36,13)): x.arc(a,b,r,0,6.3); x.set_source(grad(0,6,0,52,(0,(.74,.70,.72)),(1,(.40,.34,.38)))); x.fill()
+    bold(x,lambda:(x.new_path(),x.move_to(8,146),x.curve_to(38,130,48,86,58,58),x.line_to(102,58),x.curve_to(112,86,122,130,152,146),x.close_path()),(.50,.36,.31)); 
+    x.new_path(); x.move_to(56,58); x.line_to(104,58); x.line_to(110,82); x.curve_to(104,96,98,74,92,92); x.curve_to(88,122,80,122,78,94); x.curve_to(74,80,66,106,60,92); x.curve_to(56,86,52,86,51,80); x.close_path(); x.set_source(grad(0,56,0,122,(0,(1,.88,.30)),(.5,(1,.48,.10)),(1,(.90,.16,.06)))); x.fill_preserve(); x.set_source_rgb(*NAVY); x.set_line_width(4); x.stroke()
+    for a,b,r in((34,54,7),(128,60,7.5),(24,86,5)): x.arc(a,b,r+3,0,6.3); x.set_source_rgb(*NAVY); x.fill(); x.arc(a,b,r,0,6.3); x.set_source_rgb(1,.50,.12); x.fill()
+def floodp(x): # muddy water from the hills
+    bold(x,lambda:(x.new_path(),x.move_to(8,96),x.curve_to(30,50,58,34,86,46),x.curve_to(112,30,140,54,152,96),x.close_path()),(.42,.66,.32))
+    for i,(y,c) in enumerate(((84,(.72,.54,.34)),(106,(.62,.44,.26)),(126,(.52,.36,.21)))):
+        x.new_path(); x.move_to(6,y+12); 
+        for k in range(4): a=6+k*37; x.curve_to(a+8,y-10,a+24,y-10,a+37,y+10 if k<3 else y+12)
+        x.line_to(154,150); x.line_to(6,150); x.close_path(); x.set_source_rgb(*c); x.fill_preserve(); x.set_source_rgb(*NAVY); x.set_line_width(4.4); x.stroke()
+    for w,c in((20,NAVY),(11.5,(1,.86,.30))): x.set_source_rgb(*c); x.set_line_width(w); x.move_to(80,14); x.line_to(80,56); x.move_to(62,40); x.line_to(80,59); x.line_to(98,40); x.stroke()
+def starp(x):
+    P_=[(80+(62 if i%2==0 else 27)*math.sin(i*math.pi/5),84-(62 if i%2==0 else 27)*math.cos(i*math.pi/5)) for i in range(10)]; path=lambda:(x.new_path(),[x.line_to(*q) for q in P_],x.close_path()); path(); x.set_source_rgb(*NAVY); x.set_line_width(15); x.stroke(); g=C.RadialGradient(66,64,6,80,84,64); g.add_color_stop_rgb(0,1,.97,.66); g.add_color_stop_rgb(1,1,.72,.16); path(); x.set_source(g); x.fill_preserve(); x.set_line_width(5); x.stroke()
+def rush(x): # lines of speed
+    for w,c in((13,NAVY),(7.5,(1,1,1))):
+        x.set_source_rgb(*c); x.set_line_width(w)
+        for a,y,b in((8,52,52),(4,82,44),(12,112,50)): x.move_to(a,y); x.line_to(b,y)
+        x.stroke()
+def moonp(x):
+    path=lambda:(x.new_path(),x.arc(76,80,54,.9,5.6),x.curve_to(92,62,88,98,110,122),x.close_path()); path(); x.set_source_rgb(*NAVY); x.set_line_width(10); x.stroke(); path(); g=C.RadialGradient(54,60,6,76,80,60); g.add_color_stop_rgb(0,1,.98,.80); g.add_color_stop_rgb(1,1,.80,.34); x.set_source(g); x.fill()
+    for a,b,r in((128,44,9),(140,84,6),(112,74,5)):
+        P_=[(a+(r*1.6 if i%2==0 else r*.55)*math.sin(i*math.pi/4),b-(r*1.6 if i%2==0 else r*.55)*math.cos(i*math.pi/4)) for i in range(8)]; x.new_path(); [x.line_to(*q) for q in P_]; x.close_path(); x.set_source_rgb(1,.93,.60); x.fill_preserve(); x.set_source_rgb(*NAVY); x.set_line_width(3); x.stroke()
+def heart(x): path=lambda:(x.new_path(),x.move_to(116,142),x.curve_to(82,122,80,98,98,94),x.curve_to(108,92,114,98,116,105),x.curve_to(118,98,124,92,134,94),x.curve_to(152,98,150,122,116,142),x.close_path()); path(); x.set_source_rgb(*NAVY); x.set_line_width(9); x.stroke(); path(); x.set_source_rgb(1,.36,.40); x.fill()
+def upp(x):
+    for w,c in((24,NAVY),(14,(.36,.86,.42))): x.set_source_rgb(*c); x.set_line_width(w); x.move_to(122,132); x.line_to(122,66); x.move_to(100,88); x.line_to(122,64); x.line_to(144,88); x.stroke()
+def small(n,s,dx,dy): t=np.zeros((Z,Z,4),np.float32); q=cut(n,s); y=(Z-s)//2+dy; w=(Z-s)//2+dx; t[y:y+s,w:w+s]=q; return t
+def frost(o): # as if made of glass
+    a=o[...,3:]; l=(o[...,:3]@np.float32([.11,.59,.30]))[...,None]; return np.concatenate([np.clip(l*np.float32([1.28,1.20,.92])*.75+a*np.float32([.30,.24,.12]),0,1)*a**.0*(a>0),a],-1)
+I+=[item(n,s) for n,s in(('market',146),('forge',142),('school',140),('light',148),('camp',144),('shrine',144),('port',146),('wonder',150))]
+I+=[edge(vec(q),.01) for q in(quake,storm,tid2,boltp,twistp,firep,floodp)]
+I+=[disc('school',(1,.90,.62),(.90,.58,.26),100),edge(vec(starp),.01),edge(over(small('dig',126,14,0),vec(rush))),edge(frost(pad(cut('tower',134),12))),edge(vec(moonp),.01),edge(over(edge(small('tower',124,-12,-6),0,0),vec(heart))),edge(over(edge(small('pile',116,-16,6),0,0),vec(upp)))]
 print(len(I)); rows=(len(I)+7)//8; S=np.zeros((rows*Z,8*Z,4),np.float32)
 for i,o in enumerate(I): S[i//8*Z:i//8*Z+Z,i%8*Z:i%8*Z+Z]=o
-a=S[...,3:]; o=np.where(a>1e-4,S[...,:3]/np.maximum(a,1e-4),0); u=(np.clip(np.concatenate([o,a],-1),0,1)*255+.5).astype(np.uint8); cv2.imwrite('/tmp/w/icons.png',u); from PIL import Image; Image.fromarray(u[...,[2,1,0,3]]).save('/home/claude/sand/assets/icons.webp',quality=88,method=6); bg=np.zeros_like(S[...,:3])+np.float32([.62,.66,.52]); cv2.imwrite('/tmp/w/icons.jpg',((bg*(1-a)+S[...,:3])*255).astype(np.uint8))
+a=S[...,3:]; o=np.where(a>1e-4,S[...,:3]/np.maximum(a,1e-4),0); u=(np.clip(np.concatenate([o,a],-1),0,1)*255+.5).astype(np.uint8); cv2.imwrite('/tmp/w/icons.png',u); from PIL import Image; Image.fromarray(u[...,[2,1,0,3]]).save('/home/claude/sand/assets/icons.webp',quality=82,method=6); bg=np.zeros_like(S[...,:3])+np.float32([.62,.66,.52]); cv2.imwrite('/tmp/w/icons.jpg',((bg*(1-a)+S[...,:3])*255).astype(np.uint8))
 import os; print(os.path.getsize('/home/claude/sand/assets/icons.webp'),S.shape)

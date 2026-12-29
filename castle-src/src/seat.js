@@ -13,7 +13,7 @@ export class Seat {
 	send(w, to = -1, v = 0) {
 		const t = this.g.t, m = might(t), a = { k: 'a', f: this.id, t: to, w, v, n: 1, id: this.id * 1000 + this.no++ % 1000 }; if (w === 'surf') a.v = m * 1.16; else if (w === 'trio') { a.v = m * 0.74; a.n = 3; } else if (w === 'rage') a.v = m * 1.10; else if (w === 'fairy') a.v = m * 0.62; else if (w === 'gang') a.v ||= 4; else if (w === 'king') a.v = 14; else if (w === 'gift') a.v = 3; this.post(a); return a;
 	}
-	post(a) { this.sent++; this.out(a); }
+	post(a) { if (WAVES_.has(a.w) && !a.back) a.v *= 1 + 0.18 * (this.p.has.power ?? 0); this.sent++; this.out(a); }
 	/** what has just happened on this beach; gives back what is to be told to the owner */
 	read(E) {
 		const L = []; for (const e of E) switch (e.k) {
@@ -30,7 +30,7 @@ export class Seat {
 	}
 	/** an attack arrives; gives back the seconds until it strikes, -1: it was thrown back */
 	hit(a) {
-		const w = a.w, k = WAVES_.has(w) ? 'wave' : w === 'gang' ? 'crabs' : w === 'loot' || w === 'gift' ? 'shells' : w, s = this.g.foe({ w: k, v: a.v, n: a.n, from: a.f, back: a.back, raw: a }); if (s >= 0 && k !== 'shells') { this.got++; this.last = a.f; this.lastT = this.g.t; } return s;
+		const w = a.w, k = WAVES_.has(w) ? 'wave' : w === 'gang' ? 'crabs' : w === 'loot' || w === 'gift' ? 'shells' : w, h = this.p.has, s = this.g.foe({ w: k, v: k === 'wave' ? a.v * (1 - 0.15 * (h.pad ?? 0)) : a.v, n: a.n, from: a.f, back: a.back, raw: a }); /* a castle with thorns: a small wave goes back at once */ if (s >= 0 && k === 'wave' && h.thorn && !a.back && !this.g.done) this.post({ k: 'a', f: this.id, t: a.f, w: 'back', v: a.v * 0.45, n: 1, id: this.id * 1000 + this.no++ % 1000, back: 1 }); if (s >= 0 && k !== 'shells') { this.got++; this.last = a.f; this.lastT = this.g.t; } return s;
 	}
 }
 void CRAB;

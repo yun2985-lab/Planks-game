@@ -1,0 +1,46 @@
+// The city of sand: plots around the castle, what is built on them, how one helps the next, how a village becomes an empire.
+import { CX, CZ, cl, ci, cj, round } from './grid.js';
+import { SHOP, away } from './game.js';
+/** where the plots lie, seen from the middle of the castle: a ring of twelve, each has two neighbours; the last five lie towards the sea */
+export const PLOTS = [[0, 1.90], [0.8227, 1.425], [-0.8227, 1.425], [1.6454, 0.95], [-1.6454, 0.95], [1.6454, 0], [-1.6454, 0], [1.6454, -0.95], [-1.6454, -0.95], [0.8227, -1.425], [-0.8227, -1.425], [0, -1.90]], NEXT = PLOTS.map(([x, z], i) => PLOTS.map((q, j) => j !== i && (q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < 1 ? j : -1).filter(j => j >= 0)), /** the edge of a plot from its middle */ EDGE = 0.475, FIRST = 9;
+/** What can be built. n: name, w: what it does, c: price, H: height, r: how much room, hard, sea: only on the side of the sea, late: from which age on, max: how many */
+export const HOUSE = [
+	{ k: 'market', n: '조개 시장', w: '14초마다 조개를 벌어 와요', c: 6, H: 0.54, r: 0.32, hard: 0.9 }, { k: 'forge', n: '모래 공방', w: '손이 빨라지고 물막이·도구가 싸져요', c: 7, H: 0.64, r: 0.31, hard: 1.0 }, { k: 'school', n: '모래 도서관', w: '경험치를 더 많이 얻어요', c: 7, H: 0.68, r: 0.32, hard: 1.0 }, { k: 'light', n: '모래 등대', w: '재해를 일찍 알리고 벼락을 대신 맞아요', c: 6, H: 1.20, r: 0.25, hard: 1.1 },
+	{ k: 'camp', n: '소라게 병영', w: '소라게 병사가 나와 게를 쫓아요', c: 8, H: 0.59, r: 0.33, hard: 1.2 }, { k: 'shrine', n: '진주 신전', w: '성이 조금씩 낫고 재해 피해가 줄어요', c: 8, H: 0.71, r: 0.32, hard: 1.1 }, { k: 'port', n: '모래 항구', w: '파도가 지나면 조개를 실어 와요', c: 7, H: 0.50, r: 0.33, hard: 1.3, sea: true }, { k: 'wonder', n: '하늘 탑', w: '다른 모래 건물이 모두 절반 더 세져요', c: 16, H: 1.60, r: 0.35, hard: 1.5, late: 2, max: 1 }];
+export const HOUSE_OF = Object.fromEntries(HOUSE.map((q, i) => [q.k, i])), /** how the whole is called, from how many buildings on */ AGES = ['모래 마을', '모래 도시', '모래 왕국', '모래 제국'], FROM = [0, 2, 5, 8];
+/** the plots as parts of the castle that are not there yet */
+export const plots = n => PLOTS.map(([x, z], i) => ({ k: 'house', x, z, r: 0.27, H: 0.5, w: 0, hard: 1, plot: i, i: n + i, b: -1, lv: 0, p: 0, acc: 0 }));
+export const city = {
+	/** all that stands */
+	houses() { return this.parts.filter(q => q.plot !== undefined && q.hp > 0); },
+	/** what a building asks for now; it: the one that is to grow */
+	rent(p, i, it) { const q = HOUSE[i], c = it ? Math.ceil(q.c * (0.55 + 0.45 * it.lv)) : q.c + this.houses().length; return Math.max(2, c - (p.has.plan ? 2 : 0)); },
+	/** May p build i on plot n? */
+	site(i, n) { const q = this.parts[FIRST + n], S = HOUSE[i]; if (!q || !S) return false; if (q.hp > 0) return q.b === i && q.lv < 3; return !(S.sea && n < 7) && !(S.late > this.era) && !(S.max && this.houses().filter(h => h.b === i).length >= S.max); },
+	/** how many neighbours a plot has that stand */
+	near(n) { let k = 0; for (const j of NEXT[n]) if (this.parts[FIRST + j].hp > 0) k++; return k; },
+	/** how strong one building is: its size, its neighbours, the wonder */
+	yield_(q) { return q.lv * (1 + 0.25 * this.near(q.plot)) * (q.b !== 7 && this.wonder ? 1.5 : 1); },
+	/** the strength of all of one kind together */
+	town(k) { return this.tw[k] ?? 0; },
+	count() { const L = this.houses(); this.wonder = L.some(q => q.b === 7); this.tw = {}; for (const q of L) this.tw[HOUSE[q.b].k] = (this.tw[HOUSE[q.b].k] ?? 0) + this.yield_(q); },
+	found(p, i, n) {
+		const S = HOUSE[i], q = this.parts[FIRST + n]; if (this.done || !this.site(i, n)) return; const s = this.s, old = q.hp > 0 ? q : null, c = this.rent(p, i, old), x = CX + q.x, z = CZ + q.z; if (p.shells < c) return; p.shells -= c; p.score += 14 * c; this.gain(p, c);
+		if (old) { q.lv++; q.H = S.H * (1 + 0.10 * (q.lv - 1)); q.hp = Math.min(1, q.hp + 0.5); q.n2 = this.n; this.count(); this.redo(); this.say({ k: 'raise', q, p: p.id }); return; }
+		/* what lies in the way goes back to whoever has set it there; the ground is made even */ for (const it of this.items) if (!it.gone && !SHOP[it.i].free && (it.x - x) * (it.x - x) + (it.z - z) * (it.z - z) < (S.r + SHOP[it.i].r * 0.5) * (S.r + SHOP[it.i].r * 0.5)) { it.gone = -9999; const o = this.p[it.p]; if (o && SHOP[it.i].tab > 0) o.shells = Math.min(60, o.shells + SHOP[it.i].c); } this.items = this.items.filter(it => it.gone !== -9999); this.blocks = this.blocks.filter(b => (b.x - x) * (b.x - x) + (b.z - z) * (b.z - z) > 0.13); this.gaps = this.gaps.filter(b => (b.x - x) * (b.x - x) + (b.z - z) * (b.z - z) > 0.16); for (const c of this.crabs) if (c.k !== 2 && (c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < 0.13) this.beat(c, 9, p);
+		let y = 0, m = 0; round(x, z, S.r + 0.05, k => { y += s.b0[k]; m++; }); y = y / m + 0.035; q.in = []; q.ring = []; round(x, z, S.r + 0.42, (k, d) => { d *= S.r + 0.42; if (d < S.r + 0.02) q.in.push(k); else if (d < S.r + 0.085) q.ring.push(k); const f = d < S.r + 0.07 ? 1 : cl((S.r + 0.42 - d) / 0.35, 0, 1), low = y - 0.02 - 0.75 * Math.max(0, d - S.r - 0.06); if (d < S.r + 0.02) { s.b[k] = y; s.h[k] = 0; s.k[k] = 0.85; s.m[k] = 0.4; s.r[k] = 0.2; } else if (s.b[k] < low) { s.b[k] += (low - s.b[k]) * f; s.r[k] = 0.8; } });
+		q.b = i; q.lv = 1; q.hp = 1; q.r = S.r; q.H = S.H; q.hard = S.hard * (p.has.plan ? 1.5 : 1); q.base = y; q.wet = -9; q.p = p.id; q.n = this.n; q.n2 = 0; q.acc = 0; q.pinch = 0; q.hurt = 0; q.fell = 0; this.count(); this.held = true; this.slow(); this.redo(); this.say({ k: 'house', q, p: p.id }); const L = this.houses().length; while (this.era < 3 && L >= FROM[this.era + 1]) { this.era++; for (const w of this.parts) if (w.w && w.hp > 0) w.hp = Math.min(1, w.hp + 0.12); for (const o of this.p) if (o.on) { this.pay(o, 3); this.gain(o, 8); } this.redo(); this.say({ k: 'era', e: this.era, p: p.id }); }
+	},
+	/** what the buildings do, with every third step */
+	live(dt) {
+		if (this.done) return; let heal = 0; for (const q of this.parts) { if (q.plot === undefined || !(q.hp > 0)) continue; const v = this.yield_(q), own = this.p[q.p]?.on ? this.p[q.p] : this.p.find(p => p.on); if (!own) continue; if (q.b === 0) { q.acc += dt / 10 * v; if (q.acc >= 1) { q.acc -= 1; this.pay(own, 1); q.n1 = this.n; this.say({ k: 'earn', q, p: own.id, v: 1 }); } } else if (q.b === 5) heal += v; else if (q.b === 4) { q.acc += dt; if (q.acc > 4) { q.acc = 0; if (this.men.filter(m => m.h === q.plot).length < q.lv + (v > q.lv * 1.4 ? 1 : 0)) this.men.push({ id: this.no++, h: q.plot, x: CX + q.x + (q.x > 0 ? -0.1 : 0.1), z: CZ + q.z - 0.36, st: 0, t: 0, c: 0, d: -1, cd: 0, p: own.id }); } } }
+		heal = heal / 14 * 0.01 * 1.4 + (this.any('heal')) / 12 * 0.01; if (heal > 0) for (const p of this.parts) if (p.w && p.hp > 0 && p.hp < 1) p.hp = Math.min(1, p.hp + heal * dt); this.march(dt);
+	},
+	/** soldiers in snail shells look after their quarter */
+	march(dt) {
+		const s = this.s; for (let i = this.men.length; i--;) { const m = this.men[i], q = this.parts[FIRST + m.h]; if (!(q.hp > 0) || q.b !== 4) { this.men.splice(i, 1); continue; } m.t += dt; m.cd -= dt; const X = CX + q.x, Z = CZ + q.z; let b = 6.5, e = null; for (const c of this.crabs) { if (c.st > 2) continue; const u = (c.x - X) * (c.x - X) + (c.z - Z) * (c.z - Z), v = u + 0.4 * ((c.x - m.x) * (c.x - m.x) + (c.z - m.z) * (c.z - m.z)); if (u < 6.8 && v < b) { b = v; e = c; } } const k = this.men.indexOf(m) % 3, tx = e ? e.x : X + (k - 1) * 0.30, tz = e ? e.z : Z - 0.42, dx = tx - m.x, dz = tz - m.z, d = Math.sqrt(dx * dx + dz * dz) + 1e-6, near = e ? 0.17 + (e.k === 2 ? 0.16 : 0) : 0.05, h = s.h[this.at(m.x, m.z)];
+			if (d > near) { let v = (e ? 0.66 : 0.40) * dt * (h > 0.05 ? 0.5 : 1); const nx = m.x + dx / d * v, nz = m.z + dz / d * v, stop = this.parts.find(p => p.hp > 0 && away(p, nx - CX, nz - CZ) < 0.06); if (stop) { const ox = m.x - CX - stop.x, oz = m.z - CZ - stop.z, l = Math.sqrt(ox * ox + oz * oz) + 1e-6, sg = ox * dz - oz * dx > 0 ? 1 : -1; /* round about it */ m.x += (ox * 0.35 - oz * sg) / l * v; m.z += (oz * 0.35 + ox * sg) / l * v; } else { m.x = nx; m.z = nz; } m.c = dx / d; m.d = dz / d; m.st = 1; } else { m.st = e ? 2 : 0; if (e) { m.c = dx / d; m.d = dz / d; if (m.cd <= 0) { m.cd = 0.85; m.n1 = this.n; this.beat(e, 1 + (q.lv > 2 ? 1 : 0), this.p[m.p]?.on ? this.p[m.p] : null); this.say({ k: 'stab', x: e.x, z: e.z, m }); } } }
+			if (h > 0.10) { m.x = cl(m.x + 0.3 * dt * s.u[this.at(m.x, m.z)], -4.2, 4.2); m.z = cl(m.z + 0.3 * dt * s.v[this.at(m.x, m.z)], -2.6, 3.7); } }
+	}
+};
+void ci; void cj;
