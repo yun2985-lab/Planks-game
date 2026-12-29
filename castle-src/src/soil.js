@@ -19,7 +19,7 @@ export const soil = {
 	/** one moment of pouring at the place q for p */
 	pour(q, p, dt) {
 		const s = this.s, x = q.x, z = q.z, R = REACH * (0.90 + 0.20 * noise(x * 0.9 + 4, z * 0.9 + 9, this.seed % 997)), near = (q, r) => (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < r * r * (q.z > z ? 2.2 : 1);
-		/* what lives in the sea swims away; where there is no more room it goes home */ for (const q of this.items) if (!q.gone && SHOP[q.i].sea && near(q, R + 0.40)) { q.z -= 1.1 * dt; if (q.z < -5.1) { q.gone = this.n - 200; const o = this.p[q.p]; if (o) o.shells = Math.min(60, o.shells + SHOP[q.i].c); this.say({ k: 'swam', it: q, p: q.p }); } }
+		/* what lives in the sea swims away; where there is no more room it goes home */ for (const q of this.items) if (!q.gone && SHOP[q.i].sea && near(q, R + 0.40)) { q.z -= 1.1 * dt; if (q.z < -5.1) { q.gone = this.n - 200; const o = this.p[q.p]; if (o) o.shells = Math.min(this.full(o), o.shells + SHOP[q.i].c); this.say({ k: 'swam', it: q, p: q.p }); } }
 		const I = this.items.filter(q => !q.gone && !SHOP[q.i].free && near(q, R + 0.05)), H = this.parts.filter(q => q.plot !== undefined && q.hp > 0 && (CX + q.x - x) * (CX + q.x - x) + (CZ + q.z - z) * (CZ + q.z - z) < R * R * 2.3), yi = I.map(q => s.b0[at(q.x, q.z)]), yh = H.map(q => s.b0[at(CX + q.x, CZ + q.z)]);
 		const a = s.x.fill(ci(x), cj(z), R / D, RISE * dt * (1 + 0.25 * (p.has.wide ?? 0)), FALL, BACK_); if (!(a > 0)) return 0; let ch = false; I.forEach((q, i) => { const v = s.b0[at(q.x, q.z)] - yi[i]; if (v > 0) { q.y += v; ch = true; } }); H.forEach((q, i) => { const v = s.b0[at(CX + q.x, CZ + q.z)] - yh[i]; if (v > 0) { q.base += v; ch = true; } }); if (ch) this.redo(); this.fresh = true; return a;
 	},

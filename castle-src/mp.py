@@ -28,7 +28,7 @@ async def main():
             lag+= [S[0]['n']-s['n'] for s in S[1:]]
         m0=[await q.evaluate("()=>[...T.sums]") for q in P]
         if not S[0]['done']:
-            for q in P: await q.evaluate("()=>{T.game.saved=1; for(const p of T.game.parts) if(p.w) p.hp=.004;}")
+            for q in P: await q.evaluate("()=>{T.game.saved=1; T.game.reborn=1; for(const p of T.game.parts) if(p.w) p.hp=.004;}")
         lag.sort(); print('guests behind the host by',round(lag[len(lag)//2]/90*1000),'ms (middle),',round(lag[int(len(lag)*.95)]/90*1000),'ms (95 of 100); looks',len(lag))
         await asyncio.sleep(4.5); S=await asyncio.gather(*[q.evaluate(st) for q in P]); M=m0; A=dict(map(tuple,M[0]))
         for i,m in enumerate(M[1:]): c=[k for k,v in m if k in A]; print(f'phone {i+1}: the same sea and sand at',sum(A[k]==v for k,v in m if k in A),'of',len(c),'moments')

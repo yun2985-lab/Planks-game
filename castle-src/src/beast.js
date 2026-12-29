@@ -29,7 +29,7 @@ export const beast = {
 	/** v off its strength; p: whose doing, a: one arm of it */
 	wound(b, v, p, a) {
 		if (b.st > 7 || this.done) return; b.hurt = this.n; const x = a ? a.x : b.x, z = a ? a.z : b.z; if (b.k === 'jelly') v *= b.st === 2 ? 2.2 : 0.45; if (b.k === 'kraken') { if (a) { a.hp -= v; a.hurt = this.n; if (a.hp <= 0) { a.st = 4; a.t = 0; v = b.max / 6; this.say({ k: 'ouch', b, a, x, z }); } else v = 0; } else v *= 0.25; } b.hp -= v; if (p?.on) p.score += Math.round(6 * v); this.say({ k: 'slap', b, a, x, z, v, p: p?.id ?? -1 }); if (b.hp > 0) return;
-		b.hp = 0; b.st = 8; b.t = 0; for (const q of this.p) if (q.on) { this.pay(q, 10); this.gain(q, 40); q.score += 200; } this.say({ k: 'felled', b });
+		b.hp = 0; b.st = 8; b.t = 0; for (const q of this.p) if (q.on) { this.pay(q, 10); this.gain(q, 40); q.score += 200; this.prize(q); } this.say({ k: 'felled', b });
 	},
 	/** the nearest one that a gun can reach: a saucer, an arm that lies there */
 	foul(q, R) { for (const b of this.beasts) { if (b.st > 7) continue; if (b.k === 'ufo' && b.st > 0 && sq(b.x - q.x, b.z - q.z) < (R + 1.0) * (R + 1.0)) return { b, a: null, x: b.x, z: b.z }; if (b.k === 'kraken') for (const a of b.arms) if (a.st === 3 && sq(a.x - q.x, a.z - q.z) < R * R) return { b, a, x: a.x, z: a.z }; } return null; }
