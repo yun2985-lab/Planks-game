@@ -11,9 +11,11 @@ const POOL = [['quake', 'twist', 'bolt'], ['storm', 'flood', 'twist', 'bolt', 'q
 export const FLIGHT = FALL;
 /** Which ones come, and when. on: 0 not yet, 1 announced, 2 raging, 3 over */
 export function foresee(g) { const r = g.r, used = new Set(); g.D = AFTER.map((i, j) => { const L = POOL[j].filter(k => !used.has(k)), k = L[Math.floor(r() * L.length)]; used.add(k); return one(g, k, g.W[i].hit + 5.2, g.vs ? OMEN - 2 : OMEN, j); }); }
+/** one of those that come later on, with other dice; p: how strong */
+export const foresee_ = (g, r, w, p) => { const L = Object.keys(DOOM).filter(k => k !== g.last_); const k = g.last_ = L[Math.floor(r() * L.length)], late = g.vs ? OMEN - 2 : OMEN; return { k, w, t: w + late, e: w + late + DOOM[k].long, a: r() < 0.5 ? -1 : 1, s: r() * 1000 | 0, p: Math.min(2.2, p), on: 0 }; };
 const one = (g, k, w, late, j) => ({ k, w, t: w + late, e: w + late + DOOM[k].long, a: g.r() < 0.5 ? -1 : 1, s: g.r() * 1000 | 0, p: 0.82 + 0.10 * j + 0.06 * (g.level - 1), on: 0 });
 /** one more that nobody had foreseen */
-export function call(g) { const i = g.W.findIndex((w, i) => w.hit > g.t + 1 && i < 9 && !g.D.some(d => d.w > w.hit && d.w < w.hit + 14)); if (i < 0) return false; const L = Object.keys(DOOM), d = one(g, L[Math.floor(g.r() * L.length)], g.W[i].hit + 4, 8, 1); g.D.push(d); g.D.sort((a, b) => a.t - b.t); g.K.push(...waves(g, d)); return true; }
+export function call(g) { const i = g.W.findIndex(w => w.hit > g.t + 1 && !g.D.some(d => d.w > w.hit && d.w < w.hit + 14)); if (i < 0) return false; const L = Object.keys(DOOM), d = one(g, L[Math.floor(g.r() * L.length)], g.W[i].hit + 4, 8, 1); g.D.push(d); g.D.sort((a, b) => a.t - b.t); g.K.push(...waves(g, d)); return true; }
 /** the waves that belong to it */
 export const waves = (g, d) => d.k === 'tidal' ? [{ t: d.t + TIDE, H: 0.265 * d.p * (g.vs ? 0.90 : g.f), /* in a duel the others send waves as well */ w: g.vs ? 2.0 : 2.3, a: 0, s: d.s, k: 'tidal' }] : d.k === 'storm' ? [0.6, 4.2, 7.8].map((t, i) => ({ t: d.t + t, H: (0.165 + 0.012 * i) * d.p * g.f, w: 0.95, a: d.a, s: d.s + i * 17, k: 'storm' })) : [];
 /** what is going on at this moment, also on a beach that is only looked at: the one that is announced or rages */

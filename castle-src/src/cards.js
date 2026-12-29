@@ -10,11 +10,11 @@ export const CARDS = [
 	{ k: 'greed', n: '욕심 항아리', w: '조개가 두 배로 모여요', bad: '바다의 파도가 10% 높아져요', r: 2, m: 1, ic: 22, one: 1 }, { k: 'glass', n: '유리 성', w: '손이 45% 빨라져요', bad: '성이 25% 더 잘 녹아요', r: 2, m: 1, ic: 60, one: 1 }, { k: 'gale', n: '폭풍 부르기', w: '귀한 특성을 바로 하나 더 골라요', bad: '재해가 한 번 더 와요', r: 2, m: 1, ic: 51, one: 1 }, { k: 'debt', n: '빌린 조개', w: '조개 20개를 바로 받아요', bad: '80초 동안 조개가 저절로 안 모여요', r: 2, m: 2, ic: 22 }, { k: 'feast', n: '게 잔치', w: '게마다 조개를 2개 더 받아요', bad: '게가 60% 더 와요', r: 2, m: 1, ic: 35, one: 1 }];
 export const CARD_OF = Object.fromEntries(CARDS.map((c, i) => [c.k, i])), /** how the three kinds are called, their colours */ RARE = [['흔한 특성', '#3aa9dc'], ['귀한 특성', '#f0a020'], ['대가가 있는 특성', '#b4489a']];
 /** how much it takes to get from level lv to the next */
-export const need = lv => 36 + 14 * lv;
+export const need = lv => 36 + 14 * lv + 3 * Math.max(0, lv - 12) * Math.max(0, lv - 12);
 /** what a new set of three costs */
 export const again = p => 2 + (p.re ?? 0);
 /** Is it to be had by p? */
-const open = (g, p, c) => (p.has[c.k] ?? 0) < c.m && !(c.vs && !g.vs) && !(c.one && g.people > 1 && g.p.some(q => q !== p && (q.has[c.k] ?? 0) > 0)) && !(c.k === 'gale' && g.t > g.W[8].t);
+const open = (g, p, c) => (p.has[c.k] ?? 0) < c.m && !(c.vs && !g.vs) && !(c.one && g.people > 1 && g.p.some(q => q !== p && (q.has[c.k] ?? 0) > 0));
 /** Three different ones are laid before p */
 export function deal(g, p) { const r = g.r, L = CARDS.map((c, i) => ({ c, i })).filter(q => open(g, p, q.c)), out = []; for (let n = 0; n < 3 && L.length; n++) { const v = r(), rare = p.fine ? 1 : v < 0.62 ? 0 : v < 0.88 ? 1 : 2; let M = L.filter(q => q.c.r === rare); if (!M.length) M = L; const q = M[Math.floor(r() * M.length)]; out.push(q.i); L.splice(L.indexOf(q), 1); } p.offer = out; }
 /** one level more: something may be chosen */

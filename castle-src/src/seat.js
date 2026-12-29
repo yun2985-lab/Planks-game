@@ -28,6 +28,7 @@ export class Seat {
 			/* a boat that had landed here has done what it came for: those who are left go home, or nobody does */ case 'spent': if (e.f !== RIVAL && e.f >= 0) this.out({ k: 'a', f: this.id, t: e.f, w: 'home', v: e.n, n: e.v, r: e.q.msg, g: e.q.n0, id: this.id * 1000 + this.no++ % 1000, back: 1 }); break;
 			case 'mirror': { const a = { ...e.a.raw, f: this.id, t: e.a.from, back: 1 }; this.post(a); L.push({ k: 'mirror', a }); break; }
 			case 'stolen': if (e.v > 0) this.out({ k: 'a', f: this.id, t: e.from, w: 'loot', v: e.v, n: 1, id: this.id * 1000 + this.no++ % 1000, back: 1 }); break;
+			/* a house here that somebody else holds works for him */ case 'tax': if (e.f !== RIVAL && e.f >= 0) this.out({ k: 'a', f: this.id, t: e.f, w: 'loot', v: e.v, n: 2, id: this.id * 1000 + this.no++ % 1000, back: 1 }); break;
 			case 'over': if (!e.won && !this.dead) { this.dead = true; this.out({ k: 'o', p: this.id, s: Math.round(this.g.t * 10) / 10 }); } break;
 		} return L;
 	}
