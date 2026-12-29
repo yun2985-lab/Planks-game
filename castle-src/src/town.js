@@ -19,6 +19,7 @@ const MELT = 'float e_=c.y; if(e_>.002&&q.y>0.){ float y_=q.y, m_=clamp(e_*(.32+
 	em+=vec3(3.2,1.9,.60)*cut;`, CUT = 'if(position.y*sc>c.w) hy=-9.;';
 /** a small paper flag on a stick, like those that children put on a sand castle: its colour says what kind of building it is */
 const paper = () => { const P = [], N = [], K = [], I = [], add = (p, n, k) => { P.push(...p); N.push(...n, 0); K.push(255, k, 0, 0); return P.length / 3 - 1; }; for (let i = 0; i < 7; i++) { const w = i / 6 * 6.2832, x = Math.sin(w), z = Math.cos(w); add([x * 0.0075, 0, z * 0.0075], [x, 0, z], 1); add([x * 0.0065, 0.43, z * 0.0065], [x, 0, z], 1); if (i) { const a = i * 2 - 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } } const o = P.length / 3; for (let i = 0; i <= 8; i++) { const u = i / 8, x = 0.006 + 0.225 * u, h = 0.080 * (1 - u); add([x, 0.345 + h, 0], [0, 0, 1], 0); add([x, 0.345 - h, 0], [0, 0, 1], 0); if (i) { const a = o + i * 2 - 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('nor', new THREE.Float32BufferAttribute(N, 4)); g.setAttribute('ak', new THREE.Float32BufferAttribute(K, 4)); g.setIndex(I); g.userData.s = 1; return g; }, INK = HOUSE.map(h => { const c = new THREE.Color(h.hue); return [c.r, c.g, c.b]; });
+export { INK };
 export function makeTown(scene, maps, tex, M, G, spray, glow) {
 	const N = { market: 'vec3(1.)', forge: 'vec3(1.)', school: 'vec3(1.)', light: 'vec3(3.8,2.1,.70)', camp: 'vec3(1.)', shrine: 'vec3(1.5,1.15,1.35)', port: 'vec3(1.)', wonder: 'vec3(.55,2.3,3.1)', hut: 'vec3(1.)' }, f = {}; for (const h of HOUSE) f[h.k] = flock(scene, maps, M[h.k], h.k === 'wonder' ? 4 : 34, { tex, bend: MELT, look: LOOK(N[h.k]), cut: CUT, two: h.k === 'port' || h.k === 'market' || h.k === 'shrine' || h.k === 'hut', flat: true });
 	f.pen = flock(scene, maps, paper(), 40, { tex, two: true, flat: true, shadow: false, bend: 'if(k<.5){ float u=clamp(q.x/.23,0.,1.); q.z+=(sin(time*5.2-u*4.4+a.x*3.)*.034+sin(time*3.1-u*3.+a.z)*.014)*u; q.y-=.016*u*u; n=normalize(n+vec3(-cos(time*5.2-u*4.4+a.x*3.)*.5*u,0.,0.)); }', look: 'if(Kd>.5){ a=vec3(.72,.55,.34); gl=.08; } else { a=C.rgb*(.90+.16*vn(Q.xy*150.)); em=a*sunC*max(dot(-n,sunDir),0.)*.42+a*night*.10; gl=.04; } so=.03;' });
@@ -51,7 +52,7 @@ export function makeTown(scene, maps, tex, M, G, spray, glow) {
 				else if (h.k === 'forge' && Math.random() < dt * 2.4) spray.add(3, x - 0.175 * s * Math.cos(a) + 0.055 * s * Math.sin(a) * 0, y + 0.64 * s * (1 - 0.6 * loss), z, 0.05, 0.36, 0.03, 2.8, 0.05 + 0.02 * Math.random(), 0.085);
 			}
 			for (let i = nb; i < 3; i++) beams[i].visible = false;
-			if (!guest) this.land(game, dt, houses, own); this.also?.(f); for (const k in f) f[k].end(); this.end();
+			if (!guest) this.land(game, dt, houses, own); this.also?.(f); if (!guest) this.near?.(f); for (const k in f) f[k].end(); this.end();
 		},
 		/** the border of the land, the plots that are to be had */
 		land(game, dt, houses, own) {

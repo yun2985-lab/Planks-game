@@ -10,7 +10,7 @@ with sync_playwright() as p:
         k=m.text[:60]
         if k in seen or len(seen)>5: return
         seen.add(k); print('·',m.text[:700])
-    pg.on('console',say); pg.on('pageerror',lambda e:print('!',str(e)[:900])); pg.goto(os.environ.get('PAGE','http://localhost:8791/castle.html')+'?test=1'); pg.wait_for_function('window.T',timeout=150000); pg.wait_for_timeout(500); I=[]
+    pg.on('console',say); pg.on('pageerror',lambda e:print('!',str(e)[:900])); pg.goto(os.environ.get('PAGE','http://localhost:8794/castle.html')+'?test=1'); pg.wait_for_function('window.T',timeout=150000); pg.wait_for_timeout(500); I=[]
     pg.evaluate('''lv=>{ T.level=lv; window.SEED=5; T.start(); T.lesson=9; const g=()=>T.game; window.arc=(r=1.66,a0=-1.8,a1=1.8,n=16)=>Array.from({length:n+1},(_,i)=>{const x=a0+(a1-a0)*i/n; return [x,1.65-r+(x/1.8)**4*.14];}); window.top_=(x,z)=>{const n=g().at(x,z); return +(g().s.b[n]-g().s.b0[n]).toFixed(2);}; window.still=()=>{ g().crabs.length=0; g().spawn.length=0; for(const w of g().W) w.H=0; for(const w of g().K) w.H=0; }; }''',int(os.environ.get('LEVEL','1')))
     for n,(t,js) in enumerate(L):
         q=time.time(); r=pg.evaluate('([js,t])=>{ const r=new Function(js)(); T.run(t); T.view.ease=0; for(let i=0;i<5;i++) T.draw(.4); T.view.ease=0; T.draw(1/60); return r??null; }',[js,t]); f=f'/tmp/w/pl_{n}.png'; pg.wait_for_timeout(60); pg.screenshot(path=f,timeout=90000); I.append(cv2.imread(f)); print(n,'t %.1f'%pg.evaluate('T.game.t'),r,'castle',round(pg.evaluate('T.game.hp')*100),'· %.1f s'%(time.time()-q),flush=True)

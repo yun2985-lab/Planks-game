@@ -55,7 +55,7 @@ export function makeBrood(scene, maps, tex, spray, glow, town, wild, army) {
 		zap(x, y, z) { rings.push({ x, y, z, t: 0 }); wild.arcs(x, y, z, SHOCK); },
 		fresh() { caught.length = rings.length = 0; for (const m of [...beams, ...bells, threads]) m.visible = false; },
 		pose(game, dt, clock, guest) {
-			for (const k in f) f[k].begin(); const age = v => (game.n - v) / 90, top = (x, z) => { const n = game.at(cl(x, -4.4, 4.4), cl(z, -7.9, 3.9)); return x > -4.4 && x < 4.4 && z < 3.9 ? game.s.b[n] + game.s.h[n] : Math.max(game.tide, game.s.b0[n] + heights(x, z)); }, live = dt > 0 && !guest; let nb = 0, jelly = null; const ease = (b, k, v, q) => b[k] = b[k] === undefined ? v : b[k] + (v - b[k]) * Math.min(1, dt * q);
+			for (const k in f) f[k].begin(); const age = v => (game.n - v) / 90, top = (x, z) => { const n = game.at(cl(x, -4.4, 4.4), cl(z, -7.9, 3.9)); return x > -4.4 && x < 4.4 && z < 3.9 ? game.s.b[n] + game.s.h[n] : Math.max(game.tide, heights(x, z)); }, live = dt > 0 && !guest; let nb = 0, jelly = null; const ease = (b, k, v, q) => b[k] = b[k] === undefined ? v : b[k] + (v - b[k]) * Math.min(1, dt * q);
 			for (const b of game.beasts ?? []) {
 				const hit = Math.max(0, 1 - age(b.hurt) * 7);
 				if (b.k === 'ufo') {

@@ -1,7 +1,8 @@
 // The little people of sand. Workers look after the castle by themselves; soldiers row across the water, land, and hoist their flag before somebody's gate. When nobody else keeps the island over there, it is reckoned here.
 import { W, CX, CZ, cl, ci, cj, at, COS } from './grid.js';
 import { away, CRAB, CLIMB, HIGH } from './game.js';
-import { atlas, MANY } from './geography.js';
+import { MANY } from './geography.js';
+import { SPOT, ISLES } from './world.js';
 import { produce } from './outposts.js';
 import { FIRST } from './city.js';
 import { bond } from './cards.js';
@@ -29,15 +30,14 @@ const GUARD = [[-0.45, -1.25], [0.45, -1.25], [-0.95, -1.35], [0.95, -1.35], [0,
 
 export const war = {
 	/** at the beginning: two who work, nobody who fights; alone or together also somebody over there */
-	muster() { this.rivals = []; this.territories = []; this.foes = this.lands = 0; this.dues = 0; this.comes = 1e9; if (!this.vs) { this.settle(); if (this.people > 3) this.comes = this.t + 60; } this.folk = []; this.ships = []; this.sites = []; this.sand = 10; this.cap = 0; this.capBy = -1; this.safe = 0; let k = 0; for (const p of this.p) { p.duty = p.duty0 = MENDS; if (p.on) for (let i = 0; i < (this.people > 2 ? 1 : 2); i++) this.worker(p, null, k++); } },
+	muster() { this.rivals = []; this.territories = []; this.foes = this.lands = 0; this.dues = 0; this.comes = 1e9; this.chart(); if (!this.vs) { this.settle(); if (this.people > 3) this.comes = this.t + 60; } this.folk = []; this.ships = []; this.sites = []; this.sand = 10; this.cap = 0; this.capBy = -1; this.safe = 0; let k = 0; for (const p of this.p) { p.duty = p.duty0 = MENDS; if (p.on) for (let i = 0; i < (this.people > 2 ? 1 : 2); i++) this.worker(p, null, k++); } },
 	/** one more enemy builds his castle over there, stronger than the one before */
 	scout(p,slot) {
         if (!p.on || this.vs || this.done || !Number.isInteger(slot) || slot<1) return;
-        const m=atlas(this);
-        if(slot>m.limit || m.slots.has(slot) || this.rivals.filter(r=>r.hp>0).length>=MANY) return;
+        if(slot>ISLES || SPOT[slot].wild || this.keeper(slot) || this.rivals.filter(r=>r.hp>0).length>=MANY) return;
         this.settle(slot);
     },
-    settle(slot=atlas(this).first) { const no = ++this.foes, R = island(this, no, this.level + 0.55 * (no - 1)); R.slot=slot; this.rivals.push(R); this.comes = this.t + (this.people > 2 ? 150 : 205); if (no > 1) this.say({ k: 'rival', R }); return R; },
+    settle(slot=this.sleeper()) { if (!slot) { this.comes = 1e9; return null; } const no = ++this.foes, R = island(this, no, this.level + 0.55 * (no - 1)); R.slot=slot; this.rivals.push(R); this.comes = this.t + (this.people > 2 ? 150 : 205); if (no > 1) this.say({ k: 'rival', R }); return R; },
 	/** the island with that number, if it is not ours yet; else the first one that is not */
 	isle(no) { return this.rivals.find(R => R.no === no && R.hp > 0) ?? this.rivals.find(R => R.hp > 0) ?? null; },
 	/** one more who works; q: the house he comes from, else he steps out of the gate */
@@ -45,18 +45,18 @@ export const war = {
 	/** one more soldier for p; q: the barracks he comes from, the bigger the better he is trained */
 	enlist(p, q, lv = q?.lv ?? 1, x, z) { const n = this.men.length, m = { id: this.no++, h: q ? q.plot : -1, x: x ?? (q ? CX + q.x + (q.x > 0 ? -0.1 : 0.1) : CX + ((n % 5) - 2) * 0.30), z: z ?? (q ? CZ + q.z - 0.36 : CZ - 0.98), st: 0, t: 0, c: 0, d: -1, cd: 0, p: p.id, lv: lv > 2 || (p.has.drill ?? 0) > 1 || lv > 1 && p.has.drill ? 2 : 1, hp: 4 + lv + (p.has.drill ?? 0) + (bond(p, 4) > 1 ? 3 : 0) }; this.men.push(m); return m; },
 	/** how many workers (1) or soldiers (2) p can have; what one more costs him, q: where */
-	room(p, i = 2) { let v = 0; for (const q of this.parts) if (q.plot !== undefined && this.door(q) === i) v += i === 1 ? 1 + q.lv : 3 + q.lv; const m = Math.max(1, this.people / 2); if (v) v += bond(p, 4) > 2 ? 3 * m : 0; return i === 1 ? Math.min(12, (this.people > 2 ? 1 : 2) + Math.ceil(v / m)) : Math.min(18, Math.ceil(v / m) + (v && p.has.fleet ? 2 : 0) + (v && p.has.legion ? 4 : 0)); },
+	room(p, i = 2) { let v = 0; for (const q of this.quarters()) if (q.plot !== undefined && this.door(q) === i) v += i === 1 ? 1 + q.lv : 3 + q.lv; const m = Math.max(1, this.people / 2); if (v) v += bond(p, 4) > 2 ? 3 * m : 0; return i === 1 ? Math.min(16, (this.people > 2 ? 1 : 2) + Math.ceil(v / m) + this.gifts(1)) : Math.min(18, Math.ceil(v / m) + (v && p.has.fleet ? 2 : 0) + (v && p.has.legion ? 4 : 0)); },
 	troop(p) { let n = 0; for (const m of this.men) if (m.p === p.id && !m.big) n++; return n; }, wage(i, p, q) { return i === 1 ? 3 + (this.mine(p, 1) >> 1) : p.has.legion ? Math.ceil((2 + (q?.lv ?? 1)) / 2) : 2 + (q?.lv ?? 1); },
 	/** i: 0 to the boats and over to a, 1 somebody is trained in the house on plot a, 2 the last one in line there goes home, 3 what p's workers are to do: a */
 	muster_(p, i, a) {
 		if (this.done) return; if (i === 1) { this.train(p, a); return; } if (i === 2) { this.untrain(p, a); return; }
-		if (i === 3) { if (a < 0 || a > 2 || a === WIDENS && !this.sites.length) return; this.duty(p, a); return; } if (i === 4) { /* whom p has in mind: waves that the castle throws back run there */ p.aim = a; return; } if (i === 5) { this.oust(p, a); return; }
-		if (i !== 0 || !(this.town('port') > 0)) return; if (!this.vs) { const R = a ? this.rivals.find(r=>r.no===a && r.hp>0) : this.isle(0); if (!R) return; a = p.aim = R.no; } const L = this.men.filter(m => m.p === p.id && !m.big); if (!L.length || this.ships.length > 11) return; this.men = this.men.filter(m => m.p !== p.id || m.big); let hp = 0, lv = 0; for (const m of L) { hp += m.hp; lv += m.lv; } const q = { id: this.no++, w: 0, f: p.id, to: a, n: L.length, lv: lv > 1.5 * L.length ? 2 : 1, /* who lands somewhere is bold */ hp: Math.round(hp / L.length) + (this.vs ? 4 : 1), t0: this.t, T: this.t + ABOARD + SAIL * (p.has.fleet ? 0.65 : 1), L: L.map(m => [m.x, m.z]), x: (this.r() - 0.5) * 2.4 }; this.ships.push(q); p.score += 10 * L.length; this.say({ k: 'sail', q, p: p.id });
+		if (i === 3) { if (a < 0 || a > 2 || a === WIDENS && !this.sites.length && !this.digs.length) return; this.duty(p, a); return; } if (i === 4) { /* whom p has in mind: waves that the castle throws back run there */ p.aim = a; return; } if (i === 5) { this.oust(p, a); return; }
+		if (i !== 0) return; let foot = null, far = 1; if (!this.vs) { const R = a ? this.rivals.find(r=>r.no===a && r.hp>0) : this.isle(0); if (!R) return; a = p.aim = R.no; far = this.leg(R.slot ?? R.no); /* over the land when there is some, else with boats */ foot = this.inroad(R.slot ?? R.no); } if (!foot && !(this.town('port') > 0)) return; const L = this.men.filter(m => m.p === p.id && !m.big); if (!L.length || this.ships.length > 11) return; this.men = this.men.filter(m => m.p !== p.id || m.big); let hp = 0, lv = 0; for (const m of L) { hp += m.hp; lv += m.lv; } const q = { id: this.no++, w: 0, f: p.id, to: a, n: L.length, lv: lv > 1.5 * L.length ? 2 : 1, /* who lands somewhere is bold */ hp: Math.round(hp / L.length) + (this.vs ? 4 : 1), t0: this.t, T: this.t + (foot ? this.hike(foot) * (p.has.fleet ? 0.8 : 1) : ABOARD + SAIL * far * (p.has.fleet ? 0.65 : 1)), L: L.map(m => [m.x, m.z]), x: (this.r() - 0.5) * 2.4 }; if (foot) { q.foot = 1; q.way = [[CX + 0.95, CZ + 2.0], ...foot]; } this.ships.push(q); p.score += 10 * L.length; this.say({ k: 'sail', q, p: p.id });
 	},
 	/** the workers of p do something else from now on */
 	duty(p, a) { if (a !== WIDENS) p.duty0 = a; p.duty = a; for (const f of this.folk) if (f.p === p.id && f.st < 3 && f.j !== 8) { f.st = 0; f.cd = Math.min(f.cd, 0.1); f.i = -1; } this.say({ k: 'duty', p: p.id, a }); },
 	/** every third step */
-	folks(dt, t) { this.widen(dt); /* a wave is about to strike: who works before the castle runs in through the gate */ this.scare = this.D.some(d => (d.k === 'tidal' || d.k === 'flood') && t > d.t - 3 && t < d.e - 1) ? 2 : this.W.some(w => w.H > 0.05 && t > w.hit - 4.4 && t < w.hit + 4.8) ? 1 : 0; for (let i = 0; i < this.folk.length; i++) this.labour(this.folk[i], dt, i); this.fleet(dt, t); this.flag(dt); this.squat(dt); if (this.vs || this.done) return; if (t > this.comes) { if (this.rivals.filter(R => R.hp > 0).length < MANY) this.settle(); else this.comes = t + 15; } for (const R of this.rivals) this.isle_(R, dt, t); if (this.rivals.some(R => R.hp <= 0 && t > R.won + 22)) {
+	folks(dt, t) { this.widen(dt); this.reign(dt); /* a wave is about to strike: who works before the castle runs in through the gate */ this.scare = this.D.some(d => (d.k === 'tidal' || d.k === 'flood') && t > d.t - 3 && t < d.e - 1) ? 2 : this.W.some(w => w.H > 0.05 && t > w.hit - 4.4 && t < w.hit + 4.8) ? 1 : 0; for (let i = 0; i < this.folk.length; i++) this.labour(this.folk[i], dt, i); this.fleet(dt, t); this.flag(dt); this.squat(dt); if (this.vs || this.done) return; if (t > this.comes) { if (this.rivals.filter(R => R.hp > 0).length < MANY) this.settle(); else this.comes = t + 15; } for (const R of this.rivals) this.isle_(R, dt, t); if (this.rivals.some(R => R.hp <= 0 && t > R.won + 22)) {
             // Retire the battle state but preserve each captured island for visits.
             this.rivals = this.rivals.filter(R => {
                 if (R.hp > 0 || t <= R.won + 22) return true;
@@ -70,7 +70,7 @@ export const war = {
 
 	// ---------- workers: what is worst off is mended first
 	labour(f, dt, idx) {
-		const s = this.s, n = at(f.x, f.z), h = s.h[n]; f.t += dt; f.cd -= dt;
+		if (f.st === 5) { this.abroad(f, dt); return; } const s = this.s, n = at(f.x, f.z), h = s.h[n]; f.t += dt; f.cd -= dt;
 		if (f.st === 4) { /* sand does not bear water: after a while a new one comes out of the gate */ if (f.t > 11 && !this.done) { f.st = 0; f.load = 0; f.t = 0; f.cd = 0.5; f.wet = 0; f.x = CX + (idx % 2 ? 0.2 : -0.2); f.z = CZ - 1.02; this.say({ k: 'again', x: f.x, z: f.z }); } return; }
 		if (h > 0.09 && !(f.st === 3 && f.z < CZ && this.parts[5].hp > 0)) { f.x = cl(f.x + 0.30 * dt * s.u[n], -4.2, 4.2); f.z = cl(f.z + 0.30 * dt * s.v[n], this.brink(f.x), 3.7); f.wet += f.j === 8 ? dt * 0.6 : dt; if (f.wet > 2.2 && !this.any('oil')) { f.st = 4; f.t = 0; f.i = -1; this.say({ k: 'melt', x: f.x, z: f.z, p: f.p }); return; } } else f.wet = Math.max(0, f.wet - 2 * dt); if (this.done) { f.st = 0; return; }
 		if (f.st === 3) { /* inside, or behind the castle when there is no gate any more */ if (f.t < 0.8 + 0.3 * idx || this.scare || s.h[at(CX, CZ - 1.05)] > 0.03) return; f.st = 0; f.cd = 0.1; f.j = 0; f.x = cl(f.x, -4, 4); }
@@ -84,7 +84,7 @@ export const war = {
 	/** j: 1 a part of the castle or a house, 2 a wall that has sunk, 3 a gap, 4 a thing that wears out, 5 patting a wall, 6 a shell, 7 digs sand, 8 runs inside, 9 brings sand to the heap, 10 takes sand from it, 11 pours it into the sea */
 	task(f) {
 		const s = this.s, own = this.p[f.p], duty = own?.duty ?? 0; let b = 0.02, j = 0, id = -1, x = 0, z = 0, lx = 0, lz = 0; const F = this.folk, taken = (k, i) => { for (const o of F) if (o !== f && o.st < 3 && o.j === k && o.i === i) return true; return false; }, bid = (v, k, i, X, Z, LX, LZ) => { v -= 0.055 * len(X - f.x, Z - f.z) + (taken(k, i) ? k === 1 ? 0.10 : 0.6 : 0); if (v > b && s.h[at(X, Z)] < 0.05) { b = v; j = k; id = i; x = X; z = Z; lx = LX; lz = LZ; } };
-		if (f.load > 0 && duty !== WIDENS || f.load > 0 && !this.sites.length) { /* full hands first */ f.st = 1; f.t = 0; f.j = 9; f.i = -1; f.tx = HEAP[0] + 0.16 * (f.id % 3 - 1); f.tz = HEAP[1] - 0.20; f.lx = HEAP[0]; f.lz = HEAP[1]; return; }
+		if (duty === WIDENS && !this.sites.length && this.digs.length) { this.depart(f); return; } if (f.load > 0 && duty !== WIDENS || f.load > 0 && !this.sites.length) { /* full hands first */ f.st = 1; f.t = 0; f.j = 9; f.i = -1; f.tx = HEAP[0] + 0.16 * (f.id % 3 - 1); f.tz = HEAP[1] - 0.20; f.lx = HEAP[0]; f.lz = HEAP[1]; return; }
 		if (duty === WIDENS && this.sites.length) { this.carry(f); return; }
 		if (duty !== WIDENS) for (const q of this.parts) if (q.plot !== undefined && q.hp > 0 && (q.own >= 0 || q.take > 0.05) && !this.crabs.some(c => c.k === RAID && c.st < 3 && sq(c.x - CX - q.x, c.z - CZ - q.z) < 1.4)) { const l = len(q.x, q.z), e = 1 - (q.r + 0.13) / l; bid(1.1, 12, q.i, CX + q.x * e, CZ + q.z * e, CX + q.x, CZ + q.z); }
 		if (duty === MENDS) {
@@ -124,12 +124,12 @@ export const war = {
 	stake(p, L) { const c = this.worth(L); if (!c || this.sites.length > 3) { this.say({ k: 'full', p: p.id }); return; } if (!this.folk.some(f => f.p === p.id)) { this.say({ k: 'nobody', p: p.id }); return; } this.sites.push({ id: this.no++, p: p.id, L, c, x: L[0][0], z: L[0][1], i: 0, w: 0, got: 0, a0: this.acres, by: -1, n: 0 }); this.say({ k: 'staked', p: p.id, c }); this.duty(p, WIDENS); },
 	/** sand that was poured in spreads, and the place moves on along the line where there is enough */
 	widen(dt) {
-		const q = this.sites[0]; if (!q || this.done) return; let k = 0; while (q.got > 0.001 && k++ < 3) { const own = this.p[q.p], a = this.pour(q, own, dt * 0.42); if (own.on) { own.score += a * 120; this.gain(own, a * 5); } q.got = Math.max(0, q.got - a / LOAF); q.n = this.n; if (a > 0.0009 * dt * 90 / 30) return; /* enough here */ if (!this.along_(q, 0.11)) { this.sites.shift(); q.done = 1; this.survey(); this.fresh = false; this.sand = Math.min(HOARD, this.sand + q.got); this.say({ k: 'ready', p: q.p, t: 4, x: q.x, z: q.z, h: this.acres - q.a0 }); for (const f of this.folk) if (f.st < 3 && f.j === 11) { f.st = 0; f.cd = 0.1; } if (!this.sites.length) for (const p of this.p) if (p.duty === WIDENS) this.duty(p, p.duty0 ?? MENDS); return; } }
+		const q = this.sites[0]; if (!q || this.done) return; let k = 0; while (q.got > 0.001 && k++ < 3) { const own = this.p[q.p], a = this.pour(q, own, dt * 0.42); if (own.on) { own.score += a * 120; this.gain(own, a * 5); } q.got = Math.max(0, q.got - a / LOAF); q.n = this.n; if (a > 0.0009 * dt * 90 / 30) return; /* enough here */ if (!this.along_(q, 0.11)) { this.sites.shift(); q.done = 1; this.survey(); this.fresh = false; this.sand = Math.min(HOARD, this.sand + q.got); this.say({ k: 'ready', p: q.p, t: 4, x: q.x, z: q.z, h: this.acres - q.a0 }); for (const f of this.folk) if (f.st < 3 && f.j === 11) { f.st = 0; f.cd = 0.1; } this.idle(); return; } }
 	},
 	/** the place of a site moves on by v along its line; false: it is at the end */
 	along_(q, v) { while (v > 0) { const b = q.L[q.i + 1]; if (!b) return false; const dx = b[0] - q.x, dz = b[1] - q.z, d = Math.sqrt(dx * dx + dz * dz); if (d <= v) { q.x = b[0]; q.z = b[1]; q.i++; v -= d; q.w += d; } else { q.x += dx / d * v; q.z += dz / d * v; q.w += v; v = 0; } } return true; },
 	/** p thinks better of it: the last line that is not begun is given up, or the one that is */
-	unstake(p) { for (let k = this.sites.length; k--;) if (this.sites[k].p === p.id) { const q = this.sites.splice(k, 1)[0]; this.sand = Math.min(HOARD, this.sand + q.got); this.survey(); if (!this.sites.length) for (const o of this.p) if (o.duty === WIDENS) this.duty(o, o.duty0 ?? MENDS); return true; } return false; },
+	unstake(p) { for (let k = this.sites.length; k--;) if (this.sites[k].p === p.id) { const q = this.sites.splice(k, 1)[0]; this.sand = Math.min(HOARD, this.sand + q.got); this.survey(); this.idle(); return true; } return false; },
 
 	// ---------- soldiers of others who have landed here
 	raid(c, dt) {
@@ -178,9 +178,9 @@ export const war = {
 	/** a boat's crew has done what it came for, or nobody is left of it; n: how many are */
 	spent(q, n) { q.off = this.t; if (!n && !this.done) { for (const p of this.p) if (p.on) { this.gain(p, 8); p.score += 30; } this.say({ k: 'repelled', f: q.f, n: q.n0, q }); } this.say({ k: 'spent', f: q.f, q, n, v: q.v ?? 0 }); },
 	/** boats with n soldiers of f are on their way to this beach; gives back the seconds until they land */
-	invade(f, n, lv, hp, msg = 0, fromNo = 0) { const t = this.t; let T = 0; for (let k = n, i = 0; k > 0; k -= CREW, i++) { const c = Math.min(CREW, k), q = { id: this.no++, w: 1, f, n: c, n0: c, msg, fromNo, lv, hp, t0: t, T: t + ABOARD + SAIL + 0.8 * i, x: 0, hit: 0 }, side = this.r() < 0.5 ? -1 : 1; q.x = side * (0.5 + 1.9 * this.r()); q.s = this.strand(q.x); this.ships.push(q); T = Math.max(T, q.T - t); } this.say({ k: 'fleet', f, n }); return ABOARD + SAIL; },
+	invade(f, n, lv, hp, msg = 0, fromNo = 0) { const t = this.t, own = this.vs || !fromNo ? null : this.rivals.find(R => R.no === fromNo), leg = own ? this.leg(own.slot ?? own.no) : 1; let T = 0; for (let k = n, i = 0; k > 0; k -= CREW, i++) { const c = Math.min(CREW, k), q = { id: this.no++, w: 1, f, n: c, n0: c, msg, fromNo, lv, hp, t0: t, T: t + ABOARD + SAIL * leg + 0.8 * i, x: 0, hit: 0 }, side = this.r() < 0.5 ? -1 : 1; q.x = side * (0.5 + 1.9 * this.r()); q.s = this.strand(q.x); this.ships.push(q); T = Math.max(T, q.T - t); } this.say({ k: 'fleet', f, n }); return ABOARD + SAIL; },
 	/** those who are left come home */
-	homeward(p, n, v, fromNo=0) { this.ships.push({ fromNo, id: this.no++, w: 2, f: p, n, v, t0: this.t, T: this.t + SAIL * 0.8, x: 0 }); },
+	homeward(p, n, v, fromNo=0) { const s = this.vs || !fromNo ? 0 : ((R => R ? R.slot ?? R.no : 0)([...this.rivals, ...this.territories].find(R => R.no === fromNo))), foot = s ? this.inroad(s) : null, q = { fromNo, id: this.no++, w: 2, f: p, n, v, t0: this.t, T: this.t + (foot ? this.hike(foot) : SAIL * 0.8 * (s ? this.leg(s) : 1)), x: 0 }; if (foot) { q.foot = 1; q.way = [[CX + 0.95, CZ + 2.0], ...foot]; } this.ships.push(q); },
 
 	/** news from the island where p's soldiers have landed. a: { v: how many come home, n: shells, r: which boat it was, g: how many had been in it } */
 	comeback(p, a) { const q = this.ships.find(s => s.w === 0 && s.msg === a.r); if (q) { q.done = (q.done ?? 0) + (a.g ?? 0); if (q.done >= q.n) this.ships.splice(this.ships.indexOf(q), 1); } if (a.v > 0) this.homeward(p.id, a.v, a.n | 0); this.say({ k: 'news', p: p.id, n: a.v, v: a.n | 0, from: a.f }); },

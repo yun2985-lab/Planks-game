@@ -1,3 +1,3 @@
 #!/bin/bash
 # several duels side by side: duels.sh level "skills" seeds...
-cd /home/claude/sand; l=$1; s=$2; shift 2; for x in "$@"; do echo "$x"; done | xargs -P 2 -I{} sh -c "node duel.test.mjs {} $l $s > /tmp/w/du_{}.txt"; for x in "$@"; do cat /tmp/w/du_$x.txt; done
+cd /home/claude/world; l=$1; s=$2; shift 2; for x in "$@"; do echo "$x"; done | xargs -P 2 -I{} sh -c "node duel.test.mjs {} $l $s > /tmp/w/du_{}.txt"; for x in "$@"; do cat /tmp/w/du_$x.txt; done

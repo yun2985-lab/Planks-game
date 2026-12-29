@@ -1,8 +1,8 @@
 # eight linked pages without pictures: mp8.py people LAG [short: only host gone]
 import asyncio, json, time, sys, subprocess
 from playwright.async_api import async_playwright
-subprocess.run('node_modules/.bin/esbuild src/mini.js --bundle --format=esm --target=es2022 --outfile=out/castle/mini.js --log-level=warning && sed "s#./castle/game.js?v=[0-9]*#./castle/mini.js#" page.html > out/mini.html',shell=True,cwd='/home/claude/sand',check=True)
-K=int(sys.argv[1]); LAG=json.loads(sys.argv[2]); SHORT=len(sys.argv)>3; U="http://localhost:8791/mini.html?peer=9000"; bad=[]
+subprocess.run('node_modules/.bin/esbuild src/mini.js --bundle --format=esm --target=es2022 --outfile=out/castle/mini.js --log-level=warning && sed "s#./castle/game.js?v=[0-9]*#./castle/mini.js#" page.html > out/mini.html',shell=True,cwd='/home/claude/world',check=True)
+K=int(sys.argv[1]); LAG=json.loads(sys.argv[2]); SHORT=len(sys.argv)>3; U="http://localhost:8794/mini.html?peer=9000"; bad=[]
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=["--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows","--disable-features=WebRtcHideLocalIpsWithMdns"]); P=[]

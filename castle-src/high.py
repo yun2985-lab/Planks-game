@@ -5,7 +5,7 @@ W,H,ERR,N=int(sys.argv[1]),int(sys.argv[2]),float(sys.argv[3]),int(sys.argv[4]);
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]); c=await b.new_context(viewport={'width':W,'height':H},device_scale_factor=1.25,has_touch=True,is_mobile=True); g=await c.new_page(); g.on("pageerror",lambda e:print("ERR",str(e)[:600])); E=g.evaluate; R=random.Random(7)
-        await g.goto('http://localhost:8791/castle.html?test=1'); await g.wait_for_function("window.T",timeout=120000); await asyncio.sleep(.6); await E("()=>{ window.D0=T.S.draw; T.S.draw=()=>{}; window.SEED=5; T.start(); T.lesson=9; const g=T.game; g.crabs.length=g.spawn.length=0; for(const w of g.W) w.H=0; for(const w of g.K) w.H=0; T.run(1.5); }"); s=await c.new_cdp_session(g); I=[]
+        await g.goto('http://localhost:8794/castle.html?test=1'); await g.wait_for_function("window.T",timeout=120000); await asyncio.sleep(.6); await E("()=>{ window.D0=T.S.draw; T.S.draw=()=>{}; window.SEED=5; T.start(); T.lesson=9; const g=T.game; g.crabs.length=g.spawn.length=0; for(const w of g.W) w.H=0; for(const w of g.K) w.H=0; T.run(1.5); }"); s=await c.new_cdp_session(g); I=[]
         async def t(k,P): await s.send('Input.dispatchTouchEvent',{'type':k,'touchPoints':[{'x':x,'y':y,'id':1} for x,y in P]})
         async def stroke(z0,back,mid=None):
             # where the finger should go: on what is to be seen there now; every stroke is a little off as a whole and trembles

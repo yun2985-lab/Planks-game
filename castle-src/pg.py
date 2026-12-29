@@ -2,7 +2,7 @@
 import sys, os, time
 from playwright.sync_api import sync_playwright
 import cv2, numpy as np
-W,H,D=int(sys.argv[1]),int(sys.argv[2]),float(sys.argv[3]); out=sys.argv[4]; cols=int(sys.argv[5]); PORT=os.environ.get('PORT','8791')
+W,H,D=int(sys.argv[1]),int(sys.argv[2]),float(sys.argv[3]); out=sys.argv[4]; cols=int(sys.argv[5]); PORT=os.environ.get('PORT','8794')
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); pg=b.new_page(viewport={'width':W,'height':H},device_scale_factor=D); seen=set()
     def say(m):

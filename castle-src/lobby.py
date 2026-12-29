@@ -6,7 +6,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist',"--disable-features=WebRtcHideLocalIpsWithMdns"]); I=[]
         async def page(w,h):
-            c=await b.new_context(viewport={'width':w,'height':h}); g=await c.new_page(); g.on('pageerror',lambda e:print('!',str(e)[:500])); await g.goto('http://localhost:8791/castle.html?test=1&peer=9000'); await g.wait_for_function('window.T',timeout=150000); await asyncio.sleep(.5); return g
+            c=await b.new_context(viewport={'width':w,'height':h}); g=await c.new_page(); g.on('pageerror',lambda e:print('!',str(e)[:500])); await g.goto('http://localhost:8794/castle.html?test=1&peer=9000'); await g.wait_for_function('window.T',timeout=150000); await asyncio.sleep(.5); return g
         async def shot(g,js='0'): await g.evaluate('()=>{'+js+'; T.draw(1/60); T.draw(1/60)}'); await g.screenshot(path='/tmp/w/lb.png'); I.append(cv2.imread('/tmp/w/lb.png'))
         ck=lambda g,s:g.evaluate("s=>document.querySelector(s).click()",s)
         A=await page(390,844); await shot(A); B=await page(360,640); await shot(B); C=await page(844,390); await shot(C)

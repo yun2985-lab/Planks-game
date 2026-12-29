@@ -1,24 +1,29 @@
-# fingers and the little people on the real page: a house for workers, a barracks, somebody is trained, a harbour, the soldiers' portrait and its menu, off they go; a look at the other island and back; a soldier who has landed is tapped; what can be tapped is large enough. touchwar.py [W H]
-import sys, json
-from playwright.sync_api import sync_playwright
-W,H=(int(sys.argv[1]),int(sys.argv[2])) if len(sys.argv)>2 else (384,725)
-with sync_playwright() as p:
-    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); cx=b.new_context(viewport={'width':W,'height':H},device_scale_factor=1,has_touch=True,is_mobile=True); pg=cx.new_page(); bad=[]; pg.on('pageerror',lambda e:bad.append(str(e)[:300])); pg.goto('http://localhost:8791/castle.html?test=1'); pg.wait_for_function('window.T',timeout=150000); pg.wait_for_timeout(500)
-    ev=lambda js,*a:pg.evaluate(js,*a); mid=lambda s:ev("s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}",s); at=lambda x,y:pg.touchscreen.tap(x,y); tap=lambda s:at(*mid(s)); run=lambda s:ev(f"T.run({s});T.draw(.02)"); wait=lambda ms=420:(pg.wait_for_timeout(ms),run(.1)); txt=lambda s:ev("s=>document.querySelector(s).innerText.replace(/\\n+/g,' / ')",s); me='T.game.p[0]'
-    ev("()=>{ window.SEED=5; T.start(); T.lesson=9; const g=T.game; g.D=[]; for(const w of g.W) w.H=0; for(const w of g.K) w.H=0; g.spawn.length=0; g.rival.next=1e9; T.run(9); T.draw(.02); }"); plot=lambda n:ev(f"(()=>{{const q=T.game.parts[9+{n}],y=q.hp>0?q.base+.12:T.game.s.b[T.game.at(q.x,1.65+q.z)]+.04; return T.spot(q.x,y,1.65+q.z)}})()")
-    print('at first: soldiers',ev(f"T.game.troop({me})"),'portrait of the soldiers hidden',ev("document.querySelector('#menq').hidden"),'workers',txt('#folkq'))
-    tap('.tab[data-t="7"]'); wait(100); print('tab:',ev("[...document.querySelectorAll('.op')].map(e=>e.getAttribute('aria-label')+' '+Math.round(e.getBoundingClientRect().width)+'x'+Math.round(e.getBoundingClientRect().height)+' '+e.querySelector('u').innerText)")); tap('.op:nth-child(2)'); wait(); print('a soldier without a house: tab',ev("T.hand.tab"),'house',ev("T.hand.house"),'|',txt('#news'))
-    run(1.2)
-    for h,n in ((1,9),(3,10),(5,11)): ev(me+'.shells=60'); tap(f'.op:nth-child({h})'); at(*plot(n)); wait(100)
-    print('three houses:',ev("T.game.houses().map(q=>q.b).join()"),'era',ev("T.game.era")); ev(me+'.shells=20'); run(1.5); at(*plot(10)); wait(); print('menu of the barracks:',txt('#bub')); r=ev("[...document.querySelectorAll('.bi')].map(e=>{const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2,Math.round(r.left),Math.round(r.right)]})")
-    for i in range(3): at(*r[0][:2]); wait(120)
-    r=ev("[...document.querySelectorAll('.bi')].map(e=>{const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2,Math.round(r.left),Math.round(r.right)]})"); print('three wait in line:',ev("T.game.parts[19].line.length"),'shells',ev(me+'.shells'),'|',txt('#bub'),'| from',min(q[2] for q in r),'to',max(q[3] for q in r)); at(*r[1][:2]); wait(120); print('one goes home:',ev("T.game.parts[19].line.length"),'shells',ev(me+'.shells')); tap('.tab[data-t="0"]'); run(26); print('trained:',ev(f"T.game.troop({me})"),'portrait',txt('#menq'))
-    tap('#menq'); wait(); print('menu of the soldiers:',txt('#bub')); tap('.bi'); wait(); print('sent: at home',ev(f"T.game.troop({me})"),'on the way',ev("T.game.ships.map(s=>[s.w,s.n])"),'|',txt('#news'),'| portrait hidden',ev("document.querySelector('#menq').hidden"))
-    run(1); tap('#isles .foe'); run(1.2); print('its sign: near by',ev("[T.view.over>0,!document.querySelector('#homeward').hidden,document.querySelector('#yon').innerText.replace(/\\n/g,' / ')]")); tap('#homeward'); run(1.2); print('back',ev("[T.view.over,document.querySelector('#homeward').hidden]")); tap('#isles .foe'); run(1); a=ev("T.view.over>0"); at(W*.5,H*.55); run(1); print('again and back with a touch anywhere',a,ev("T.view.over"),'jobs',ev(me+".jobs.length"))
-    tap('#folkq'); wait(); k=ev("T.bub.key"); at(W*.45,H*.62); wait(); print('menu of the workers',k,'closed by a touch beside it',ev("T.bub.key"),'jobs',ev(me+".jobs.length")); ev(me+".jobs.length=0")
-    ev("()=>{ T.game.men=[]; T.game.invade(8,1,1,3); T.run(16.5); T.draw(.02); }"); c=ev("()=>{const c=T.game.crabs.find(c=>c.k===3); return c&&[c.x,c.z,c.hp,c.st]}"); print('landed',c); n=0
-    while n<8:
-        q=ev("()=>{const c=T.game.crabs.find(c=>c.k===3&&c.st<3); return c?[...T.spot(c.x,.25,c.z),c.hp]:null}")
-        if not q: break
-        at(q[0],q[1]); n+=1; run(.15)
-    run(1.5); print('tapped',n,'times: left',ev("T.game.crabs.filter(c=>c.k===3&&c.st<3).length"),'|',txt('#news'),'jobs',ev(me+".jobs.length")); print('sizes',ev("['#folkq','#menq','#spyq','#homeward','#star','#eye','#snd','#treeq'].map(s=>{const e=document.querySelector(s),h=e.hidden;e.hidden=false;const r=e.getBoundingClientRect();e.hidden=h;return s+' '+Math.round(r.width)+'x'+Math.round(r.height)})")); print('errors',bad); b.close()
+# fingers in the war: the castle grows, soldiers are trained and sent, the enemy's island is looked at, those who land are beaten, a conquered island grows
+import asyncio
+from playwright.async_api import async_playwright
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]); c=await b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True); g=await c.new_page(); bad=[]; g.on("pageerror",lambda e:(print("ERR",str(e)[:600]),bad.append('error')))
+        await g.goto('http://localhost:8794/castle.html?test=1'); await g.wait_for_function("window.T && !document.querySelector('#go').disabled",timeout=120000); await g.evaluate("()=>{T.S.draw=()=>{}}"); await g.tap('#go'); await g.evaluate("T.run(1.2); T.lesson=9; const G_=T.game; G_.K=[]; G_.D=[]; for(const w of G_.W) w.H=0; for(const r of G_.rivals) r.next=1e9; setInterval(()=>T.shot(1/30),33)"); E=g.evaluate; me='T.game.p[0]'; txt=lambda q:E(f"document.querySelector('{q}').innerText.replace(/\\n+/g,' / ')"); wait=asyncio.sleep; at=lambda x,z,y='.35':E(f"T.spot({x},{y},{z})")
+        def ok(n,v,more=''):
+            print(('  ' if v else '!!')+' '+n,more)
+            if not v: bad.append(n)
+        for i in range(4):
+            await E(me+".shells=60"); await g.tap('.tab[data-t="6"]'); await wait(.25); t=await txt('#growNext') if not i else ''; await g.tap('#growButton'); await wait(.25)
+            if not i: print('   the castle grows:',t)
+        ok('four houses stand',await E("T.game.houses().map(q=>q.b).sort().join()")=='0,4,6,8',await E("T.game.houses().map(q=>q.b).join()")); await wait(.6)
+        await g.tap('.tab[data-t="7"]'); await wait(.2); await E(me+".shells=60")
+        for i in range(3): await g.tap('.op:nth-child(2)'); await wait(.12)
+        ok('three wait in line',await E("T.game.parts.find(q=>q.b===4).line.length")==3); await E("T.run(26)"); await wait(.2); ok('three soldiers',await E(f"T.game.troop({me})")==3,await txt('#menq'))
+        r_=await E("(()=>{const r=document.querySelector('#menq').getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]})()"); await g.touchscreen.tap(*r_); await wait(.3); print('   whom?',await txt('#attackPicker')); await g.tap('.targets20 button:nth-child(1)'); await wait(.3); ok('they set out',await E("T.game.ships.length")==1,await E("T.game.ships.map(s=>[s.w,s.n,!!s.foot])"))
+        await g.tap('#isles .foe'); await wait(2.2); ok('its sign leads there',await E("T.roam.on && T.roam.sel===1 && T.roam.full===1"),await txt('#rc')); v=await E("(()=>{let n=0; for(let i=0;i<30&&!n;i++){ T.run(.5); n=T.game.rivals[0].A.length; } return n})()"); ok('they have landed',v>0,v)
+        await g.tap('[data-m=home]'); await wait(2.4); ok('home',not await E("T.roam.on")); await E("T.game.men=[]; T.game.invade(8,1,1,3); T.run(16.5)"); n=0
+        while n<9:
+            q=await E("(()=>{const c=T.game.crabs.find(c=>c.k===3&&c.st<3); return c?[...T.spot(c.x,.25,c.z),c.hp]:null})()")
+            if not q: break
+            await g.touchscreen.tap(q[0],q[1]); n+=1; await wait(.2)
+        ok('who lands is beaten with touches',n>1 and not await E("T.game.crabs.some(c=>c.k===3&&c.st<3)"),n)
+        await E("T.game.fall_(T.game.rivals[0])"); await wait(2.5); await E("T.roam.visit(1)"); await wait(2.4); ok('the island is ours',await E("T.game.holds.includes(1)"),await txt('#rc')); await E(me+".shells=60"); await g.tap('.ra button:nth-child(1)'); await wait(.4); print('   it can grow:',await txt('#castleGrowth')); await g.tap('#growButton'); await wait(.4); ok('its harbour is built',await E("[...T.game.rivals,...T.game.territories].some(r=>r.outposts?.[0]?.lv===1)"))
+        await E("T.game.p[0].shells=60"); await wait(.2); await g.tap('.ra button:nth-child(2)'); await wait(1.6); ok('houses on the conquered island: the mode opens',await E("T.roam.mode")=='build',await E("T.roam.k.toFixed(2)")); f=await E("(()=>{const t=T.free_(0),[x,z]=T.place(...t); return [x,z]})()"); await g.tap('#rops button:nth-child(2)'); await wait(.2); await g.touchscreen.tap(*(await at(*f))); await wait(.4); ok('a market stands there',await E("T.game.yard.length")==1,await E("T.game.yard.map(h=>[h.u,h.v])"))
+        print('sizes',await E("['#folkq','#rb button','#rc','#rops button','#atlasButton','#undo'].map(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return s+' '+Math.round(r.width)+'x'+Math.round(r.height)}).join(' ')")); print('wrong:',bad or 'nothing'); await b.close(); return len(bad)
+raise SystemExit(asyncio.run(main()))

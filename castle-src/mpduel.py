@@ -1,7 +1,7 @@
 # a duel between really linked pages (WebRTC): mpduel.py people LAG(json) level [bots] ; what everybody saw is compared
 import asyncio, sys, json, time
 from playwright.async_api import async_playwright
-K=int(sys.argv[1]); LAG=sys.argv[2]; LEVEL=int(sys.argv[3]); BOTS=len(sys.argv)>4; U="http://localhost:8791/castle.html?peer=9000"; bad=[]
+K=int(sys.argv[1]); LAG=sys.argv[2]; LEVEL=int(sys.argv[3]); BOTS=len(sys.argv)>4; U="http://localhost:8794/castle.html?peer=9000"; bad=[]
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist","--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows","--disable-features=WebRtcHideLocalIpsWithMdns"])

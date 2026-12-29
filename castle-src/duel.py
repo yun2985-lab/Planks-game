@@ -10,7 +10,7 @@ with sync_playwright() as p:
         k=m.text[:60]
         if k in seen or len(seen)>5: return
         seen.add(k); print('·',m.text[:700])
-    pg.on('console',say); pg.on('pageerror',lambda e:print('!',str(e)[:900])); pg.goto('http://localhost:8791/castle.html?test=1'); pg.wait_for_function('window.T',timeout=150000); pg.wait_for_timeout(600)
+    pg.on('console',say); pg.on('pageerror',lambda e:print('!',str(e)[:900])); pg.goto('http://localhost:8794/castle.html?test=1'); pg.wait_for_function('window.T',timeout=150000); pg.wait_for_timeout(600)
     pg.evaluate('k=>{ window.FOES='+os.environ.get('FOES','4')+'; T.level='+os.environ.get('LEVEL','1')+'; T.said=[]; T.alone(); let l=performance.now(); T.loop=setInterval(()=>{ const n=performance.now(), d=Math.min(.1,(n-l)/1000); l=n; if(!T.stopped){ T.flow(d,n); if(k) T.auto(k); const s=document.querySelector("#say").innerText.replace(/\\n+/g," / "); if(s&&s!==T.said.at(-1)?.[1]) T.said.push([+T.game.t.toFixed(1),s]); } },33); }',skill); I=[]
     for n,(t,js) in enumerate(L):
         while pg.evaluate('T.game.t')<t and not (t<900 and pg.evaluate('T.duel?.over??true')): pg.wait_for_timeout(200)

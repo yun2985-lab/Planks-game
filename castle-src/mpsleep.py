@@ -2,7 +2,7 @@
 # mpsleep.py who seconds mode(duel|together) [page]; who: host or guest (that phone sleeps), cut (the line of one guest is cut), server (the meeting server is gone for so long). Without its own server: BROKER=1 ./with.sh python3 mpsleep.py ...
 import asyncio, sys, json, time, os, signal, subprocess
 from playwright.async_api import async_playwright
-WHO=sys.argv[1]; SEC=float(sys.argv[2]); MODE=sys.argv[3]; PAGE=sys.argv[4] if len(sys.argv)>4 else 'mini.html'; U=f"http://localhost:8791/{PAGE}?peer=9000"; bad=[]
+WHO=sys.argv[1]; SEC=float(sys.argv[2]); MODE=sys.argv[3]; PAGE=sys.argv[4] if len(sys.argv)>4 else 'mini.html'; U=f"http://localhost:8794/{PAGE}?peer=9000"; bad=[]
 def tree(mark):
     ps=[l.split(None,2) for l in subprocess.run(['ps','-eo','pid,ppid,args'],capture_output=True,text=True).stdout.splitlines()[1:]]; root=[int(a) for a,b,c in ps if mark in c and '--type=' not in c and 'python' not in c and 'node' not in c.split()[0]]; kids={}
     for a,b,c in ps: kids.setdefault(int(b),[]).append(int(a))
@@ -14,7 +14,7 @@ def freeze(mark,on):
         try: os.kill(x,signal.SIGSTOP if on else signal.SIGCONT)
         except ProcessLookupError: pass
 def broker(): return subprocess.Popen(['node','broker.cjs'],cwd='/home/claude/g3d',stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-subprocess.run('node_modules/.bin/esbuild src/mini.js --bundle --format=esm --target=es2022 --outfile=out/castle/mini.js --log-level=warning && sed "s#./castle/game.js?v=[0-9]*#./castle/mini.js#" page.html > out/mini.html',shell=True,cwd='/home/claude/sand',check=True)
+subprocess.run('node_modules/.bin/esbuild src/mini.js --bundle --format=esm --target=es2022 --outfile=out/castle/mini.js --log-level=warning && sed "s#./castle/game.js?v=[0-9]*#./castle/mini.js#" page.html > out/mini.html',shell=True,cwd='/home/claude/world',check=True)
 async def main():
     B=broker() if WHO=='server' else None
     if B: await asyncio.sleep(1.5)

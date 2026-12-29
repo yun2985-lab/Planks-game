@@ -134,41 +134,8 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 .vs #atlasButton,.build #atlasButton,.over #atlasButton,.pick #atlasButton{display:none!important}
 @media(orientation:portrait){body.play:not(.vs) #undo{top:calc(var(--sat) + 281px)}body.team #undo{top:calc(var(--sat) + 334px)}}
 @media(orientation:landscape) and (max-height:410px){#play #atlasButton{position:fixed;left:61px;top:calc(var(--sat) + 62px)}}
-#atlas{position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;padding:0;border:0;margin:0;overflow:hidden;user-select:none;color:#123751;background:#006a8b;pointer-events:auto}
-#atlas:not([open]){display:none}
-#atlas button{font:inherit;font-weight:850;pointer-events:auto;touch-action:manipulation;min-height:0;background:#fff9e8;border:0;box-shadow:0 2px 0 #0b4057aa;color:#103750;border-radius:14px;height:42px;padding:0 14px;cursor:pointer}
-#atlas button:disabled{opacity:.65}
-#atlas header,#atlas footer,#mapTools{position:absolute;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#052f48ed;border:1px solid #a3f4f354;padding:10px 12px 10px 16px;color:white;box-shadow:0 4px 16px #02334352;border-radius:22px;left:50%;transform:translateX(-50%);width:min(92%,560px);text-align:left;font:15px/1.3 system-ui}
-#atlas header{top:calc(var(--sat,0px) + 10px)}
-#atlas footer{bottom:calc(env(safe-area-inset-bottom) + 10px)}
-#atlas b{font-size:18px;font-weight:900}
-#atlas small{display:block;color:#c1ecf3;font-size:12px;margin-top:3px}
 #actions19{display:flex;gap:7px;flex:none}
-#atlas #act19{background:#ffd371}
-#atlas #atlasClose,#atlas #mapTools button{height:37px;width:37px;padding:0;font-size:22px;background:#134f66;color:white;border:1px solid #78c5cd80;border-radius:13px}
-#atlas #mapTools{top:calc(var(--sat,0px) + 93px);right:10px;left:auto;width:auto;transform:none;flex-direction:column;padding:4px;border-radius:17px;gap:4px}
-#ocean,#chart,#ports,#lanes{position:absolute;inset:0;overflow:visible;touch-action:none}
-#ocean{overflow:hidden;background:radial-gradient(ellipse at 14% 16%,#16acb9,transparent 48%),radial-gradient(ellipse at 75% 94%,#0a96a2,transparent 48%),linear-gradient(135deg,#08718e,#084767);cursor:grab}
-#ocean:active{cursor:grabbing}
-#chart{width:0;height:0;transform-origin:0 0;will-change:transform}
-#chart:before{content:'';position:absolute;inset:-3400px;pointer-events:none;background:radial-gradient(ellipse at center,#ccfff84d 0 1px,transparent 2px) 0 0/38px 38px,linear-gradient(#d6ffff10 1px,transparent 1px) 0 0/152px 152px,linear-gradient(90deg,#d6ffff10 1px,transparent 1px) 0 0/152px 152px}
-#atlas .islet{position:absolute;background:none;box-shadow:none;width:116px;height:110px;transform:translate(-50%,-50%);padding:0;overflow:visible;touch-action:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-#atlas .islet svg{width:100%;height:100%;display:block;overflow:visible}
-#atlas .islet span{display:block;position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);white-space:nowrap;padding:3px 9px;border:1.6px solid #ffffffaa;border-radius:14px;font:800 13px system-ui;color:white;background:#073956}
-#atlas .islet.foe19 span{background:#a83432}
-#atlas .islet.ours19 span{background:#00685c}
-#atlas .islet.fog19 span{background:#184965}
-#atlas .islet[aria-pressed=true] span{background:#ffdf84;color:#113249;border-color:white}
-#atlas .islet[aria-pressed=true]:after{content:'';position:absolute;inset:12px -3px 6px;border:3px dashed #ffe090;border-radius:50%;pointer-events:none}
-#lanes{pointer-events:none}
-@media(max-width:530px){#atlas footer{flex-wrap:wrap;gap:8px}#actions19{width:100%}#actions19 button{flex:1;height:37px}#atlas #mapTools{top:auto;bottom:calc(env(safe-area-inset-bottom) + 138px)}}
-@media(orientation:landscape) and (max-height:520px){#atlas header{width:263px;left:12px;transform:none}#atlas footer{width:min(65%,450px);right:12px;left:auto;transform:none;flex-wrap:nowrap}#atlas #mapTools{top:12px;right:12px;bottom:auto}#atlas small{font-size:11px}#atlas b{font-size:15px}}
 
-#vessels{position:absolute;inset:0;pointer-events:none;overflow:visible}
-#atlas #mapAlert{font-size:11px;color:#99dbd7}
-#atlas #mapAlert.danger{font-weight:900;color:#ffb39c}
-#atlas #counts{word-break:keep-all}
-#ocean:before{content:"";position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='232' height='178'%3E%3Cpath fill='none' opacity='.16' stroke='%23befafd' stroke-width='1.5' stroke-linecap='round' d='M24 32q6 4 12 0t12 0m-15 5q4 2 8 0M157 109q6 4 12 0t12 0m-15 5q4 2 8 0M108 68q6 4 12 0m-94 61q6 4 12 0'/%3E%3C/svg%3E")}
 #attackPicker{padding:0;border:2px solid #fff;border-radius:24px;width:min(92vw,380px);max-height:90dvh;overflow:hidden;box-shadow:0 18px 60px #05244070;background:#f5f9fc;color:#153756;font:15px/1.35 system-ui;text-align:left;pointer-events:auto}
 #attackPicker[open]{display:flex;flex-direction:column}
 #attackPicker::backdrop{background:#03223791;backdrop-filter:blur(3px)}
@@ -206,25 +173,21 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 #castleGrowth button{pointer-events:auto;border:0;background:#dfedf4;color:#163654;font:800 14px system-ui;min-height:46px;border-radius:14px;padding:0 14px;box-shadow:none;width:auto}
 #castleGrowth #growButton{flex:1;background:#ffda7b}
 #castleGrowth #growButton:disabled{background:#e3e9ef;color:#566c80}
-body.roaming #c{z-index:99999}
-#atlas,#atlas::backdrop,#atlas #ocean{background:transparent}
-#atlas #ocean:before,#atlas #chart:before{display:none}
-#atlas .islet span{bottom:8px;transform:translateX(-50%) scale(var(--textScale,1));transform-origin:center top}
-#atlas .islet.fog19 b{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#135577;color:white;border:2px solid #e4ffff;transform:translateY(-25%)}
-#atlas .islet[aria-pressed=true]:after{inset:6px 1px 8px;pointer-events:none}
-#atlas #lanes{opacity:.52}
-#atlas #act19{min-width:92px}
-#atlas #ports .islet{touch-action:none}
-#atlas #ocean{touch-action:none}
-#atlas #mapTools button{touch-action:manipulation}
 
-body.roaming #play{visibility:hidden}
 body.yond:not(.vs) #desk{display:none}
 body.yond:not(.vs) #yonb{left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px)}
 body.yond:not(.vs) #yon{left:50%;bottom:calc(env(safe-area-inset-bottom) + 74px)}
 body.yond:not(.vs) #hint{display:none}
 body.yond:not(.vs) #news{left:50%;bottom:calc(env(safe-area-inset-bottom) + 138px)}
-#atlas .islet[aria-pressed=true]:after{border-width:1.7px}
+/* roaming through the world */
+#rl{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}#rl>div{position:absolute;left:0;top:0;padding:2px 9px 4px;border-radius:12px;background:rgba(255,255,255,.93);border:2px solid #1b3766;box-shadow:0 0 0 2px #fff,0 3px 7px rgba(20,50,90,.34);color:#1b3766;font-size:13.5px;font-weight:900;letter-spacing:-.03em;line-height:1.25;white-space:nowrap;will-change:transform;transform-origin:50% 100%;display:grid;justify-items:center}#rl>div[hidden]{display:none}#rl b:before{content:"";display:inline-block;width:10px;height:10px;margin-right:4px;border-radius:50%;border:1.500px solid #1b3766;background:var(--c,#9fb0c4);vertical-align:-1px}#rl .us{background:#dff1ff}#rl .us b:before{background:#2f7cf0}#rl .free b:before{background:#4fc04a}#rl .rest{opacity:.86;color:#51627e}#rl .on{background:#ffe08f}#rl .pin{pointer-events:auto;cursor:pointer;background:#fff6d8;padding:5px 9px 6px;transition:none}#rl .pin:active{background:#ffe08f}#rl .pin b:before,#rl .pin b:after{content:none;border:0;background:none;width:auto;height:auto;border-radius:0;display:inline-block;font-size:20px;line-height:13px;font-weight:900;margin:0;vertical-align:-1px;color:#e07a1c}#rl .pl b:before{content:"‹";margin-right:4px}#rl .pr b:after{content:"›";margin-left:4px}#rl .pd b:before{content:"⌄";margin-right:4px}#rl i{width:100%;min-width:52px;height:5px;margin-top:1px;border-radius:3px;background:#dfe9f3;overflow:hidden}#rl i[hidden]{display:none}#rl i u{display:block;height:100%;background:var(--c,#4fc04a);transform-origin:0 50%}#rl .us i u{background:#4fc04a}
+#roam{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);width:min(470px,100vw);padding:0 9px;display:grid;gap:9px;justify-items:center;pointer-events:none;z-index:2}#roam[hidden]{display:none}
+#rc{display:grid;gap:2px;justify-items:center;text-align:center;padding:8px 14px 11px;border-radius:20px;background:rgba(255,255,255,.95);border:2.500px solid #1b3766;box-shadow:0 0 0 2.500px #fff,0 5px 13px rgba(20,50,90,.4);color:#1b3766;pointer-events:auto;max-width:100%}#rc[hidden]{display:none}#rc b{font-size:18px;font-weight:900;letter-spacing:-.03em}#rc b:before{content:"";display:inline-block;width:13px;height:13px;margin-right:6px;border-radius:50%;border:2px solid #1b3766;background:var(--c,#9fb0c4);vertical-align:-1px}#rc>span{font-size:13.5px;font-weight:700;line-height:1.35;white-space:pre-line;letter-spacing:-.02em}.ra{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:7px}#play .ra button{display:flex;align-items:center;gap:7px;min-height:42px;padding:0 14px;border-radius:21px;background:#fff;border:2.500px solid #1b3766;box-shadow:0 2px 0 #1b3766;color:#1b3766;font-size:15px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;backdrop-filter:none;-webkit-backdrop-filter:none}#play .ra .gold{background:#ffe08f}#play .ra .no{background:#eef2f6;border-color:#8b9ab0;box-shadow:none;color:#6a7a90}#play .ra .no u{background:#8b9ab0}.ra u{padding:1px 8px 2px;border-radius:10px;background:#1b3766;color:#fff;font-size:13px;text-decoration:none}
+#rh{padding:5px 14px 6px;border-radius:15px;background:rgba(255,255,255,.92);color:#1b3766;font-size:14px;font-weight:900;line-height:1.35;letter-spacing:-.02em;text-align:center;white-space:pre-line;word-break:keep-all}#rh[hidden],#rops[hidden]{display:none}
+#rops{display:grid;grid-template-columns:repeat(5,minmax(0,60px));justify-content:center;gap:7px 5px;width:100%;align-items:end}#rops .op.on{transform:scale(1.12)}
+#rb{display:grid;grid-template-columns:56px repeat(4,1fr);gap:4px;width:100%;padding:5px 6px 6px;border-radius:24px;background:rgba(255,255,255,.90);border:2.500px solid #1b3766;box-shadow:0 0 0 2.500px #fff,0 4px 10px rgba(20,50,90,.38);pointer-events:auto}#play #rb button{min-height:56px;padding:2px 2px 4px;border:0;border-radius:18px;background:none;display:grid;justify-items:center;align-content:end;gap:1px;backdrop-filter:none;-webkit-backdrop-filter:none;color:#1b3766}#rp{position:relative;display:grid;place-items:center;align-self:center;width:54px;height:56px;color:#1b3766}#rp .ic{width:54px}#rp b{position:absolute;left:0;right:0;bottom:-1px;text-align:center;font-size:20px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;text-shadow:1.6px 0 #fff,-1.6px 0 #fff,0 1.6px #fff,0 -1.6px #fff,1.2px 1.2px #fff,-1.2px 1.2px #fff,1.2px -1.2px #fff,-1.2px -1.2px #fff}#rb button .ic{width:36px}#rb span{font-size:12.5px;font-weight:900;letter-spacing:-.04em;white-space:nowrap}#play #rb .on{background:#ffe08f;box-shadow:inset 0 0 0 2px #1b3766}#play #rb .dim{opacity:.55}#play #rb .sos{background:#ffd3c9;box-shadow:inset 0 0 0 2.500px #e0402b;animation:beat .5s infinite alternate}
+.roam #desk,.roam #eye,.roam #treeq,.roam #hps,.roam #hint,.roam #len,.roam #atlasButton,.roam #capA,.roam #bossb,.roam #landsList{display:none!important}.roam #news{bottom:calc(env(safe-area-inset-bottom) + 176px);z-index:3}.rbuild #news,.rland #news{bottom:auto;top:calc(var(--sat) + 146px)}.roam #undo{top:calc(env(safe-area-inset-top) + 180px)}.pick #roam,.pick #rl{visibility:hidden}
+@media(orientation:landscape) and (max-height:520px){#roam{left:auto;right:calc(env(safe-area-inset-right) + 8px);transform:none;width:300px}#rops{grid-template-columns:repeat(5,minmax(0,48px))}#rb button .ic{width:28px}#play #rb button{min-height:46px}#rb button span{font-size:12px;letter-spacing:-.06em}#rp{height:46px}#rp .ic{width:46px}}
 </style>
 </head>
 <body class="lobby">
@@ -258,9 +221,9 @@ body.yond:not(.vs) #news{left:50%;bottom:calc(env(safe-area-inset-bottom) + 138p
 <section id="end" hidden><div id="eh"><h2 id="et"></h2><button id="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.600"/></svg>사진</button></div><div id="stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.100l1.400-7L2 9.300l7-.8Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.100l1.400-7L2 9.300l7-.8Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.100l1.400-7L2 9.300l7-.8Z"/></svg></div><p id="es"></p><ul id="facts"></ul><div id="gots"></div><ol id="list" hidden></ol><div class="two"><button id="home">게임 고르기</button><button id="again" class="gold">다음 단계</button></div></section>
 </div>
 <div class="lobby-ui" id="lob"><div>
-<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=20"><b>우주 트랙</b><small>멀티 대전</small></a><a class="mt" href="./downhill.html?v=9"><b>지구 다이빙</b><small>멀티 경주</small></a><a class="ry" href="./rally.html?v=8"><b>눈길 랠리</b><small>멀티 랠리</small></a><a class="wm" href="./worm.html?v=2"><b><s>지렁이 </s>땅따먹기</b><small>멀티 땅 뺏기</small></a><a class="cs" href="./castle.html?v=22" aria-current="page"><b>모래성 <s>지키기</s></b><small>멀티 디펜스</small></a></nav>
+<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=20"><b>우주 트랙</b><small>멀티 대전</small></a><a class="mt" href="./downhill.html?v=9"><b>지구 다이빙</b><small>멀티 경주</small></a><a class="ry" href="./rally.html?v=8"><b>눈길 랠리</b><small>멀티 랠리</small></a><a class="wm" href="./worm.html?v=2"><b><s>지렁이 </s>땅따먹기</b><small>멀티 땅 뺏기</small></a><a class="cs" href="./castle.html?v=23" aria-current="page"><b>모래성 <s>지키기</s></b><small>멀티 디펜스</small></a></nav>
 <h1>모래성 지키기</h1>
-<p id="how">벽을 쌓아 파도를 막고, 병사를 배에 태워 적 섬을 점령하세요. 성이 무너지기 직전까지 게임은 끝나지 않아요.</p>
+<p id="how">벽을 쌓아 파도를 막고, 땅을 이어 옆 섬까지 영토를 넓히세요. 성이 버티는 한 게임은 계속돼요.</p>
 <div id="solo"><div id="lvl" hidden><button id="lvd" aria-label="아래 단계">‹</button><span id="lvt">1단계</span><button id="lvu" aria-label="위 단계">›</button></div><div class="go"><button id="resumeRun" class="gold" hidden>이어하기<small id="resumeTime"></small></button><button id="go" class="gold"><span id="goText">혼자 시작</span><small id="rec" hidden></small></button></div><small id="saveNote" role="status" hidden></small><div class="ways"><button id="vs"><i data-ic="40"></i><span><b>대결</b><small>서로 공격 · 최대 8명</small></span></button><button id="co"><i data-ic="62"></i><span><b>협력</b><small>성 하나를 함께 · 최대 5명</small></span></button></div><button id="mpo" class="plain">친구 방 번호로 들어가기</button></div>
 <div id="mp" hidden>
 <div id="mpin"><div id="mph" hidden><i class="ic"></i><span><b></b><small></small></span></div><button id="now" class="gold" hidden></button><div class="or" id="mor" hidden><span>친구와 함께</span></div><label for="nick">내 이름</label><input id="nick" maxlength="6" autocomplete="off" placeholder="6글자까지">
@@ -283,13 +246,7 @@ body.yond:not(.vs) #news{left:50%;bottom:calc(env(safe-area-inset-bottom) + 138p
 // going over to another game: hand back this one's picture memory, and start afresh when coming back
 addEventListener('pagehide',()=>{const g=document.getElementById('c').getContext('webgl2');g&&g.getExtension('WEBGL_lose_context')?.loseContext()});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script>
-<script type="module" src="./castle/game.js?v=22"></script>
-<dialog id="atlas" aria-label="월드맵">
-<div id="ocean"><div id="chart"><svg id="lanes" width="1" height="1"></svg><div id="ports"></div><svg id="vessels" width="1" height="1"></svg></div></div>
-<header><div><b>월드맵</b><small id="counts"></small><small id="mapAlert"></small></div><button id="atlasClose" aria-label="지도 닫기">×</button></header>
-<div id="mapTools"><button id="fit" aria-label="전체 보기">⛶</button><button id="plus" aria-label="확대">＋</button><button id="minus" aria-label="축소">−</button></div>
-<footer><div><b id="region"></b><small id="info19"></small></div><div id="actions19"><button id="inspect19">방문</button><button id="act19"></button></div></footer>
-</dialog>
+<script type="module" src="./castle/game.js?v=23"></script>
 <dialog id="castleGrowth" aria-labelledby="growTitle">
 <header><h2 id="growTitle"></h2><div id="growWallet"></div></header>
 <section id="growNext"></section><div id="growPath"></div>

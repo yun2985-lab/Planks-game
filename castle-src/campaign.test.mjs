@@ -93,7 +93,8 @@ const after=new Game(options);
 after.load(arch.save());
 assert.equal(after.sum(),arch.sum());
 assert.equal(after.territories[0].slot,4);
-assert.deepEqual(after.rivals.map(r=>r.slot??r.no),[1,6,2]);
+// islands 2, 3 and 5 are empty: they are won by joining them, the next people live on 8
+assert.deepEqual(after.rivals.map(r=>r.slot??r.no),[1,6,8]);
 console.log('Passed: legacy layout, scouting, capture, expansion and map restore');
 
 // An explicit attack must never fall back to another live island.

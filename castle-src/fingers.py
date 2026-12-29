@@ -2,7 +2,7 @@
 import sys,json
 from playwright.sync_api import sync_playwright
 URL=sys.argv[1]
-JS="""async()=>{ const c=document.querySelector('#c'), P=(k,id,x,y,first,type='touch')=>c.dispatchEvent(new PointerEvent('pointer'+k,{pointerId:id,isPrimary:!!first,pointerType:type,clientX:x,clientY:y,bubbles:true})), W=innerWidth,H=innerHeight, zz=ms=>new Promise(f=>setTimeout(f,ms)), R=Math.random, me=()=>T.game.p[T.game.me]; T.S.draw=()=>{}; const clear=()=>{ me().jobs.length=0; me().cur=null; T.visit?.(false); }; let id=1000;
+JS="""async()=>{ const c=document.querySelector('#c'), P=(k,id,x,y,first,type='touch')=>c.dispatchEvent(new PointerEvent('pointer'+k,{pointerId:id,isPrimary:!!first,pointerType:type,clientX:x,clientY:y,bubbles:true})), W=innerWidth,H=innerHeight, zz=ms=>new Promise(f=>setTimeout(f,ms)), R=Math.random, me=()=>T.game.p[T.game.me]; T.S.draw=()=>{}; const clear=()=>{ me().jobs.length=0; me().cur=null; if(T.roam?.on) T.roam.leave(); T.visit?.(false); }; let id=1000;
  const stroke=()=>{ clear(); const i=id++; P('down',i,W*.35,H*.6,1); for(let k=1;k<8;k++) P('move',i,W*.35+k*12,H*.6,1); P('up',i,W*.35+84,H*.6,1); const n=me().jobs.length; clear(); return n; };
  const out={plain:stroke()};
  { const i=id++; P('down',i,5,H*.62,1); await zz(700); const j=id++; clear(); P('down',j,W*.35,H*.6,0); for(let k=1;k<8;k++) P('move',j,W*.35+k*12,H*.6,0); P('up',j,W*.35+84,H*.6,0); out.palmAtEdge=me().jobs.length; clear(); const j2=id++; P('down',j2,W*.35,H*.6,0); for(let k=1;k<8;k++) P('move',j2,W*.35+k*12,H*.6,0); P('up',j2,W*.35+84,H*.6,0); out.palmAgain=me().jobs.length; clear(); P('up',i,5,H*.62,1); out.afterPalmLifted=stroke(); }
