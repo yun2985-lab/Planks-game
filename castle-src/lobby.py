@@ -10,7 +10,7 @@ async def main():
         async def shot(g,js='0'): await g.evaluate('()=>{'+js+'; T.draw(1/60); T.draw(1/60)}'); await g.screenshot(path='/tmp/w/lb.png'); I.append(cv2.imread('/tmp/w/lb.png'))
         ck=lambda g,s:g.evaluate("s=>document.querySelector(s).click()",s)
         A=await page(390,844); await shot(A); B=await page(360,640); await shot(B); C=await page(844,390); await shot(C)
-        await ck(A,'#mpo'); await shot(A); await A.evaluate("()=>{document.querySelector('#nick').value='바다'}"); await ck(A,'#mk'); await A.wait_for_selector('#mprm:not([hidden])',timeout=20000); code=await A.inner_text('#rcode'); await shot(A)
+        await ck(A,'#co'); await shot(A); await A.evaluate("()=>{document.querySelector('#nick').value='바다'}"); await ck(A,'#mk'); await A.wait_for_selector('#mprm:not([hidden])',timeout=20000); code=await A.inner_text('#rcode'); await shot(A)
         await ck(B,'#mpo'); await B.evaluate("c=>{document.querySelector('#nick').value='하늘';document.querySelector('#code').value=c}",code); await ck(B,'#jn'); await B.wait_for_selector('#mprm:not([hidden])',timeout=20000); await asyncio.sleep(.4); await shot(B); await ck(A,'#modes button:nth-child(2)'); await ck(A,'#bots'); await asyncio.sleep(.4); await shot(A); await shot(B); await ck(C,'#mpo'); await C.evaluate("c=>{document.querySelector('#nick').value='구름';document.querySelector('#code').value=c}",code); await ck(C,'#jn'); await C.wait_for_selector('#mprm:not([hidden])',timeout=20000); await asyncio.sleep(.4); await shot(C)
         print(await A.inner_text('#mgo'),'|',await B.inner_text('#mgo')); await b.close(); return I
 I=asyncio.run(main()); H=max(i.shape[0] for i in I); R=[]; row=[]; w=0

@@ -141,6 +141,26 @@ def wo_l(p):
     return d+.014*noise(p,42,6)
 def wo_d(p): return arch(p,0,-.02,.120,.103,.17,.196)
 S=(wo_s,wo_g,wo_l,wo_d); L['wonder']=mesh(allof(*S),(-.36,-.12,-.36),(.36,1.41,.36),.0082,4400,(.012,.03,.07,.16),mat=pick((0,3,4,6),*S),floor=-.02)
+# ---- hut: where the workers live: a low round house, a roof of leaves one row over the other, twigs, a pebble path, a small heap of sand with a stick in it
+def hu_s(p):
+    y=p[...,1]; d=su(drum(p,(0,0),-.10,.040,.262,.250,.012),drum(p,(0,0),-.05,.240,.188,.172,.012),.03); d=su(d,ring(p,(0,0),.060,.186,.010),.010); d=np.maximum(d,-arch(p,0,-.01,.108,.108,.11,.35)); d=su(d,np.maximum(np.abs(arch(p,0,-.01,.108,.126,-9,9))-.0095,np.maximum(.140-p[...,2],p[...,2]-.200)),.006)
+    q=mir(p); d=np.maximum(d,-np.maximum(ln2(ang(p,1,-.55)*.18,y-.140)-.026,.15-ln2(p[...,0],p[...,2]))); h=ell(p,(.232,.020,.105),(.082,.085,.074)); d=su(d,h,.02); return rough(p,d,.95)
+def hu_r(p): # leaves
+    y=p[...,1]; r=ln2(p[...,0],p[...,2]); a=np.arctan2(p[...,2],p[...,0]); D=9.
+    for i,(y0,y1,r0,n,o) in enumerate(((.196,.345,.272,13,0.),(.268,.415,.205,11,.4),(.336,.490,.138,9,.9))):
+        t=np.clip((y-y0)/(y1-y0),0,1); w=np.abs(np.sin(a*n/2+o)); lip=.026*(1-w)*(1-t); rr=r0*(1-t)**.86*(1+.030*w)+.004; e=np.maximum((r-rr)*.80,np.maximum(y0+lip-y,y-y1)); e=np.maximum(e,-(r-rr+.020+.10*t)*1.) if i<2 else e; D=np.minimum(D,e)
+    return D+.0030*np.cos(a*60)*np.clip(r*5,0,1)
+def hu_t(p): # twigs that hold the leaves, a knot on the top, a handle that sticks in the sand
+    d=9.
+    for i in range(6):
+        w=i*1.0472+.28; c,s=np.cos(w),np.sin(w); d=np.minimum(d,cap(p,(c*.022,.512,s*.022),(c*.232,.262,s*.232),.0075,.0060))
+    d=np.minimum(d,ell(p,(0,.505,0),(.030,.022,.030))); d=np.minimum(d,cap(p,(0,.50,0),(.016,.572,.006),.0085,.0050)); d=np.minimum(d,cap(p,(.232,.05,.105),(.290,.330,.150),.0095,.0085)); d=np.minimum(d,cap(p,(.268,.335,.150),(.313,.328,.150),.0090,.0090)); return d+.0025*noise(p,60,3)
+def hu_p(p):
+    d=9.
+    for x,z,r in((-.02,.268,.034),(.052,.292,.028),(-.080,.285,.026),(.012,.325,.024),(-.215,.150,.034),(-.245,.075,.026)): d=np.minimum(d,ell(p,(x,.004,z),(r,r*.62,r*.86)))
+    return d+.004*noise(p,28,2)
+def hu_d(p): return arch(p,0,-.01,.108,.106,.10,.122)
+S=(hu_s,hu_r,hu_t,hu_p,hu_d); L['hut']=mesh(allof(*S),(-.31,-.12,-.31),(.34,.60,.37),.0064,3600,(.012,.03,.07,.14),mat=pick((0,4,2,5,6),*S),floor=-.02)
 # ---- how the castle grows with the ages; the same axis as its keep
 def spire(p,c,y0,y1,r0,r1,h,n=8): # a slender tower with a pointed roof
     d=drum(p,c,y0,y1,r0,r1,.008); d=su(d,drum(p,c,y1-.035,y1+.012,r1*1.16,r1*1.28,.006),.010); d=np.minimum(d,cone(p,c,y1+.008,y1+h,r1*1.34,1.05,n)); return d

@@ -8,8 +8,8 @@ export const BOTS = ['꼬마게', '갈매기', '돌고래', '소라', '불가사
 /** c: { game(), enter(o), exit(), say(text, sec), color(i), level(), duel(o): starts a duel and gives it back, emoji(m), wait(yes/no): the host is not to be heard } */
 export function makeMulti(c) {
 	const M = { on: false, vs: null, me: -1, names: [], id: 0, at: 0, off: 0, bots: new Set(), stat: { orders: 0, got: 0, gaps: 0, whole: 0, wait: 0, lag: 0 } }, chance = rng((Math.random() * 1e9) | 0); let log = [], sure = 0, sureAt = 0, castAt = 0, have = 0, /** guest: the row as far as it is known */ rows = [], seq = 0, seen = [], sums = new Map(), E = 0, J = 6, was = 0, checked = 0, backAt = 0;
-	const R = M.room = makeRoom({ net: NET, game: { id: 'plankssd-r1-', digits: 2, v: 9 }, others: [{ digits: 5, page: './plinko-3d.html' }, { digits: 4, page: './downhill.html' }, { digits: 6, page: './rally.html' }, { digits: 3, page: './worm.html' }], title: '모래성 지키기', color: c.color, racing: () => M.on, start: (net, info) => begins(net, info),
-		how: '친구들과 파도와 병사를 보내며 겨루거나, 성 하나를 함께 지켜요.', modes: 2, on: {
+	const R = M.room = makeRoom({ net: NET, game: { id: 'plankssd-r1-', digits: 2, v: 10 }, others: [{ digits: 5, page: './plinko-3d.html' }, { digits: 4, page: './downhill.html' }, { digits: 6, page: './rally.html' }, { digits: 3, page: './worm.html' }], title: '모래성 지키기', color: c.color, racing: () => M.on, start: (net, info) => begins(net, info),
+		how: '친구에게 방 번호를 물어보고 들어가세요.', modes: 2, caps: [8, 5], ways: c.ways, on: {
 			start: begin, joined(n) { if (M.on) c.say(`${n} 들어왔어요`); },
 			places(A, id, seat) { if (!M.on || id !== M.id) return; if (M.vs) return M.vs.places(A, seat); if (R.net?.host) { if (document.hidden) M.pump(); } else if (R.net && A.length >= 2) take(A[0], A[1], A, 2); },
 			word(m, id, seat) { if (!M.on || id !== M.id || !m || typeof m !== 'object') return; if (M.vs) return M.vs.word(m, seat); const g = c.game(); if (!R.net) return; if (m.k === 'e') { if (R.net.host) { if (m.p !== seat) return; R.net.word(M.id, m, seat); } return c.emoji(m); } if (R.net.host) { if (m.k === 'o') { hear(seat, m.s, m.d); if (document.hidden) M.pump(); } else if (m.k === 'sum' && (M.stat.heard = (M.stat.heard ?? 0) + 1) && sums.has(m.n) && sums.get(m.n) !== m.v) { M.stat.whole++; R.net.word(M.id, { k: 'whole', to: seat, s: g.save(), i: log.length - g.q.length }); } } else if (m.k === 'r' && Array.isArray(m.d)) take(m.a, m.u, m.d, 0); else if (m.k === 'whole' && m.to === M.me) { /* a state is a little older than what is known by now: the orders that it has not seen yet are done once more */ M.stat.whole++; g.load(m.s); g.q.length = 0; if (have < m.i) { rows.length = have = m.i; g.upTo = Math.max(g.upTo, g.n); } else for (let i = m.i; i < have; i++) g.q.push(plain(...rows[i])); sums.clear(); } },
@@ -31,10 +31,10 @@ export function makeMulti(c) {
 	/** a smile for everybody */
 	M.emoji = i => { const m = { k: 'e', p: M.me, i }; if (R.net && M.on) R.net.word(M.id, m); c.emoji(m); };
 	function begin(m) { c.wait(false); M.on = true; M.vs = null; M.me = m.me; M.names = m.names.map(String); M.id = m.id; M.at = m.at; M.level = m.level; log = []; rows = []; sure = have = seq = 0; seen = []; sums = new Map(); E = 0; J = 6; checked = 0; was = performance.now(); M.bots = new Set(m.names.map((_, i) => i).filter(i => i >= m.humans)); R.show('room'); if (m.vs) { M.vs = c.duel({ id: m.id, seed: m.seed, level: m.level, me: m.me, names: M.names, humans: m.humans, net: R.net, time: M.time }); return; } c.enter({ seed: m.seed, humans: m.humans, bots: m.names.length - m.humans, me: m.me, level: m.level }); if (!lead()) c.game().upTo = 0; }
-	function begins(net = R.net, info = R.info) { const ps = info.players, { b: bots, m: mode } = R.opt(info), n = bots ? Math.max(ps.length, Math.min(8, ps.length + 3)) : ps.length, used = {}, names = Array.from({ length: n }, (_, i) => { const w = ps[i]?.name; if (!w) return BOTS[(i - 1) % 7]; used[w] = (used[w] ?? 0) + 1; return used[w] > 1 ? w.slice(0, 5) + used[w] : w; }), m = { id: 1 + Math.floor(Math.random() * 1e6), seed: Math.floor(Math.random() * 1e9), names, humans: ps.length, vs: mode === 0 ? 1 : 0, level: c.level(), at: net.now() + 3600 }; net.start(m); begin({ ...m, me: 0 }); }
+	function begins(net = R.net, info = R.info) { const ps = info.players, { b: bots, m: mode } = R.opt(info), n = bots ? Math.max(ps.length, Math.min(mode === 1 ? 5 : 8, ps.length + 3)) : ps.length, used = {}, names = Array.from({ length: n }, (_, i) => { const w = ps[i]?.name; if (!w) return BOTS[(i - 1) % 7]; used[w] = (used[w] ?? 0) + 1; return used[w] > 1 ? w.slice(0, 5) + used[w] : w; }), m = { id: 1 + Math.floor(Math.random() * 1e6), seed: Math.floor(Math.random() * 1e9), names, humans: ps.length, vs: mode === 0 ? 1 : 0, level: c.level(), at: net.now() + 3600 }; net.start(m); begin({ ...m, me: 0 }); }
 	/** Time goes on: how many steps are to be made now. dt: seconds since the last call */
 	M.steps = now => {
-		const g = c.game(), dt = Math.min(1.5, Math.max(0, (now - was) / 1000)); was = now; const t = M.time(now); if (lead()) { if (R.net === null && M.on) { E += dt * RATE; const n = Math.min(24, Math.floor(E - g.n)); if (E - g.n > 24) E = g.n + 24; return Math.max(0, n); } if (t < 0) { E = 0; return 0; } E += dt * RATE; const n = Math.floor(E - g.n); if (n > 90) { E = g.n + 90; return 90; } return Math.max(0, n); }
+		const g = c.game(), dt = Math.min(1.5, Math.max(0, (now - was) / 1000)); was = now; const t = M.time(now); if (lead()) { if (R.net === null && M.on) { if (t < 0) { E = 0; return 0; } E += dt * RATE; const n = Math.min(24, Math.floor(E - g.n)); if (E - g.n > 24) E = g.n + 24; return Math.max(0, n); } if (t < 0) { E = 0; return 0; } E += dt * RATE; const n = Math.floor(E - g.n); if (n > 90) { E = g.n + 90; return 90; } return Math.max(0, n); }
 		if (g.upTo <= 0) return 0; E += dt * RATE; const goal = Math.min(g.upTo, Math.floor(E - J - 2)), n = Math.max(0, goal - g.n); M.stat.wait = g.upTo - g.n; M.stat.lag = E - g.n; return Math.min(n, 30 + (n > 200 ? 60 : 0));
 	};
 	/** after every step */
@@ -47,13 +47,15 @@ export function makeMulti(c) {
 		if (t - castAt >= EVERY - 4) { castAt = t; let a = log.length; while (a > 0 && log[a - 1][0] > g.n - 42 && log.length - a < 120) a--; const F = new Float32Array(2 + (log.length - a) * 4); F[0] = a; F[1] = g.n; for (let i = a, e = 2; i < log.length; i++) for (const v of log[i]) F[e++] = v; net.cast(M.id, () => F); }
 		if (t - sureAt > 220) { sureAt = t; net.word(M.id, { k: 'r', a: sure, u: g.n, d: log.slice(sure).flat() }); sure = log.length; }
 	};
+	/** together with n computers, without any friends */
+	M.local = n => { M.alone = n; begin({ id: 1, seed: Math.floor(Math.random() * 1e9), names: ['나', ...BOTS.slice(0, n)], humans: 1, vs: 0, level: c.level(), me: 0, at: performance.now() + 3600 }); };
 	M.over = () => M.vs ? M.vs.over : c.game().done;
-	function leave() { c.wait(false); M.on = false; M.vs = null; M.me = -1; c.exit(); R.show(R.net ? 'room' : 'in'); }
+	function leave() { const a = M.alone; M.alone = 0; c.wait(false); M.on = false; M.vs = null; M.me = -1; c.exit(); R.show(R.net ? 'room' : a ? 'off' : 'in'); }
 	/** The ‹ button while playing: asks once more. */
-	M.back = () => { const H = R.net?.host; if (!M.over() && R.net && performance.now() - backAt > 2500) { backAt = performance.now(); c.say(H ? '한 번 더 누르면\n모두 방으로 돌아가요' : '한 번 더 누르면\n방에서 나가요', 2.4); return; } if (H) { R.net.lobby(); leave(); } else if (M.over() && R.net) leave(); else { leave(); R.quit(); } };
+	M.back = () => { if (M.alone) { leave(); return; } const H = R.net?.host; if (!M.over() && R.net && performance.now() - backAt > 2500) { backAt = performance.now(); c.say(H ? '한 번 더 누르면\n모두 방으로 돌아가요' : '한 번 더 누르면\n방에서 나가요', 2.4); return; } if (H) { R.net.lobby(); leave(); } else if (M.over() && R.net) leave(); else { leave(); R.quit(); } };
 	M.home = () => { if (R.net?.host) R.net.lobby(); leave(); };
-	M.again = () => { if (R.net?.host) begins(); else if (!R.net) leave(); };
+	M.again = () => { if (R.net?.host) begins(); else if (M.alone) M.local(M.alone); else if (!R.net) leave(); };
 	/** Words on the two buttons under the result. */
-	M.words = won => { const H = R.net?.host; return !R.net ? ['처음으로', '친구 방 찾기', true] : H ? ['방으로', won ? '다음 단계' : '다시 하기', true] : ['방으로', '방장이 시작하면 계속', false]; };
-	return M;
+	M.words = won => { const H = R.net?.host; return M.alone ? ['처음으로', won ? '다음 단계' : '다시 하기', true] : !R.net ? ['처음으로', '친구 방 찾기', true] : H ? ['방으로', won ? '다음 단계' : '다시 하기', true] : ['방으로', '방장이 시작하면 계속', false]; };
+	M.way = m => R.way(m); return M;
 }

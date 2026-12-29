@@ -9,7 +9,7 @@ async def main():
         async def page(i):
             c=await b.new_context(viewport={"width":200,"height":400}); g=await c.new_page(); g.on("pageerror",lambda e:bad.append(f'{i}: '+str(e)[:300])); await g.goto(U); await g.wait_for_selector('#load.off',state='attached',timeout=60000); await g.evaluate("L=>{globalThis.LAG=L}",LAG); return g
         ck=lambda g,s:g.evaluate("s=>document.querySelector(s).click()",s)
-        H=await page(0); await ck(H,'#mpo'); await H.evaluate("()=>{document.querySelector('#nick').value='친구0'}"); await ck(H,'#mk'); await H.wait_for_selector('#mprm:not([hidden])',timeout=20000); code=await H.inner_text('#rcode'); P=[H]
+        H=await page(0); await ck(H,'#co'); await H.evaluate("()=>{document.querySelector('#nick').value='친구0'}"); await ck(H,'#mk'); await H.wait_for_selector('#mprm:not([hidden])',timeout=20000); code=await H.inner_text('#rcode'); P=[H]
         for i in range(1,K+(0 if SHORT else 1)):
             g=await page(i); await ck(g,'#mpo'); await g.evaluate("([n,c])=>{document.querySelector('#nick').value=n;document.querySelector('#code').value=c}",[f'친구{i}',code]); await ck(g,'#jn')
             if i<8: await g.wait_for_selector('#mprm:not([hidden])',timeout=30000); P.append(g)

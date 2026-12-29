@@ -8,7 +8,7 @@ async def main():
         b=await p.chromium.launch(args=["--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows","--disable-features=WebRtcHideLocalIpsWithMdns"]); P=[]
         async def page(i):
             c=await b.new_context(viewport={"width":200,"height":400}); g=await c.new_page(); g.on("pageerror",lambda e:bad.append(f'{i}: '+str(e)[:300])); await g.goto(U); await g.wait_for_selector('#load.off',state='attached',timeout=60000); await g.evaluate("([L,l])=>{globalThis.LAG=L;T.level=l;T.skill=.35+.3*Math.random()}",[LAG,LEVEL]); return g
-        ck=lambda g,s:g.evaluate("s=>document.querySelector(s).click()",s); H=await page(0); await ck(H,'#mpo'); await H.evaluate("()=>{document.querySelector('#nick').value='친구0'}"); await ck(H,'#mk'); await H.wait_for_selector('#mprm:not([hidden])',timeout=20000); code=await H.inner_text('#rcode'); P=[H]
+        ck=lambda g,s:g.evaluate("s=>document.querySelector(s).click()",s); H=await page(0); await ck(H,'#vs'); await H.evaluate("()=>{document.querySelector('#nick').value='친구0'}"); await ck(H,'#mk'); await H.wait_for_selector('#mprm:not([hidden])',timeout=20000); code=await H.inner_text('#rcode'); P=[H]
         for i in range(1,K): g=await page(i); await ck(g,'#mpo'); await g.evaluate("([n,c])=>{document.querySelector('#nick').value=n;document.querySelector('#code').value=c}",[f'친구{i}',code]); await ck(g,'#jn'); await g.wait_for_selector('#mprm:not([hidden])',timeout=30000); P.append(g)
         if BOTS: await ck(H,'#bots')
         await asyncio.sleep(1.5); print('quick lines',[await g.evaluate("()=>[T.MP.net.quick,Math.round(T.MP.net.ping)]") for g in P[1:]]); await ck(H,'#mgo'); await asyncio.sleep(3)

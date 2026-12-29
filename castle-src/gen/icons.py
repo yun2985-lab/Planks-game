@@ -180,6 +180,9 @@ def spyp(x): # a spyglass that looks to the other side
     x.save(); x.translate(58,0); x.scale(.42,1); x.arc(0,0,28,0,6.3); x.restore(); x.set_source_rgb(.55,.88,1); x.fill_preserve(); x.set_source_rgb(*NAVY); x.set_line_width(5); x.stroke(); x.restore()
     for a in(-.9,-.45,0.): x.set_source_rgb(*NAVY); x.set_line_width(13); r0,r1=74,88; w=-.52+a*.62+.28; x.move_to(80+r0*math.cos(w),80+r0*math.sin(w)); x.line_to(80+r1*math.cos(w),80+r1*math.sin(w)); x.stroke(); x.set_source_rgb(1,.86,.36); x.set_line_width(7); x.move_to(80+r0*math.cos(w),80+r0*math.sin(w)); x.line_to(80+r1*math.cos(w),80+r1*math.sin(w)); x.stroke()
 I+=[edge(over(np.zeros((Z,Z,4),np.float32),cv2.warpAffine(vec(spyp),np.float32([[.80,0,10],[0,.80,18]]),(Z,Z),flags=cv2.INTER_AREA)),.01)]
+def lessp(x):
+    x.arc(80,80,52,0,6.3); x.set_source_rgb(*NAVY); x.fill(); x.arc(80,80,46,0,6.3); x.set_source(grad(0,30,0,130,(0,(1,.58,.48)),(1,(.88,.26,.20)))); x.fill(); x.set_source_rgb(1,1,1); x.set_line_width(16); x.move_to(58,80); x.line_to(102,80); x.stroke()
+I+=[item('hut',146),item('gather',148),edge(vec(lessp),.01)]
 print(len(I)); rows=(len(I)+7)//8; S=np.zeros((rows*Z,8*Z,4),np.float32)
 for i,o in enumerate(I): S[i//8*Z:i//8*Z+Z,i%8*Z:i%8*Z+Z]=o
 a=S[...,3:]; o=np.where(a>1e-4,S[...,:3]/np.maximum(a,1e-4),0); u=(np.clip(np.concatenate([o,a],-1),0,1)*255+.5).astype(np.uint8); cv2.imwrite('/tmp/w/icons.png',u); from PIL import Image; Image.fromarray(u[...,[2,1,0,3]]).save('/home/claude/sand/assets/icons.webp',quality=82,method=6); bg=np.zeros_like(S[...,:3])+np.float32([.62,.66,.52]); cv2.imwrite('/tmp/w/icons.jpg',((bg*(1-a)+S[...,:3])*255).astype(np.uint8))
