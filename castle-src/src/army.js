@@ -63,7 +63,7 @@ export function makeArmy(scene, maps, tex, A, C, K, things, town, spray, glow) {
 	};
 	const /** shells that lie in a boat or hang on a tower: drawn with the others, one picture later */ loot = [], /** buckets that the workers carry */ pails = [];
 	const quay = g => [2.45, coast(g, 2.45, 9.6, 5.6) + 0.42];
-	const T = { f, far, blob, hues, /** what is to be seen on the other side: see over() */ src: null, /** where the middle of the castle over there stands, for signs on the glass */ spot: V3(ISLE.x, 0.4, ISLE.z), get shown() { return !!T.src; }, base,
+	const T = { f, far, blob, hues, man, /** what is to be seen on the other side: see over() */ src: null, /** where the middle of the castle over there stands, for signs on the glass */ spot: V3(ISLE.x, 0.4, ISLE.z), get shown() { return !!T.src; }, base,
 		begin() { for (const k in f) f[k].begin(); nb = 0; },
 		/** all on this beach. guest: somebody else's, seen in a small picture */
 		pose(game, dt, clock, guest, carry) {

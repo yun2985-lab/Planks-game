@@ -43,7 +43,7 @@ export const city = {
 	/** what the buildings do, with every third step */
 	live(dt) {
 		if (this.done) return; let heal = 0; for (const q of this.parts) { if (q.plot === undefined || !(q.hp > 0)) continue; const v = this.yield_(q), own = this.p[q.p]?.on ? this.p[q.p] : this.p.find(p => p.on); if (!own) continue; if (q.own >= 0) { /* it works for whoever has taken it */ q.acc += dt / 11 * q.lv; if (q.acc >= 1) { q.acc -= 1; q.n1 = this.n; const R = this.rivals.find(o => o.f === q.own); if (R) { R.hp = Math.min(1, R.hp + 0.006); R.tr += 0.6; } this.say({ k: 'tax', q, f: q.own, v: 1 }); } continue; } if (q.b === 0) { q.acc += dt / 10 * v; if (q.acc >= 1) { q.acc -= 1; this.pay(own, 1); q.n1 = this.n; this.say({ k: 'earn', q, p: own.id, v: 1 }); } } else if (q.b === 5) heal += v; else if (q.line.length) this.school_(q, dt); }
-		heal = heal / 14 * 0.01 * 1.4 + (this.any('heal')) / 12 * 0.01; if (heal > 0) for (const p of this.parts) if (p.w && p.hp > 0 && p.hp < 1) p.hp = Math.min(1, p.hp + heal * dt); this.march(dt);
+		heal = heal / 14 * 0.01 * 1.4 + (this.any('heal')) / 12 * 0.01; if (heal > 0) for (const p of this.parts) if (p.w && p.hp > 0 && p.hp < 1) p.hp = Math.min(1, p.hp + heal * dt * (this.lone ? 0.3 : 1)); this.march(dt);
 	},
 	/** what comes out of that door: 1 workers, 2 soldiers, 0 nobody */
 	door(q) { return q?.hp > 0 && !(q.own >= 0) ? q.b === 8 ? 1 : q.b === 4 ? 2 : 0 : 0; },
