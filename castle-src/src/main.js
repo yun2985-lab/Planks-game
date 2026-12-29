@@ -1,3 +1,4 @@
+import { OUTPOSTS, outpostLevel } from './outposts.js';
 import { campaign } from './campaign.js';
 import * as THREE from 'three';
 import { makeStage } from './stage.js';
@@ -135,7 +136,7 @@ const beyond = () => view.mode === 3 || view.over > 0 || view.ease > 0 && view.w
 const sharp = (a, b, n, f) => { FO[0] = Math.max(0.4, a); FO[1] = b; FO[2] = n; FO[3] = f; focus = FO; };
 function camera(dt) {
 	if (TEST && window.EYE) { const q = window.EYE; cam.position.set(...q.p); cam.lookAt(...q.t); cam.fov = q.f ?? 60; focus = q.fo ?? null; if (cam.view?.enabled) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return; }
-	const port = W < H; let fov, fk = 0; OFF.x = OFF.y = 0; if (view.over > 0 && (view.over -= dt) <= 0) { view.over = 1e-3; visit(false); } if (page === 'play' && (hand.id === null || view.first)) { if ((view.wall -= dt) < 0 || view.first) { view.wall = 0.4; const g = seen(); view.to = rampart(g); let z = 0; for (let k = 3; k < 15; k++) z = Math.min(z, g.coast[k]); view.sea = Math.min(1, cl((-2.35 - z) / 2.3, 0, 1) + (watch < 0 && hand.tab === 0 && hand.item < 0 && hand.tool === 4 ? 0.40 : 0)); } view.up += (view.to - view.up) * (view.first ? 1 : 1 - Math.exp(-dt / 2.4)); view.land += (view.sea - view.land) * (view.first ? 1 : 1 - Math.exp(-dt / 1.3)); } if (page === 'play') view.town += (0.20 * (seen().era ?? 0) - view.town) * (view.first ? 1 : 1 - Math.exp(-dt * 3.2));
+	const port = W < H; let fov, fk = 0; OFF.x = OFF.y = 0; if (view.over > 0 && (view.over -= bub.key === 'outpost' ? 0 : dt) <= 0) { view.over = 1e-3; visit(false); } if (page === 'play' && (hand.id === null || view.first)) { if ((view.wall -= dt) < 0 || view.first) { view.wall = 0.4; const g = seen(); view.to = rampart(g); let z = 0; for (let k = 3; k < 15; k++) z = Math.min(z, g.coast[k]); view.sea = Math.min(1, cl((-2.35 - z) / 2.3, 0, 1) + (watch < 0 && hand.tab === 0 && hand.item < 0 && hand.tool === 4 ? 0.40 : 0)); } view.up += (view.to - view.up) * (view.first ? 1 : 1 - Math.exp(-dt / 2.4)); view.land += (view.sea - view.land) * (view.first ? 1 : 1 - Math.exp(-dt / 1.3)); } if (page === 'play') view.town += (0.20 * (seen().era ?? 0) - view.town) * (view.first ? 1 : 1 - Math.exp(-dt * 3.2));
 	if (page === 'lobby') { const t = clock, k = Math.floor(t / 13) % 3, f = (t % 13) / 13; if (k !== view.shot) { view.shot = k; view.first = true; } if (k === 0) { const a = -0.50 + 0.34 * f; P.set(Math.sin(a) * 6.4, 2.0 + 0.5 * f, CZ - Math.cos(a) * 6.6); T.set(0, 0.55, CZ - 0.5); fov = port ? 60 : 44; fk = [1.9, 1.5]; } else if (k === 1) { const a = 0.16 - 0.30 * f; P.set(Math.sin(a) * 10.4, 4.9 - 0.4 * f, CZ - Math.cos(a) * 11.6); T.set(0, 0.8, CZ - 0.6); fov = port ? 58 : 40; fk = [3.0, 2.2]; } else { const a = 0.62 - 0.30 * f; P.set(Math.sin(a) * 4.3, 1.05 + 0.2 * f, CZ - Math.cos(a) * 4.4); T.set(0.05, 0.42, CZ - 0.9); fov = port ? 58 : 42; fk = [1.2, 1.5]; } port ? OFF.y = 0.21 : OFF.x = -0.22; }
 	else if (view.end > 0) { view.end += dt; const e = view.end; if (duel ? duel.over : game.won) { const a = -0.42 + e * 0.020, r = 6.9 - 0.7 * sst(0, 20, e); P.set(Math.sin(a) * r, 1.75 + 0.01 * e, CZ - Math.cos(a) * r); T.set(0, 1.12, CZ); fov = port ? 60 : 46; fk = [2.4, 3.4, 2.4, 0.12]; } else { const a = -0.3 + e * 0.018; P.set(Math.sin(a) * 8.4, 4.4 + 0.05 * e, CZ - Math.cos(a) * 8.4); T.set(0, 0.35, CZ - 0.4); fov = port ? 58 : 44; fk = [2.6, 2.4]; } port ? OFF.y = 0.17 : OFF.x = 0.16; }
 	else if (view.over > 0 && page === 'play' && watch < 0) { P.set(ISLE.x + 0.5, port ? 8.0 : 5.6, ISLE.z - (port ? 13.4 : 10.4)); T.set(ISLE.x, 0.50, ISLE.z - 0.7); fov = port ? 54 : 40; fk = [5.5, 12]; port ? OFF.y = H < 700 ? 0.17 : 0.10 : OFF.x = 0.10; }
@@ -286,7 +287,11 @@ function events() {
 			case 'beaten_': if (play) { sound.lost(); say('부대가 모두 부서졌어요\n더 모아서 다시 보내요', 1.9, true); } break;
 			case 'far': yard(q.x, q.z, (X, Y, Z) => { spray.crumbs(X, Y + 0.12, Z, 16, 0.7, 0.8); spray.dust(X, Y + 0.05, Z, 3, 0.1, 0.13, 0.3); }, q.R); if (play && R() < 0.5) sound.clash(0); break;
 			case 'took_': flagsWon++; yard(0, 0, (X, Y, Z) => { for (let i = 0; i < 9; i++) { const a = R() * 6.28; spray.dust(X + Math.sin(a) * 0.9, Y + 0.6 * R() + 0.2, Z + Math.cos(a) * 0.9, 6, 0.5, 0.3, 0.5); glow.spark(X + Math.sin(a) * 0.8, Y + 1.2 + R(), Z + Math.cos(a) * 0.8, 9, 0.3, i % 2 ? GOLD : ICY, 0.09, 1.2, 1.2); } }, q.R); if (play && q.hp > 0) { sound.seize(); shout('깃발을 뺏었어요!', 1.9, true); say(`${q.R.no}번 적의 성이 ${Math.round(q.hp * 100)}%로 무너졌어요`, 2, true); buzz([30, 50, 30, 50, 120]); } break;
-			case 'conquered': if (play) { queueMicrotask(checkpoint); sound.era(); shine = 0.8; shout(`${q.R.no}번 적 섬 점령!`, 2.4, true); const T0 = game; setTimeout(() => { if (game === T0 && page === 'play') say('섬에서 조개를 보내와요\n곧 더 센 적이 나타나요', 2.4, true); }, 1700); for (let i = 0; i < 7; i++) setTimeout(() => { if (game === T0) glow.rocket(ISLE.x + (R() - 0.5) * 5, 0.8, ISLE.z + (R() - 0.5) * 3, 0, 0.7 + 0.4 * R()); }, 420 * i); buzz([40, 60, 40, 60, 40, 60, 160]); } break;
+			case 'outpost': if (play) {
+                sound.tap(); buzz(18); lastSave = -1; queueMicrotask(checkpoint);
+                say(q.no+'번 섬 · '+OUTPOSTS[q.i].name+' '+q.lv+'단계'+(q.lv===1?' 건설':' 강화'),1.7,true);
+            } break;
+            case 'conquered': if (play) { queueMicrotask(checkpoint); sound.era(); shine = 0.8; shout(`${q.R.no}번 적 섬 점령!`, 2.4, true); const T0 = game; setTimeout(() => { if (game === T0 && page === 'play') say('섬에서 조개를 보내와요\n곧 더 센 적이 나타나요', 2.4, true); }, 1700); for (let i = 0; i < 7; i++) setTimeout(() => { if (game === T0) glow.rocket(ISLE.x + (R() - 0.5) * 5, 0.8, ISLE.z + (R() - 0.5) * 3, 0, 0.7 + 0.4 * R()); }, 420 * i); buzz([40, 60, 40, 60, 40, 60, 160]); } break;
 			case 'home': if (play) { sound.home(); if (mine) { say(`병사 ${q.n}명이 돌아왔어요${q.v ? `\n조개 +${q.v}` : ''}`, 1.6, true); if (hand.tab === 7) mark(); } } break;
 			case 'news': if (play && mine) { if (q.n > 0) { sound.seize(); shout('깃발을 뺏었어요!', 1.8, true); say(`${who_(q.from)}의 성이 크게 무너졌어요${q.v ? `\n조개 ${q.v}개를 싣고 와요` : ''}`, 2.2, true); buzz([30, 50, 30, 50, 120]); } else { sound.lost(); say(`${who_(q.from)}의 섬에서\n부대가 막혔어요`, 1.8, true); } } break;
 			case 'tribute': if (play) { $('#purse').classList.remove('hop'); void $('#purse').offsetWidth; $('#purse').classList.add('hop'); } break;
@@ -363,10 +368,34 @@ const CH = []; function chips(dt) {
 }
 /** the war: how the island over there fares, how many soldiers stand ready, which boats are coming */
 const IS = [], signOf = no => IS.find(e => !e.hidden && e.no === no) ?? null, AIM = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.500"/><path d="M12 1.500v6M12 16.500v6M1.500 12h6M16.500 12h6"/></svg>';
+const buildAway = $('#buildAway');
+buildAway.onclick = () => {
+    if (bub.key === 'outpost') return bub.close();
+    const no = view.who;
+    sound.tap();
+    bub.open('outpost','up', () => {
+        const b = buildAway.getBoundingClientRect();
+        return [b.left+b.width/2,b.top,b.height];
+    }, () => {
+        const r = game.rivals.find(r=>r.no===no) ?? game.territories.find(r=>r.no===no);
+        if (!r || r.hp>0 || view.who!==no || view.over<=0 || game.done || duel || page!=='play') return null;
+        return { title:no+'번 섬 건설', sub:'15초마다 본섬 지원', items:OUTPOSTS.map((h,i)=>{
+            const lv=outpostLevel(r,i), cost=h.cost+lv*4, max=lv>=3;
+            const benefit=h.effect+' +'+Math.min(3,lv+1)+(i===2?'%':'');
+            return {ic:HI(h.b), n:h.name+(max?' 3단계':lv?' '+(lv+1)+'단계 강화':' 건설'), s:benefit, c:max?0:cost,
+                u:max?'최대':'', no:max || me().shells<cost, act:()=>{
+                    if (max) return sound.no();
+                    if (me().shells<cost) return nope('조개가 '+(cost-me().shells)+'개 더 필요해요');
+                    order({k:'outpost',p:game.me,x:no,z:0,i,a:lv});
+                    bub.close();
+                }};
+        })};
+    });
+};
 function isles() { showTerritories(game);
 	const g = game, L = duel || view.end ? [] : g.rivals, a = aimed(); while (IS.length < L.length) { const e = document.createElement('button'); e.className = 'foe'; e.innerHTML = `<em class="aim">${AIM}</em><span class="nm">적</span><b></b><i><u></u></i><s></s>`; e.onclick = () => { sound.start(); sound.tap(); if (view.over > 0 && view.who === e.no) visit(false); else visit(true, e.no); }; $('#isles').append(e); IS.push(e); }
 	IS.forEach((e, i) => { const R = L[i]; e.hidden = !R; if (!R) return; if (e.no !== R.no) { e.no = R.no; e.seen = R.hp; e.style.setProperty('--c', hueOf(R.no)); e.children[1].dataset.n = R.no; e.setAttribute('aria-label', `${R.no}번 적 섬 보기`); e.classList.remove('new'); void e.offsetWidth; e.classList.add('new'); } const won = R.hp <= 0, v = Math.round(R.hp * 100); if (R.hp < e.seen - 0.012) { e.seen = R.hp; e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); clearTimeout(e.calm); e.calm = setTimeout(() => e.classList.remove('hit'), 420); } else if (R.hp > e.seen) e.seen = R.hp; e.classList.toggle('won', won); e.classList.toggle('next', !won && (view.over > 0 ? view.who : a) === R.no && L.length > 1); set(e.children[1], won ? '우리 땅' : '적'); set(e.children[2], won ? '' : String(v)); e.children[3].className = v < 40 ? 'bad' : v < 65 ? 'mid' : ''; e.children[3].firstChild.style.transform = `scaleX(${won ? 1 : R.hp.toFixed(3)})`; const n = R.H.filter(q => q.own >= 0).length; e.children[4].hidden = won || !(R.wall <= OPEN || n); set(e.children[4], n ? `건물 ${n}/${R.H.length}` : '성벽 뚫림'); });
-	/* what is to be read while one looks at it from near by */ const on = view.over > 0 && page === 'play' && !view.end, y = $('#yon'); y.hidden = !on; if (!on) return; const f = duel?.F[facing], R = duel ? null : g.rivals.find(R => R.no === (view.who || a)) ?? g.territories.find(R => R.no === view.who), n = g.troop(me()); if (!f && !R) { y.hidden = true; return; } y.style.setProperty('--c', f ? CSS[f.id] : R.hp <= 0 ? CSS[0] : hueOf(R.no)); set($('#yn'), f ? f.name : R.hp <= 0 ? `${R.no}번 점령지` : `${R.no}번 적 섬`); set($('#yh'), f ? `성 ${Math.round(f.hp * 100)}%` : R.hp <= 0 ? '우리 땅이에요' : `성 ${Math.round(R.hp * 100)}%`); $('#yw').hidden = !!f || R.hp <= 0; if (R && R.hp > 0) { const k = R.H.filter(q => q.own >= 0).length; set($('#yw'), `${R.wall > OPEN ? `성벽 ${Math.round((R.wall - OPEN) / (1 - OPEN) * 100)}%` : '성벽이 뚫렸어요'} · 빼앗은 건물 ${k}/${R.H.length}`); } const s = $('#strike'); s.hidden = !n || !(g.town('port') > 0) || g.done || !!R && R.hp <= 0; set(s, `병사 ${n}명 보내기`);
+	/* what is to be read while one looks at it from near by */ const on = view.over > 0 && page === 'play' && !view.end, y = $('#yon'); y.hidden = !on; if (!on) { buildAway.hidden = true; return; } const f = duel?.F[facing], R = duel ? null : g.rivals.find(R => R.no === (view.who || a)) ?? g.territories.find(R => R.no === view.who), n = g.troop(me()); if (!f && !R) { buildAway.hidden = true; y.hidden = true; return; } y.style.setProperty('--c', f ? CSS[f.id] : R.hp <= 0 ? CSS[0] : hueOf(R.no)); set($('#yn'), f ? f.name : R.hp <= 0 ? `${R.no}번 점령지` : `${R.no}번 적 섬`); set($('#yh'), f ? `성 ${Math.round(f.hp * 100)}%` : R.hp <= 0 ? '우리 땅이에요' : `성 ${Math.round(R.hp * 100)}%`); $('#yw').hidden = !!f || R.hp <= 0; if (R && R.hp > 0) { const k = R.H.filter(q => q.own >= 0).length; set($('#yw'), `${R.wall > OPEN ? `성벽 ${Math.round((R.wall - OPEN) / (1 - OPEN) * 100)}%` : '성벽이 뚫렸어요'} · 빼앗은 건물 ${k}/${R.H.length}`); } buildAway.hidden = !R || R.hp > 0 || g.done; if (!buildAway.hidden) set(buildAway,'건설·강화 '+(R.outposts?.filter(Boolean).length ?? 0)+'/3'); const s = $('#strike'); s.hidden = !n || !(g.town('port') > 0) || g.done || !!R && R.hp <= 0; set(s, `병사 ${n}명 보내기`);
 }
 const WS = { folk: $('#folkq'), men: $('#menq'), boats: $('#boats'), a: $('#capA'), b: $('#capB') };
 /** a bar for each great beast: its name, how much it still bears */

@@ -1,6 +1,7 @@
 // The little people of sand. Workers look after the castle by themselves; soldiers row across the water, land, and hoist their flag before somebody's gate. When nobody else keeps the island over there, it is reckoned here.
 import { W, CX, CZ, cl, ci, cj, at, COS } from './grid.js';
 import { away, CRAB, CLIMB, HIGH } from './game.js';
+import { produce } from './outposts.js';
 import { FIRST } from './city.js';
 import { bond } from './cards.js';
 /** what a soldier is among those who come out of the sea; who he is when no player has sent him */
@@ -54,7 +55,10 @@ export const war = {
                 this.territories.push({ ...R, G: [], A: [], C: [], W: [], T: [], S: [], wet: 0 });
                 return false;
             });
-        } /* what the islands bring in that are ours */ this.dues += dt / 8 * Math.min(4, this.lands); if (this.dues >= 1) { this.dues -= 1; for (const p of this.p) if (p.on) this.pay(p, 1); this.say({ k: 'tribute' }); } },
+        }
+        for (const r of this.rivals) if (r.hp <= 0) produce(this,r,dt);
+        for (const r of this.territories) produce(this,r,dt);
+        /* what the islands bring in that are ours */ this.dues += dt / 8 * Math.min(4, this.lands); if (this.dues >= 1) { this.dues -= 1; for (const p of this.p) if (p.on) this.pay(p, 1); this.say({ k: 'tribute' }); } },
 
 	// ---------- workers: what is worst off is mended first
 	labour(f, dt, idx) {

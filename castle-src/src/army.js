@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { U, AIR, HUES } from './air.js';
 import { flock, makeCastle } from './things.js';
 import { CX, CZ, COS, at } from './grid.js';
+import { OUTPOSTS, outpostLevel } from './outposts.js';
 import { FIRST, HOUSE } from './city.js';
 import { PARTS } from './game.js';
 import { SHORE, POLE, PIER, ABOARD, SAIL, RAID, RIVAL, HEAP, HOARD, OPEN, berth } from './war.js';
@@ -113,7 +114,18 @@ const RING = (() => { const L = []; for (const e of [-1, 1]) for (let i = 0; i <
 export function rivalView(g, old, no) {
 	const R = g.rivals.find(R => R.no === no) ?? g.territories.find(R => R.no === no) ?? g.rival; if (!R) return null; const o = old?.kind === 'rival' && old.g === g && old.no === R.no ? old : { kind: 'rival', g, no: R.no, id: R.no, parts: PARTS.map((p, i) => ({ ...p, i, hp: 1, base: 0.0, wet: -9 })), blocks: [], houses: R.H.map((q, i) => ({ b: q.b, x: q.x, z: q.z, hp: 1, lv: 1, plot: 3 + i })), era: 0, up: 1, flag: q => q.own >= 0 || q.by >= 0 ? OURS : R.f }; const won = R.hp <= 0; o.up = won ? Math.min(0.92, Math.max(0.10, (g.t - R.won) / 9)) : R.hp; o.parts.forEach((p, i) => { p.hp = won ? o.up : Math.max(0.10, Math.min(1, (R.hp - ORDER[i] * 0.62) / 0.40)); });
 	/* the ring thins out with the castle; the part before the gate shows how much of the wall is left */ const keep = won ? 0 : Math.round(RING.length * (0.30 + 0.70 * R.hp * (0.45 + 0.55 * R.wall))), gate = won || R.wall <= OPEN ? 0 : 1, low = Math.round(20 * R.wall), key = keep + ':' + gate + ':' + low; if (o.nk !== key) { o.nk = key; o.blocks = RING.filter((b, i) => (i * 7) % RING.length < keep).map(b => ({ ...b })).concat(gate ? FRONT.map(b => ({ ...b, top: Math.min(0.36, 0.14 + 0.30 * R.wall) })) : []); }
-	o.all = RING; o.hue = won ? OURS : R.f; o.capHue = OURS; o.guards = won ? [] : R.G; o.landed = R.A.map(a => Object.assign(a, { hue: OURS })); o.guns = R.T; o.stakes = won ? [] : R.S; o.cap = R.cap; o.hp = R.hp; o.wall = R.wall; o.won = won; o.boats = []; o.folk = won ? [] : R.W.filter(w => Math.hypot(w.x, w.z + 0.98) > 0.12); o.crabs = R.C.map(c => Object.assign(c, { hue: c.p })); o.houses.forEach((q, i) => { const h = R.H[i]; q.own = won ? 0 : h.own; q.take = won ? 0 : h.take; q.by = h.by; }); o.rain = R.wet > 0; const wet = g.n - R.hit < 90 * 16 ? 0.30 - 0.018 * (g.n - R.hit) / 90 : -9; for (const p of o.parts) p.wet = wet; return o;
+	o.all = RING; o.hue = won ? OURS : R.f; o.capHue = OURS; o.guards = won ? [] : R.G; o.landed = R.A.map(a => Object.assign(a, { hue: OURS })); o.guns = R.T; o.stakes = won ? [] : R.S; o.cap = R.cap; o.hp = R.hp; o.wall = R.wall; o.won = won; o.boats = []; o.folk = won ? [] : R.W.filter(w => Math.hypot(w.x, w.z + 0.98) > 0.12); o.crabs = R.C.map(c => Object.assign(c, { hue: c.p })); if (won) {
+        const version = OUTPOSTS.reduce((v,_,i)=>v*4+outpostLevel(R,i),0);
+        if (o.outpostVersion !== version) {
+            o.outpostVersion = version;
+            o.houses.length = R.H.length;
+            OUTPOSTS.forEach(({b,x,z},i)=>{
+                const lv=outpostLevel(R,i);
+                if (lv) o.houses.push({ b,x,z,lv,hp:1,own:0,by:-1,take:0,plot:7+i });
+            });
+        }
+    }
+    o.houses.forEach((q, i) => { const h = R.H[i]; if (!h) return; q.own = won ? 0 : h.own; q.take = won ? 0 : h.take; q.by = h.by; }); o.rain = R.wet > 0; const wet = g.n - R.hit < 90 * 16 ? 0.30 - 0.018 * (g.n - R.hit) / 90 : -9; for (const p of o.parts) p.wet = wet; return o;
 }
 /** ... and when it is somebody's castle in a duel: from what his phone tells */
 export function ghostView(q, home, old) {
