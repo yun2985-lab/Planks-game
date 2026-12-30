@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Game, loadSea } from './src/game.js';
-import { rivalView } from './src/army.js';
+import { rivalView } from './src/over.js';
 const sea = await loadSea(readFileSync(new URL('../castle/sea.wasm', import.meta.url)));
 const options = { sea, seed: 7, level: 1, humans: 1, me: 0 };
 const home=new Game(options), owner=home.p[0];
@@ -115,10 +115,6 @@ const money=captain.shells;
 battle.act(cast(0,foe.no,'surf'));
 assert.equal(captain.shells,money);
 assert.equal(battle.tides.length,0);
-battle.tw.port=1;
-battle.enlist(captain,null,1,0,1);
-battle.act({k:'w',p:0,x:0,z:0,i:0,a:foe.no});
-assert.equal(battle.troop(captain),1);
 const sent=[];
 const seat=new Seat({...options,id:1},m=>sent.push(m));
 for(const [to,name] of [[0,'surf'],[2,'thief'],[3,'ink'],[4,'gang'],[5,'trio'],[6,'rain']]){
@@ -128,4 +124,4 @@ for(const [to,name] of [[0,'surf'],[2,'thief'],[3,'ink'],[4,'gang'],[5,'trio'],[
     assert.equal(sent.at(-1).t,to);
     assert.equal(sent.at(-1).w,name);
 }
-console.log('Passed: directed magic and troops, stale targets, six duel attacks including player zero');
+console.log('Passed: directed attacks, stale targets, six duel attacks including player zero');

@@ -18,8 +18,8 @@ async def main():
             await q.evaluate("n=>{document.querySelector('#nick').value=n}",['','친구','초대','초대'][min(i,3)]); await ck(q,'#jn'); await q.wait_for_selector('#mprm:not([hidden])',timeout=30000); P.append(q)
         await asyncio.sleep(1.5); print('seats:',await txt(H,'#seats'),'| guest button:',await txt(P[1],'#mgo')); print('quick line',[await q.evaluate("()=>[T.MP.net.quick,Math.round(T.MP.net.ping*10)/10]") for q in P[1:]])
         await ck(H,'#modes button:nth-child(2)'); await asyncio.sleep(.3); await ck(H,'#mgo'); await asyncio.sleep(2); print('countdown',[await txt(q,'#cd') for q in P]); await H.evaluate("()=>{T.log=[]}")
-        if os.environ.get('LAND'): # everybody wins land, builds on it and sends soldiers
-            for q in P: await q.evaluate('''()=>{ let k=T.game.me; setInterval(()=>{ const g=T.game; if(T.page!=='play'||g.done) return; const p=g.p[g.me]; if(!p) return; k++; if(k%3===0){ const s=[6,2,5,1][(k/3|0)%4], L=g.bridge(s); if(L&&L.length&&p.shells>3) T.order(L.slice(0,2).map(([q,r])=>({k:'dig',p:g.me,x:q,z:r}))); } else if(k%3===1&&p.shells>8){ const i=[8,0,4,1,2][k%5], t=T.free_(i); if(t) T.order({k:'put',p:g.me,i,x:t[0],z:t[1]}); } else { const h=g.yard[k%Math.max(1,g.yard.length)]; if(h&&g.door(h)) T.order({k:'w',p:g.me,i:1,a:h.plot&63,x:h.plot,z:0}); if(g.rivals[0]&&g.troop(p)>2) T.order({k:'w',p:g.me,i:0,a:g.rivals[0].no,x:g.rivals[0].no,z:0}); } },900) }''')
+        if os.environ.get('LAND'): # everybody wins land, builds on it calls waves and sends some
+            for q in P: await q.evaluate('''()=>{ let k=T.game.me; setInterval(()=>{ const g=T.game; if(T.page!=='play'||g.done) return; const p=g.p[g.me]; if(!p) return; k++; if(k%3===0){ const s=[6,2,5,1][(k/3|0)%4], L=g.bridge(s); if(L&&L.length&&p.shells>3) T.order(L.slice(0,2).map(([q,r])=>({k:'dig',p:g.me,x:q,z:r}))); } else if(k%3===1&&p.shells>8){ const i=[8,0,4,1,2][k%5], t=T.free_(i); if(t) T.order({k:'put',p:g.me,i,x:t[0],z:t[1]}); } else { if(g.ahead()>3&&k%5===0) T.order({k:'early',p:g.me,x:0,z:0}); if(g.rivals[0]&&p.shells>12) T.order({k:'i',p:g.me,i:T.KIND_OF.surf,x:0,z:0,a:g.rivals[0].no}); } },900) }''')
         if os.environ.get('BEASTS'): # the great ones come early, on all phones alike
             for q in P: await q.evaluate("()=>{T.game.nextB=30}")
         for q in P: await q.evaluate("()=>{const m=new Map(), g=()=>T.game; T.sums=m; const s=T.MP.stepped; T.MP.stepped=()=>{s(); if(g().n%90===0) m.set(g().n,g().sum()); }}")
@@ -28,7 +28,7 @@ async def main():
             await asyncio.sleep(1.5); S=await asyncio.gather(*[q.evaluate(st) for q in P])
             if S[0]['done']: break
             lag+= [S[0]['n']-s['n'] for s in S[1:]]
-        print('land',[await q.evaluate("()=>{const g=T.game;return [g.land.length,g.yard.length,g.joined.join(),g.holds.join(),g.folk.length,g.men.length]}") for q in P]); m0=[await q.evaluate("()=>[...T.sums]") for q in P]
+        print('land',[await q.evaluate("()=>{const g=T.game;return [g.land.length,g.yard.length,g.joined.join(),g.holds.join(),g.items.filter(q=>q.k==='mill').length,g.keen,g.rivals.map(R=>+R.hp.toFixed(4)).join()]}") for q in P]); m0=[await q.evaluate("()=>[...T.sums]") for q in P]
         if not S[0]['done']:
             for q in P: await q.evaluate("()=>{T.game.saved=1; T.game.reborn=1; for(const p of T.game.parts) if(p.w) p.hp=.004;}")
         lag.sort(); print('guests behind the host by',round(lag[len(lag)//2]/90*1000),'ms (middle),',round(lag[int(len(lag)*.95)]/90*1000),'ms (95 of 100); looks',len(lag))

@@ -18,14 +18,14 @@ async def main():
                 for q in await E(LOOK,name): out.append(name+': '+q); wrong+=1
             await look('start'); await E("document.querySelector('#co').click()"); await asyncio.sleep(.3); await look('together'); await E("document.querySelector('#mpx').click()"); await asyncio.sleep(.2)
             await E("T.lesson=9; T.level=0; T.start(); T.run(1); setInterval(()=>T.shot(1/30),60)"); await asyncio.sleep(.4); await E("T.game.p[0].shells=60")
-            for t in [0,1,2,3,4,7,5]:
-                if t==7: await E("T.game.settle(); T.run(.2)"); await asyncio.sleep(.3); await look('card of what is new')
+            for t in [0,1,2,3,4,5]:
+                if t==5: await E("T.game.settle(); T.run(.2)"); await asyncio.sleep(.3); await look('card of what is new')
                 await E(f"document.querySelector('.tab[data-t=\"{t}\"]').click()"); await asyncio.sleep(.12); n=await E("document.querySelectorAll('.op').length")
-                for i in range(n if t!=5 else 0): await E(f"document.querySelectorAll('.op')[{i}].click()"); await asyncio.sleep(.09); await look(f'kind {t}, thing {i}'); await E("T.game.p[0].shells=60; document.querySelector('#grow').hidden||document.querySelector('#gx').click()")
+                for i in range(n if t!=5 else 0): await E(f"document.querySelectorAll('.op')[{i}].click()"); await asyncio.sleep(.09); await look(f'kind {t}, thing {i}'); await E("if(T.roam.on) T.roam.home(); T.game.p[0].shells=60; document.querySelector('#grow').hidden||document.querySelector('#gx').click()")
                 await look(f'kind {t}')
-            await E("document.querySelector('.tab[data-t=\"2\"]').click()"); await E("T.say('일꾼은 지금 2명까지예요\\n일꾼 집을 키우면 늘어나요',30,true)"); await asyncio.sleep(.2); await look('news'); await E("document.querySelector('.tab[data-t=\"6\"]').click()"); await asyncio.sleep(.35); await look('the panel'); await E("document.querySelector('#gt').click()"); await asyncio.sleep(.4); await look('the tree'); await E("T.tree.hide()"); await asyncio.sleep(.3)
+            await E("document.querySelector('.tab[data-t=\"2\"]').click()"); await E("T.say('물레방아는 도랑에만 놓을 수 있어요\\n먼저 도랑을 파 보세요',30,true)"); await asyncio.sleep(.2); await look('news'); await E("document.querySelector('.tab[data-t=\"6\"]').click()"); await asyncio.sleep(.35); await look('the panel'); await E("document.querySelector('#gt').click()"); await asyncio.sleep(.4); await look('the tree'); await E("T.tree.hide()"); await asyncio.sleep(.3)
             await E("T.game.gain(T.game.p[0],80); T.run(.3); document.querySelector('#star').click()"); await asyncio.sleep(1.2); await look('augments'); await E("T.pick.close?.()"); await asyncio.sleep(.2)
-            await E("T.game.p[0].offer=null; T.game.toll={left:.4,crab:.2,raid:.25,flood:.12}; T.game.parts.forEach(q=>{if(q.w)q.hp=.01}); T.run(1.2)"); await asyncio.sleep(3.9); await look('the end')
+            await E("T.game.p[0].offer=null; T.game.toll={left:.4,crab:.2,quake:.25,flood:.12}; T.game.parts.forEach(q=>{if(q.w)q.hp=.01}); T.run(1.2)"); await asyncio.sleep(3.9); await look('the end')
             print(f'{w}x{h}:',out or 'nothing cut'); await c.close()
         await b.close()
     return wrong

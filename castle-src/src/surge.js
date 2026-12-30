@@ -13,6 +13,8 @@ const FORCE = { sea: [0.006, 0.10], back: [0.018, 0.16], spit: [0.008, 0.12], su
 /** what can be sent there when nobody else plays */
 const SOLO = ['surf', 'trio', 'gang', 'rain'];
 export const surge = {
+	/** how high a wave from over there is by now */
+	might_(t) { return might(t); },
 	/** can k be used just now? */
 	reach(k) { return !!this.isle(0) && SOLO.includes(k); },
 	/** a wave sets out. w: 'sea' it has run past here, 'back' the castle has thrown it back, 'spit' the whale, 'surf' and 'trio' somebody has sent it; H: how high; p: who; late: in how many seconds; to: the number of the island */
@@ -33,10 +35,10 @@ export const surge = {
 	/** it strikes over there */
 	wash(q) {
 		const R = this.rivals.find(o => o.no === q.to), H = q.H, own = this.p[q.p]; if (!R || R.hp <= 0 || this.done) return; const m = Math.max(1, this.people), [a, b] = FORCE[q.w] ?? FORCE.sea, hard = (1 + 0.10 * (m - 1)) * (0.92 + 0.08 * R.s), v = (a + b * H) * (R.wet > 0 ? 1.5 : 1) * (R.wall > OPEN ? 0.8 : 1.25) / hard; R.hp = Math.max(0, R.hp - v); R.hit = this.n; this.breach(R, (0.03 + 0.55 * H) * (R.wet > 0 ? 1.5 : 1) * (q.w === 'sea' ? 0.6 : 1) * (this.any('siege') || this.bond(1) > 2 ? 2 : 1) / hard);
-		for (const o of R.G) if (o.z < -1.15) { o.hp -= 0.6 + 7 * H; o.hurt = this.n; o.z = Math.min(-0.95, o.z + 0.35); } for (const o of R.A) if (o.z < -1.35) { o.hp -= 0.4 + 3 * H; o.hurt = this.n; o.z += 0.25; } for (const o of R.S) if (o.hp > 0) o.hp -= 0.12 + 1.1 * H; for (const o of R.T) if (o.hp > 0) o.hp -= 0.06 + 0.6 * H; for (const o of R.C) o.z = Math.min(-1.2, o.z + 0.2);
+		for (const o of R.C) o.z = Math.min(-1.2, o.z + 0.2);
 		if (own?.on) { this.gain(own, 60 * v); own.score += Math.round(500 * v); } this.say({ k: 'washed', q, v, hp: R.hp, R }); if (R.hp <= 0) this.fall_(R);
 	},
 	/** nothing is left of the castle over there: the island is ours, and after a while somebody stronger comes */
-	fall_(R) { R.hp = 0; R.won = this.t; R.C = []; this.lands++; this.hold(R.slot ?? R.no); this.comes = Math.min(this.comes, this.t + 38); this.amnesty(R.f); for (const p of this.p) if (p.on) { this.pay(p, 6); this.gain(p, 24); p.score += 300; this.prize(p); } for (const c of this.crabs) if (c.k === 3 && c.st < 3 && c.foe === R.f) this.beat(c, 99, null); /* soldiers of ours who are there come home */ const mine = new Map(); for (const o of R.A) mine.set(o.p, (mine.get(o.p) ?? 0) + 1); for (const [p, n] of mine) if (this.p[p]?.on) this.homeward(p, n, 0,R.no); R.A = []; this.ships = this.ships.filter(q => q.w !== 1 || q.on || q.f !== R.f); this.tides = this.tides.filter(q => q.to !== R.no); this.say({ k: 'conquered', R }); }
+	fall_(R) { R.hp = 0; R.won = this.t; R.C = []; this.lands++; this.hold(R.slot ?? R.no); this.comes = Math.min(this.comes, this.t + 38); for (const p of this.p) if (p.on) { this.pay(p, 6); this.gain(p, 24); p.score += 300; this.prize(p); } this.tides = this.tides.filter(q => q.to !== R.no); this.say({ k: 'conquered', R }); }
 };
 void cl;

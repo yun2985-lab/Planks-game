@@ -1,10 +1,10 @@
-// The land beyond the beach. Place by place the workers fill up the sea; when the land meets another island, that island is joined to it: whatever nobody lives on is ours from then on, to the others our soldiers can walk. On all of our land houses can be built.
+// The land beyond the beach. Place by place the sea is filled up; when the land meets another island, that island is joined to it: whatever nobody lives on is ours from then on. On all of our land houses can be built.
 import { CX, CZ } from './grid.js';
 import { HOUSE, FROM } from './city.js';
-import { WIDENS, MENDS, LUG, HOMES } from './war.js';
+import { HOMES } from './war.js';
 import { OUTPOSTS } from './outposts.js';
-import { SPOT, ISLES, NEAR6, place, tileAt, key, nature, islet, steps, inField, surf, way } from './world.js';
-export const /** what it costs to fill up a place: in the deep sea, in shallow water (shells) */ PRICE = [3, 2], /** how long one worker is at it (seconds of the game) */ TOIL = [5.4, 3.6], /** so many places can wait */ MOST = 60, /** how fast people walk over the land, workers and soldiers (metres a second) */ STRIDE = 1.15, MARCH = 1.9, /** every so many seconds the islands on which nobody lived give something */ TURN_ = 10, /** the houses beyond the beach are counted from here on */ YARD = 100;
+import { SPOT, ISLES, NEAR6, place, tileAt, key, nature, islet, steps, inField, surf } from './world.js';
+export const /** what it costs to fill up a place: in the deep sea, in shallow water (shells) */ PRICE = [3, 2], /** how long it takes (seconds of the game) */ TOIL = [2.6, 1.8], /** so many places can wait, so many rise at the same time */ MOST = 60, HANDS = 2, /** every so many seconds the islands on which nobody lived give something */ TURN_ = 10, /** the houses beyond the beach are counted from here on */ YARD = 100;
 const len = (x, z) => Math.sqrt(x * x + z * z) + 1e-9;
 export const realm = {
 	chart() { this.land = []; this.digs = []; this.joined = []; this.holds = []; this.yard = []; this.luck = 0; this.chart_(); },
@@ -26,16 +26,14 @@ export const realm = {
 	},
 	/** p wants land there */
 	dig(p, q, r) {
-		if (this.vs || this.done || !p.on || !Number.isInteger(q) || !Number.isInteger(r) || q > 90 || q < -90 || r > 90 || r < -90) return; const c = this.fills(q, r); if (!c || this.digs.length >= MOST) return; if (!this.folk.some(f => f.p === p.id)) { this.say({ k: 'nobody', p: p.id }); return; } if (p.shells < c) { this.say({ k: 'poor', p: p.id }); return; }
-		p.shells -= c; this.digs.push({ id: this.no++, q, r, p: p.id, c, f: 0, n: -99 }); this.landV++; if (p.duty !== WIDENS) this.duty(p, WIDENS);
+		if (this.vs || this.done || !p.on || !Number.isInteger(q) || !Number.isInteger(r) || q > 90 || q < -90 || r > 90 || r < -90) return; const c = this.fills(q, r); if (!c || this.digs.length >= MOST) return; if (p.shells < c) { this.say({ k: 'poor', p: p.id }); return; }
+		p.shells -= c; this.digs.push({ id: this.no++, q, r, p: p.id, c, f: 0, n: -99 }); this.landV++;
 	},
 	/** p thinks better of the last place that is not begun yet */
-	undig(p) { for (let k = this.digs.length; k--;) { const d = this.digs[k]; if (d.p !== p.id || d.f > 0) continue; this.digs.splice(k, 1); p.shells = Math.min(this.full(p), p.shells + d.c); this.landV++; this.idle(); return true; } return false; },
-	/** no land is to be won any more: everybody does again what he did before */
-	idle() { if (!this.sites.length && !this.digs.length) for (const p of this.p) if (p.duty === WIDENS) this.duty(p, p.duty0 ?? MENDS); },
+	undig(p) { for (let k = this.digs.length; k--;) { const d = this.digs[k]; if (d.p !== p.id || d.f > 0) continue; this.digs.splice(k, 1); p.shells = Math.min(this.full(p), p.shells + d.c); this.landV++; return true; } return false; },
 	/** with every third step */
 	reign(dt) {
-		if (this.vs || this.done) return; for (let i = 0, k = 0; i < this.digs.length && k < 3; i++) { const d = this.digs[i]; let n = 0; for (const f of this.folk) if (f.st === 5 && f.on === d.id && f.wi < 0) n++; if (!n) continue; k++; const p = this.p[d.p]; d.n = this.n; d.f += dt / TOIL[nature(d.q, d.r).l] * (0.5 + 0.5 * n) * (1 + 0.25 * (p.has.wide ?? 0)); if (d.f < 1) continue; this.digs.splice(i--, 1); this.won_(d.q, d.r, d.p); if (p.on) { p.score += 25; this.gain(p, 3); } this.say({ k: 'filled', q: d.q, r: d.r, p: d.p }); this.meets(d.q, d.r, p); if (!this.digs.length) this.idle(); }
+		if (this.vs || this.done) return; const palms = this.digs.length ? this.gifts(1) : 0; for (let i = 0, k = 0; i < this.digs.length && k < HANDS; i++) { const d = this.digs[i]; if (!NEAR6.some(([u, v]) => this.owns(d.q + u, d.r + v))) continue; k++; const p = this.p[d.p]; d.n = this.n; d.f += dt / TOIL[nature(d.q, d.r).l] * (1 + 0.25 * (p.has.wide ?? 0)) * (1 + 0.5 * palms); if (d.f < 1) continue; this.digs.splice(i--, 1); this.won_(d.q, d.r, d.p); if (p.on) { p.score += 25; this.gain(p, 3); } this.say({ k: 'filled', q: d.q, r: d.r, p: d.p }); this.meets(d.q, d.r, p); }
 		if (this.holds.length && (this.luck += dt) >= TURN_) { this.luck -= TURN_; const n = [0, 0, 0, 0]; for (const s of this.holds) if (this.empty(s)) n[SPOT[s].gift]++; for (const p of this.p) if (p.on) { if (n[0]) this.pay(p, n[0]); if (n[2]) this.gain(p, n[2]); } if (n[3]) for (const q of this.parts) if (q.w && q.hp > 0 && q.hp < 1) q.hp = Math.min(1, q.hp + 0.006 * n[3]); if (n[0]) this.say({ k: 'gifts', v: n[0] }); }
 	},
 	/** what the piece of land touches to which q, r belongs now: islets come with it, other islands are joined */
@@ -46,7 +44,7 @@ export const realm = {
 	won_(q, r, p) { const o = { q, r, p, n: this.n }; this.land.push(o); this.lots.set(key(q, r), o); this.landV++; },
 	/** our land has reached island s */
 	join(s, p) {
-		this.joined.push(s); const R = this.keeper(s); if (!R && SPOT[s].wild) { this.hold(s); const g = SPOT[s].gift; for (const o of this.p) if (o.on) { this.pay(o, 6); this.gain(o, 14); } if (p?.on) { p.score += 200; if (g === 1) this.worker(p, null); } this.say({ k: 'joined', s, g, p: p?.id ?? -1 }); return; }
+		this.joined.push(s); const R = this.keeper(s); if (!R && SPOT[s].wild) { this.hold(s); const g = SPOT[s].gift; for (const o of this.p) if (o.on) { this.pay(o, 6); this.gain(o, 14); } if (p?.on) { p.score += 200; } this.say({ k: 'joined', s, g, p: p?.id ?? -1 }); return; }
 		if (R) { this.say({ k: 'linked', s, R }); return; } const N = this.settle(s); if (N) this.say({ k: 'linked', s, R: N, woke: 1 });
 	},
 	/** the places that have to be filled to join island s to our land, the cheapest way; null: there is none, []: it is joined already */
@@ -76,30 +74,5 @@ export const realm = {
 	/** the more houses, the greater the castle */
 	ages(p) { const L = this.houses().length; while (this.era < 3 && L >= FROM[this.era + 1]) { this.era++; for (const w of this.parts) if (w.w && w.hp > 0) w.hp = Math.min(1, w.hp + 0.12); for (const o of this.p) if (o.on) { this.pay(o, 3); this.gain(o, 8); } this.redo(); this.say({ k: 'era', e: this.era, p: p.id }); } },
 	/** how many houses stand beside that one */
-	beside(h) { let k = 0; for (const [u, v] of NEAR6) if (this.homes_.has(key(h.u + u, h.v + v))) k++; return k; },
-
-	// ---------- on foot
-	/** how hard it is to walk over q, r; 0: one cannot. s: an island that is not ours and is walked on all the same */
-	treads(q, r, s) { if (steps(q, r) < 2) return 0; const n = nature(q, r); if (s && n.s === s && (n.m || n.l === 1)) return steps(q - SPOT[s].q, r - SPOT[s].r) < 2 ? 0 : n.l === 2 ? 1 : 4; if (!this.owns(q, r)) return 0; if (n.m && n.s > 0 && steps(q - SPOT[n.s].q, r - SPOT[n.s].r) < 2 && this.keeper(n.s)) return 0; return this.homes_.has(key(q, r)) ? 3 : 1; },
-	/** the way from x, z to X, Z: [[x, z], ...]; null: there is none */
-	road(x, z, X, Z, s = 0) { const L = way(tileAt(x, z), tileAt(X, Z), (q, r) => this.treads(q, r, s)); if (!L) return null; const P = L.slice(1, -1).map(([q, r]) => { const [a, b] = place(q, r); return [Math.round(a * 100) / 100, Math.round(b * 100) / 100]; }); P.push([X, Z]); return P; },
-	/** one step along the way of f; true: he is there */
-	tread(f, v) { const w = f.way[f.wi]; if (!w) return true; const e = 0.09 * (f.id % 5 - 2), dx = w[0] + e - f.x, dz = w[1] + e * (f.id % 2 ? 1 : -1) - f.z, d = len(dx, dz); f.c = dx / d; f.d = dz / d; if (d <= v) { f.x += dx; f.z += dz; f.wi++; return f.wi >= f.way.length; } f.x += dx / d * v; f.z += dz / d * v; return false; },
-	/** a worker goes out to win land */
-	depart(f) { f.st = 5; f.t = 0; f.on = 0; f.wi = 0; f.way = null; f.load = LUG; f.j = 0; f.i = -1; },
-	/** he is out there: he walks to the place that is to be filled and pours; when there is nothing left to do he comes home */
-	abroad(f, dt) {
-		const p = this.p[f.p], d = p?.duty === WIDENS && !this.done ? this.digs.find(d => NEAR6.some(([u, v]) => this.owns(d.q + u, d.r + v))) ?? null : null, to = d ? d.id : -1; f.t += dt;
-		if (f.on !== to || !f.way) { f.on = to; f.wi = 0; f.t = 0; let X = CX + 0.42 * (f.id % 5 - 2), Z = CZ + 2.02; if (d) { /* he stands on the land beside it, as near as his feet stay dry */ let b = 1e9, Q = null; for (const [u, v] of NEAR6) { if (!this.owns(d.q + u, d.r + v)) continue; const [x, z] = place(d.q + u, d.r + v), e = len(x - f.x, z - f.z); if (e < b) { b = e; Q = [x, z]; } } const [x, z] = place(d.q, d.r), o = 0.17 * (f.id % 4 - 1.5); X = Q[0] + (x - Q[0]) * 0.36 - (z - Q[1]) * o; Z = Q[1] + (z - Q[1]) * 0.36 + (x - Q[0]) * o; } f.way = this.road(f.x, f.z, X, Z) ?? [[X, Z]]; }
-		if (f.wi >= 0) { if (!this.tread(f, STRIDE * (this.any('twins') ? 1.35 : 1) * dt)) return; f.t = 0; if (!d) { f.st = 0; f.cd = 0.3; f.on = 0; f.way = null; f.load = 0; f.wi = 0; f.wet = 0; return; } f.wi = -1; }
-		const [x, z] = place(d.q, d.r), l = len(x - f.x, z - f.z); f.c = (x - f.x) / l; f.d = (z - f.z) / l;
-	},
-	/** a soldier who was trained far away comes home */
-	homecoming(m, dt) { if (!m.way) { m.wi = 0; const X = CX + 0.3 * (m.id % 5 - 2), Z = CZ + 2.05; m.way = this.road(m.x, m.z, X, Z) ?? [[X, Z]]; } if (this.tread(m, STRIDE * dt)) { m.st = 0; m.way = null; } },
-	/** the way of our soldiers to island s when it is joined to our land: there they line up before the gate; null: they need boats */
-	inroad(s) { if (this.vs || !this.joined.includes(s)) return null; const o = SPOT[s]; return this.road(CX + 0.95, CZ + 2.0, o.x, o.z - 3.2, s); },
-	/** can our soldiers walk to island s just now? */
-	afoot(s) { if (this.landK !== this.landV) { this.landK = this.landV; this.ways = new Map(); } let v = this.ways.get(s); if (v === undefined) this.ways.set(s, v = !!this.inroad(s)); return v; },
-	/** how long somebody is on that way */
-	hike(P) { let v = 0, x = CX + 0.95, z = CZ + 2.0; for (const [a, b] of P) { v += len(a - x, b - z); x = a; z = b; } return v / MARCH; }
+	beside(h) { let k = 0; for (const [u, v] of NEAR6) if (this.homes_.has(key(h.u + u, h.v + v))) k++; return k; }
 };

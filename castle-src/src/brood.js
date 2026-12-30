@@ -17,16 +17,16 @@ const ball = (r, x, y, z, kind) => { const L = []; for (let j = 0; j <= 14; j++)
 const join = G => { const P = [], N = [], K = [], I = []; for (const g of G) { const o = P.length / 3; P.push(...g.attributes.position.array); N.push(...g.attributes.nor.array); K.push(...g.attributes.ak.array); for (const i of g.index.array) I.push(i + o); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('nor', new THREE.Float32BufferAttribute(N, 4)); g.setAttribute('ak', new THREE.Float32BufferAttribute(K, 4)); g.setIndex(I); g.userData.s = 1; return g; };
 /** how high the saucer flies above the beach */
 export const FLIES = 2.15;
-export function makeBrood(scene, maps, tex, spray, glow, town, wild, army) {
+export function makeBrood(scene, maps, tex, spray, glow, town, wild) {
 	// ---------- the saucer. c: how much it is hurt just now, how bright its light is, broken, its number
 	const hull = lathe([[[[0.00, -0.125], [0.20, -0.130], [0.31, -0.118]], 2], [[[0.31, -0.118, 0.5], [0.33, -0.095, 0.7], [0.52, -0.075, 0.8], [0.74, -0.035, 0.9], [0.92, 0.000]], 0], [[[0.92, 0.000], [0.985, 0.018], [1.0, 0.042], [0.975, 0.066], [0.90, 0.082]], 3], [[[0.90, 0.082], [0.72, 0.118], [0.55, 0.158], [0.44, 0.196, 0.8], [0.40, 0.205, 0.6]], 0], [[[0.40, 0.200], [0.385, 0.285], [0.33, 0.372], [0.235, 0.440], [0.12, 0.478], [0.0, 0.490]], 1]], 72);
 	const f = {
 		disc: flock(scene, maps, hull, 2, { tex, flat: true, look: `float an=atan(Q.x,Q.z), rr=length(Q.xz); vec3 v=normalize(P-eye);
 			if(Kd<.5){ float ring=smoothstep(.006,.0,abs(fract(rr*7.+.3)-.5)*.14)*.5, sp=smoothstep(.010,.0,abs(fract(an*3.8197)-.5)*rr*.26)*step(.5,rr); a=vec3(.36,.38,.41)*(.82+.30*vn(vec2(an*60.,rr*7.)))*(1.-.45*ring)*(1.-.45*sp); a=mix(a,vec3(.10,.075,.06),C.b*smoothstep(.35,.75,vn(Q.xz*9.)+.25)); gl=1.; ro=90.; so=.02;
-				float n12=an*1.9099, li=smoothstep(.075,.045,length(vec2((fract(n12)-.5)*rr*.5236,rr-.83))); float ch=mod(floor(n12)-floor(time*9.),3.); vec3 hu=ch<.5?vec3(3.2,.55,.25):ch<1.5?vec3(.35,2.6,1.1):vec3(.35,1.1,3.6); em=hu*li*(1.-.8*C.b)*(.55+.45*sin(time*13.+an*5.)); a=mix(a,vec3(.03),li); }
-			else if(Kd<1.5){ float fr=pow(1.-max(dot(n,-v),0.),2.2); a=vec3(.02,.06,.05); gl=1.; ro=190.; vec3 vq=v; /* somebody sits in there */ vec2 hd=vec2(length(Q.xz-dot(Q.xz,normalize(v.xz+1e-4))*normalize(v.xz+1e-4)),Q.y); float al=smoothstep(.012,-.004,length((hd-vec2(0.,.335))*vec2(1.,.80))-.062), bo=smoothstep(.012,-.004,length((hd-vec2(0.,.225))*vec2(.72,1.))-.062); em=vec3(.10,1.15,.70)*(.20+fr*1.3)*(.85+.15*sin(time*5.))*(1.-.7*C.b)+vec3(.02,.42,.30)*smoothstep(.2,.45,Q.y); em*=1.-.88*max(al,bo); em+=vec3(1.6,2.4,.7)*al*smoothstep(.020,.010,abs(abs(hd.x)-.026)+abs(hd.y-.34)*1.3)*.6; }
-			else if(Kd<2.5){ float w=length(Q.xz)/.31; a=vec3(.05); em=(vec3(.75,2.4,2.9)*(.55+.45*sin(time*21.-w*9.))*(.35+1.9*C.g)+vec3(2.4,3.2,3.4)*smoothstep(.6,.0,w)*C.g)*(1.-.85*C.b); }
-			else { a=vec3(.62,.60,.55); gl=1.; ro=120.; float sg=step(.5,fract(an*7.6394-time*.35)); em=mix(vec3(.05,.30,.36),vec3(.4,1.9,2.2),sg)*(1.-.8*C.b)*.8; }
+				float n12=an*1.9099, li=smoothstep(.075,.045,length(vec2((fract(n12)-.5)*rr*.5236,rr-.83))); float ch=mod(floor(n12)-floor(time*9.),3.); vec3 hu=vec3(3.0,2.7,2.1)*(ch<.5?1.:.22); em=hu*li*(1.-.8*C.b)*(.75+.25*sin(time*13.+an*5.)); a=mix(a,vec3(.03),li); }
+			else if(Kd<1.5){ float fr=pow(1.-max(dot(n,-v),0.),2.2); a=vec3(.02,.06,.05); gl=1.; ro=190.; vec3 vq=v; /* somebody sits in there */ vec2 hd=vec2(length(Q.xz-dot(Q.xz,normalize(v.xz+1e-4))*normalize(v.xz+1e-4)),Q.y); float al=smoothstep(.012,-.004,length((hd-vec2(0.,.335))*vec2(1.,.80))-.062), bo=smoothstep(.012,-.004,length((hd-vec2(0.,.225))*vec2(.72,1.))-.062); em=skyC*(.10+fr*1.1)+vec3(.05,.26,.17)*(.30+.5*smoothstep(.45,.2,Q.y)+night)*(1.-.7*C.b); em*=1.-.88*max(al,bo); em+=vec3(1.2,1.7,.7)*al*smoothstep(.020,.010,abs(abs(hd.x)-.026)+abs(hd.y-.34)*1.3)*.6; }
+			else if(Kd<2.5){ float w=length(Q.xz)/.31; a=vec3(.05); em=(vec3(1.3,2.2,2.6)*(.55+.45*sin(time*21.-w*9.))*(.35+1.9*C.g)+vec3(2.4,3.2,3.4)*smoothstep(.6,.0,w)*C.g)*(1.-.85*C.b); }
+			else { a=vec3(.44,.46,.49)*(.82+.30*vn(vec2(an*90.,Q.y*60.))); gl=1.; ro=110.; float sg=smoothstep(.10,.04,abs(fract(an*3.8197-time*.10)-.5)); em=vec3(1.5,1.9,2.2)*sg*(1.-.8*C.b)*(.25+1.2*night); }
 			em+=vec3(3.2,2.4,1.6)*C.r*.55;` }),
 		// ---------- the octopus. head: c: hurt, blink, sinks, its number
 		head: flock(scene, maps, join([lathe([[[[1.02, -0.85, 0.4], [0.86, -0.50, 0.5], [0.66, -0.22, 0.6], [0.52, 0.00, 0.7], [0.475, 0.16, 0.75], [0.50, 0.32, 0.8], [0.60, 0.50, 0.9], [0.735, 0.74], [0.80, 1.00], [0.775, 1.26], [0.66, 1.50], [0.48, 1.69], [0.25, 1.81], [0.0, 1.85]], 0]], 56), ball(0.165, 0.375, 0.27, -0.33, 1), ball(0.165, -0.375, 0.27, -0.33, 2)]), 1, { tex, flat: true, two: true, bend: `if(k<.5){ float y=q.y, w=smoothstep(.35,1.7,y); q.xz*=1.+.045*sin(time*1.7+y*2.)*w; q.z*=1.+.16*w; q.z+=.46*w*w+.07*w*sin(time*.9); q.y-=.10*w*w; q.x+=.06*w*sin(time*.7); /* a brow above each eye, a swelling round it */ float e=exp(-pow((abs(q.x)-.36)*5.2,2.)-pow((y-.44)*7.5,2.))*smoothstep(.1,-.2,q.z); q.z-=.17*e; q.y+=.05*e; e=exp(-pow((abs(q.x)-.40)*4.,2.)-pow((y-.18)*6.,2.))*smoothstep(.1,-.2,q.z); q.z-=.06*e; q.x*=1.+.12*e; } else { q.y+=0.; }`, look: `if(Kd<.5){ vec3 W3=M*M; W3/=W3.x+W3.y+W3.z;
@@ -50,7 +50,7 @@ export function makeBrood(scene, maps, tex, spray, glow, town, wild, army) {
 	/** people and things that the light has caught: they rise and turn */
 	const caught = []; /** rings that run over the water after a shock */ const rings = [];
 	const B = { f, beams, bells, /** where a beast can be touched: a place in the room */ spot: b => b.k === 'ufo' ? [b._x ?? b.x, b._y ?? FLIES, b._z ?? b.z] : b.k === 'jelly' ? [b._x ?? b.x, (b._y ?? 0) + 0.35, b._z ?? b.z] : [b.x, 1.3, b.z],
-		/** w: 0 a block of a wall, 1 a worker, 2 a soldier, 3 a soldier of others, 4 a crab */
+		/** w: 0 a block of a wall, 4 a crab */
 		lift(x, y, z, w, hue) { if (caught.length < 14) caught.push({ x, y, z, w, hue, t: 0, a: R() * 6 }); },
 		zap(x, y, z) { rings.push({ x, y, z, t: 0 }); wild.arcs(x, y, z, SHOCK); },
 		fresh() { caught.length = rings.length = 0; for (const m of [...beams, ...bells, threads]) m.visible = false; },
@@ -75,7 +75,7 @@ export function makeBrood(scene, maps, tex, spray, glow, town, wild, army) {
 				}
 			}
 			for (let i = nb; i < 2; i++) beams[i].visible = false; if (!jelly) for (const m of [...bells, threads]) m.visible = false;
-			if (!guest) { for (let i = caught.length; i--;) { const q = caught[i]; q.t += dt; const u = q.t / 1.25; if (u > 1) { caught.splice(i, 1); continue; } const y = q.y + (FLIES - q.y - 0.1) * u * u, k = (1 - 0.6 * u) * 0.95; if (q.w === 0 || q.w === 4) { if (live && R() < dt * 40) spray.add(2, q.x + (R() - 0.5) * 0.2, y, q.z + (R() - 0.5) * 0.2, 0, 2.2, 0, 0.5, 0.03, 1); } else army.man(q.x + 0.12 * Math.sin(q.t * 7 + q.a), y, q.z + 0.12 * Math.cos(q.t * 7 + q.a), k, q.a + q.t * 6, q.hue, q.w > 1 ? 1 : 0, 4, clock * 16, 0, 0.5 * Math.sin(q.t * 5), 0.6 * Math.cos(q.t * 4)); }
+			if (!guest) { for (let i = caught.length; i--;) { const q = caught[i]; q.t += dt; const u = q.t / 1.25; if (u > 1) { caught.splice(i, 1); continue; } const y = q.y + (FLIES - q.y - 0.1) * u * u, k = (1 - 0.6 * u) * 0.95; if (q.w === 0 || q.w === 4) { if (live && R() < dt * 40) spray.add(2, q.x + (R() - 0.5) * 0.2, y, q.z + (R() - 0.5) * 0.2, 0, 2.2, 0, 0.5, 0.03, 1); } }
 				for (let i = rings.length; i--;) { const r = rings[i]; r.t += dt; const u = r.t / 0.55; if (u > 1) { rings.splice(i, 1); continue; } town.put(r.x, r.z, SHOCK * (0.25 + 0.75 * u), 3, 0.9, 1.6, 2.6, 1.0 * (1 - u), 1); maps.light(r.x, r.z, 0.7, 3.5 * (1 - u), 5.5 * (1 - u), 8 * (1 - u)); } }
 			for (const k in f) f[k].end();
 		} };
