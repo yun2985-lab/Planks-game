@@ -1,6 +1,6 @@
 // The land beyond the beach: node realm.test.mjs
 import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { Game, loadSea } from './src/game.js'; import { SPOT, place, between, nature, key, grounds, NEAR6, way, inField } from './src/world.js'; import { rivalView } from './src/army.js';
-const sea = await loadSea(readFileSync(new URL('./assets/sea.wasm', import.meta.url))), g = new Game({ sea, seed: 7, level: 1, humans: 1, me: 0 }), p = g.p[0]; g.K = []; g.D = []; const run = s => { for (let i = 0; i < s * 90; i++) { g.step(); if (g.parts.some(q => q.w && q.hp < 0.9)) for (const q of g.parts) if (q.w) q.hp = 1; for (const w of g.W) w.H = 0; } };
+const sea = await loadSea(readFileSync(new URL('./assets/sea.wasm', import.meta.url))), g = new Game({ sea, seed: 7, level: 1, humans: 1, me: 0 }), p = g.p[0]; g.K = []; g.D = []; /* the first enemy is awake */ g.settle(); const run = s => { for (let i = 0; i < s * 90; i++) { g.step(); if (g.parts.some(q => q.w && q.hp < 0.9)) for (const q of g.parts) if (q.w) q.hp = 1; for (const w of g.W) w.H = 0; } };
 /** the cheapest way from our land to island s */
 const plan = s => g.bridge(s);
 const t0 = performance.now(), L = plan(6); console.log('to island 6:', L.length, 'places', L.map(q => q.join()).join(' '), (performance.now() - t0).toFixed(0) + ' ms');

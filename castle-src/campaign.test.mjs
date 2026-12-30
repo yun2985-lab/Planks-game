@@ -79,6 +79,7 @@ console.log('Passed: island buildings, costs, ownership, upgrades, production an
 
 // A previously saved world uses the island number until a slot is assigned.
 const arch=new Game(options);
+arch.settle(); // the first enemy is awake
 delete arch.rivals[0].slot;
 const scout=x=>arch.act({k:'scout',p:0,x,z:0});
 for (const i of [0,-1,7,1,4,4,6,5]) scout(i);
@@ -101,6 +102,7 @@ console.log('Passed: legacy layout, scouting, capture, expansion and map restore
 const {KIND_OF}=await import('./src/game.js');
 const {Seat}=await import('./src/seat.js');
 const battle=new Game(options);
+battle.settle();
 const foe=battle.settle(), captain=battle.p[0];
 const cast=(id,to,name)=>({k:'cast',p:id,x:to,z:0,i:KIND_OF[name]});
 captain.shells=60;
