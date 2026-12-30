@@ -235,7 +235,7 @@ body.yond:not(.vs) #wire{left:0;right:0;bottom:calc(env(safe-area-inset-bottom) 
 <section id="end" hidden><div id="eh"><h2 id="et"></h2><button id="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.600"/></svg>사진</button></div><div id="stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.100l1.400-7L2 9.300l7-.8Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.100l1.400-7L2 9.300l7-.8Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.100l1.400-7L2 9.300l7-.8Z"/></svg></div><p id="es"></p><div id="why" hidden></div><ul id="facts"></ul><div id="gots"></div><ol id="list" hidden></ol><div class="two"><button id="home">게임 고르기</button><button id="again" class="gold">다음 단계</button></div></section>
 </div>
 <div class="lobby-ui" id="lob"><div>
-<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=20"><b>우주 트랙</b><small>멀티 대전</small></a><a class="mt" href="./downhill.html?v=9"><b>지구 다이빙</b><small>멀티 경주</small></a><a class="ry" href="./rally.html?v=8"><b>눈길 랠리</b><small>멀티 랠리</small></a><a class="wm" href="./worm.html?v=2"><b><s>지렁이 </s>땅따먹기</b><small>멀티 땅 뺏기</small></a><a class="cs" href="./castle.html?v=26" aria-current="page"><b>모래성 <s>지키기</s></b><small>멀티 디펜스</small></a></nav>
+<nav id="pick" aria-label="게임 고르기"><a class="sp" href="./plinko-3d.html?v=20"><b>우주 트랙</b><small>멀티 대전</small></a><a class="mt" href="./downhill.html?v=9"><b>지구 다이빙</b><small>멀티 경주</small></a><a class="ry" href="./rally.html?v=8"><b>눈길 랠리</b><small>멀티 랠리</small></a><a class="wm" href="./worm.html?v=2"><b><s>지렁이 </s>땅따먹기</b><small>멀티 땅 뺏기</small></a><a class="cs" href="./castle.html?v=27" aria-current="page"><b>모래성 <s>지키기</s></b><small>멀티 디펜스</small></a></nav>
 <h1>모래성 지키기</h1>
 <p id="how">벽과 물길로 파도를 막아 내세요. 막은 만큼 조개를 벌고, 자신 있으면 다음 파도를 미리 불러요.</p>
 <div id="solo"><div id="lvl" hidden><button id="lvd" aria-label="아래 단계">‹</button><span id="lvt">1단계</span><button id="lvu" aria-label="위 단계">›</button></div><div class="go"><button id="resumeRun" class="gold" hidden>이어하기<small id="resumeTime"></small></button><button id="go" class="gold"><span id="goText">혼자 시작</span><small id="rec" hidden></small></button></div><small id="saveNote" role="status" hidden></small><div class="ways"><button id="vs"><i data-ic="40"></i><span><b>대결</b><small>서로 공격<br>최대 8명</small></span></button><button id="co"><i data-ic="62"></i><span><b>협력</b><small>성 하나를 함께<br>최대 5명</small></span></button></div><button id="mpo" class="plain">친구 방 번호로 들어가기</button></div>
@@ -260,7 +260,7 @@ body.yond:not(.vs) #wire{left:0;right:0;bottom:calc(env(safe-area-inset-bottom) 
 // going over to another game: hand back this one's picture memory, and start afresh when coming back
 addEventListener('pagehide',()=>{const g=document.getElementById('c').getContext('webgl2');g&&g.getExtension('WEBGL_lose_context')?.loseContext()});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script>
-<script type="module" src="./castle/game.js?v=26"></script>
+<script type="module" src="./castle/game.js?v=27"></script>
 <dialog id="attackPicker" aria-labelledby="pickTitle">
 <header><h2 id="pickTitle">누구를 공격할까요?</h2><p></p></header>
 <div class="targets20"></div><output></output>
