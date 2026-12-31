@@ -1,6 +1,6 @@
 // Maps of the beach from above that the graphics chip makes anew for every picture: smooth sand, smooth water, how high the shadows reach.
 import * as THREE from 'three';
-import { NX, NZ, D, W } from './game.js';
+import { NX, NZ, D, W, X0, Z0 } from './game.js';
 import { U, AIR } from './air.js';
 const FULL = 'varying vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', V = x => ({ value: x }), HF = THREE.HalfFloatType, IW = 64, IH = 256;
 export const IN = { W: IW, H: IH, dt: 1 / 14 };
@@ -18,7 +18,7 @@ export class Maps {
 			vec4 dX=vec4(-.5*(1.-f.x)*(1.-f.x),-2.*f.x+1.5*f.x*f.x,2.*(1.-f.x)-1.5*(1.-f.x)*(1.-f.x),.5*f.x*f.x), dY=vec4(-.5*(1.-f.y)*(1.-f.y),-2.*f.y+1.5*f.y*f.y,2.*(1.-f.y)-1.5*(1.-f.y)*(1.-f.y),.5*f.y*f.y);
 			vec3 b=vec3(0.), e=vec3(0.), w=vec3(0.); float fo=0., r=0., k=0., m=0.; for(int y=0;y<4;y++) for(int x=0;x<4;x++){ ivec2 p=clamp(ivec2(i)+ivec2(x-1,y-1),ivec2(0),ivec2(${NX - 1},${NZ - 1})); vec4 s=texelFetch(fA,p,0), t=texelFetch(fB,p,0); float W=X[x]*Y[y]; vec3 g=vec3(W,dX[x]*Y[y],X[x]*dY[y]); b+=s.r*g; float wt=smoothstep(.0008,.004,t.r); e+=(s.r+t.r)*wt*g; w+=wt*g; fo+=t.a*W; r+=s.a*W; k+=max(s.b,0.)*W; m+=s.g*W; }
 			vec2 P=F0+u*FS; float fr=1.-smoothstep(.22,.56,k), am=r*(1.-.85*smoothstep(.62,.95,m)), dn=ht(P)*am*(1.-fr*.75)+(texture2D(rub,P*.62).b-.42)*.050*am*fr+(texture2D(rub,P.yx*1.9).b-.42)*.014*am;
-			gl_FragColor=vec4(b.x,b.yz/${D},b.x+dn); float E=w.x>.004?e.x/w.x:-9.; vec2 s=w.x>.004?(e.yz-E*w.yz)/w.x/${D}:vec2(0.); float d=w.x>.004?E-b.x-smoothstep(.35,.0,w.x)*.05:-1.; o2=vec4(d,s,fo); }`.replace('precision highp float; precision highp sampler2D;\n', '\n'), { glslVersion: null });
+			gl_FragColor=vec4(b.x,b.yz/${D},b.x+dn); float E=w.x>.004?e.x/w.x:-9.; vec2 s=w.x>.004?(e.yz-E*w.yz)/w.x/${D}:vec2(0.); /* a film of water that runs off gets thinner towards its edge: it must not end in steps from cell to cell */ float d=w.x>.004?E-b.x:-1.; if(w.x>.004) d=d*mix(smoothstep(.12,.95,w.x),1.,smoothstep(.008,.030,d))-smoothstep(.35,.0,w.x)*.05; o2=vec4(d,s,fo); }`.replace('precision highp float; precision highp sampler2D;\n', '\n'), { glslVersion: null });
 		this.copy = M({ t: V(this.F.textures[0]) }, 'uniform sampler2D t; void main(){ gl_FragColor=vec4(texture2D(t,u).a,0.,0.,1.); }');
 		this.none = M({}, 'void main(){ gl_FragColor=vec4(-9.,0.,0.,1.); }');
 		this.tone = M({ t: V(null) }, 'uniform sampler2D t; void main(){ gl_FragColor=vec4(texture2D(t,u).r,0.,0.,1.); }');
@@ -32,10 +32,10 @@ export class Maps {
 	/** From now on everything is drawn with these maps. */
 	bind() { U.fA.value = this.A; U.fB.value = this.B; U.fF.value = this.F.textures[0]; U.fW.value = this.F.textures[1]; U.fS.value = this.sh; U.fI.value = this.I; U.fC.value = this.C.texture; U.fL.value = this.L.texture; }
 	/** a light at x, z, h above the sand */
-	light(x, z, h, r, g, b) { if (this.nl > 63) return; const i = this.nl++; this.sa.setXYZW(i, x, z, h, 0); this.sc4.setXYZW(i, r, g, b, 1); }
+	light(x, z, h, r, g, b) { if (this.mist && this.game_) { const s = this.game_.s, i = Math.floor((x - X0) / D) + 1, j = Math.floor((z - Z0) / D) + 1, y = i > 0 && j > 0 && i <= NX && j <= NZ ? s.b[j * W + i] : 0.1; this.mist.light(x, y + h, z, h, r, g, b); } if (this.nl > 63) return; const i = this.nl++; this.sa.setXYZW(i, x, z, h, 0); this.sc4.setXYZW(i, r, g, b, 1); }
 	pass(m, to) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.sc, this.cam); }
 	/** The state of the beach goes to the graphics chip. */
-	load(game) { const s = game.s; s.x.pack(); const n = NX * NZ * 4; this.A.image.data.set(s.half.subarray(0, n)); this.B.image.data.set(s.half.subarray(n, 2 * n)); this.A.needsUpdate = this.B.needsUpdate = true; this.coming(game); }
+	load(game) { const s = game.s; this.game_ = game; s.x.pack(); const n = NX * NZ * 4; this.A.image.data.set(s.half.subarray(0, n)); this.B.image.data.set(s.half.subarray(n, 2 * n)); this.A.needsUpdate = this.B.needsUpdate = true; this.coming(game); }
 	/** What will come in from the open sea within the next seconds, as rows of a map that goes round. */
 	coming(game) { const t = game.t, last = Math.floor((t + IH * IN.dt * 0.92) / IN.dt), C = game._in ??= { row: -1, ver: 0, d: new Uint16Array(IW * IH * 4) }; if (C.row < 0 || C.ver !== game.ver || C.row > last + 9) { C.ver = game.ver; C.row = Math.floor(t / IN.dt) - 8; } const fresh = this.I.image.data !== C.d; if (fresh) this.I.image.data = C.d; if (C.row < last) { const keep = this.line, I = game.s.in, d = C.d; keep.set(I); let n = 0; while (C.row < last && n++ < 300) { C.row++; game.sea(C.row * IN.dt); const y = ((C.row % IH) + IH) % IH; for (let i = 0; i < IW; i++) { const v = I[1 + Math.round(i / (IW - 1) * (NX - 1))]; d[(y * IW + i) * 4] = THREE.DataUtils.toHalfFloat(v); } } I.set(keep); this.I.needsUpdate = true; } else if (fresh) this.I.needsUpdate = true; U.inT.value.set(t, 1 / (IH * IN.dt), 0, 0); }
 	update() {
@@ -50,4 +50,6 @@ export class Maps {
 /** Draws something onto the map of heights: the vertex code sets gl_Position with this and puts the height into hy. */
 export const TOP = { VS: 'varying float hy; vec4 onto(vec3 p){ hy=p.y; return vec4((p.xz-F0)/FS*2.-1.,0.,1.); }', FS: 'precision highp float; varying float hy; void main(){ gl_FragColor=vec4(hy,0.,0.,1.); }' };
 /** shadows and hollows for whatever stands on the beach */
-export const SHADE = 'uniform sampler2D fS,fC,fF,fL; uniform float litK; vec3 lamps(vec2 p){ if(litK<.5) return vec3(0.); vec2 q=(p-F0)/FS, o=max(abs(q-.5)-.5,0.)*FS; return (texture2D(fL,q).rgb+textureLod(fL,q,2.3).rgb*.75+textureLod(fL,q,4.).rgb*.5)*exp(-dot(o,o)*.42-length(o)*.25); } float sunny(vec3 p,float soft){ vec2 d=sunDir.xz/max(length(sunDir.xz),.01), a=(p.xz-F0-FS)/min(d,-.001)*-1., b=(F0-p.xz)/max(d,.001); float t=max(max(max(a.x*step(d.x,0.),a.y*step(d.y,0.)),max(b.x*step(0.,d.x),b.y*step(0.,d.y))),0.); vec2 q=(p.xz+d*(t+.02*step(.0001,t))-F0)/FS; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return 1.; vec2 s=texture2D(fS,q).xy; s.x-=t*sunDir.y/max(length(sunDir.xz),.01); s.y+=t; return 1.-smoothstep(.004,.018+.055*s.y*1.+soft,s.x-p.y); }';
+export const SHADE = 'uniform sampler2D fS,fC,fF,fL,clo; uniform float litK; /* gaps between clouds: the sun comes through them in shafts. The same for the air, for the sand and for all that stands on it */ float shaft(vec3 p){ vec2 q=p.xz-sunDir.xz/max(sunDir.y,.16)*p.y; float n=texture2D(clo,q*.021+vec2(time*.0021,time*.0013)).r*.62+texture2D(clo,q.yx*.058-vec2(time*.0034,0.)).g*.38; return smoothstep(.36,.60,n); } vec3 lamps(vec2 p){ if(litK<.5) return vec3(0.); vec2 q=(p-F0)/FS, o=max(abs(q-.5)-.5,0.)*FS; return (texture2D(fL,q).rgb+textureLod(fL,q,2.3).rgb*.75+textureLod(fL,q,4.).rgb*.5)*exp(-dot(o,o)*.42-length(o)*.25); } float sunny(vec3 p,float soft){ vec2 d=sunDir.xz/max(length(sunDir.xz),.01), a=(p.xz-F0-FS)/min(d,-.001)*-1., b=(F0-p.xz)/max(d,.001); float t=max(max(max(a.x*step(d.x,0.),a.y*step(d.y,0.)),max(b.x*step(0.,d.x),b.y*step(0.,d.y))),0.); vec2 q=(p.xz+d*(t+.02*step(.0001,t))-F0)/FS; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return 1.; vec2 s=texture2D(fS,q).xy; s.x-=t*sunDir.y/max(length(sunDir.xz),.01); s.y+=t; return 1.-smoothstep(.004,.018+.055*s.y*1.+soft,s.x-p.y); }';
+/** the sun on whatever has a face: a cloud takes a little of it now and then */
+export const CLOUDY = 'float cloudy(vec3 p){ return mix(.80,1.06,shaft(p)); }';

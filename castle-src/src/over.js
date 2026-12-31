@@ -8,7 +8,7 @@ import { FIRST, HOUSE } from './city.js';
 import { PARTS, ARMS } from './game.js';
 import { HEAP, HOARD, OPEN } from './war.js';
 import { ISLE, heights, raise } from './isle.js';
-import { SPOT } from './world.js';
+import { SPOT, DUEL } from './world.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), E = new THREE.Euler(), Q = new THREE.Quaternion(), eul = (x, y, z) => Q.setFromEuler(E.set(x, y, z, 'YXZ')), pop = t => t <= 0 ? 0 : t > 1.6 ? 1 : 1 - Math.exp(-5.2 * t) * Math.cos(10.5 * t), cl = (x, a, b) => x < a ? a : x > b ? b : x, sst = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, R = Math.random;
 /** the colours of the flags: one for each player, that of the others when nobody plays them, that of all who play together */
 export const OURS = 9, HATS = [...HUES, [0.80, 0.040, 0.030], [0.020, 0.185, 0.70], /* on the second and on the third island */ [0.27, 0.035, 0.60], [0.022, 0.026, 0.040], [0.95, 0.42, 0.030], /* those who sleep yet */ [0.30, 0.33, 0.37]];

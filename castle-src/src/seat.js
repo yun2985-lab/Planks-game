@@ -34,7 +34,7 @@ export class Seat {
 	}
 	/** an attack arrives; gives back the seconds until it strikes, -1: it was thrown back */
 	hit(a) {
-		const w = a.w, P = SHOP[KIND_OF[w]]?.send, k = WAVES_.has(w) ? 'wave' : P ? 'crabs' : w === 'loot' || w === 'gift' ? 'shells' : w, h = this.p.has, s = this.g.foe({ w: k, v: k === 'wave' ? a.v * (1 - 0.15 * (h.pad ?? 0)) : a.v, n: a.n, hp: a.hp, e: P ? FOE_OF[P[0]] : 0, from: a.f, back: a.back, raw: a }); /* a castle with thorns: a small wave goes back at once */ if (s >= 0 && k === 'wave' && h.thorn && !a.back && !this.g.done) this.post({ k: 'a', f: this.id, t: a.f, w: 'back', v: a.v * 0.45, n: 1, id: this.id * 1000 + this.no++ % 1000, back: 1 }); if (s >= 0 && k !== 'shells') { this.got++; this.last = a.f; this.lastT = this.g.t; } return s;
+		const w = a.w, P = SHOP[KIND_OF[w]]?.send, k = WAVES_.has(w) ? 'wave' : P ? 'crabs' : w === 'loot' || w === 'gift' ? 'shells' : w, h = this.p.has, s = this.g.foe({ w: k, v: k === 'wave' ? a.v * (1 - 0.15 * (h.pad ?? 0)) : a.v, n: a.n, hp: a.hp, e: P ? FOE_OF[P[0]] : 0, soft: 1 - 0.15 * (h.pad ?? 0), from: a.f, back: a.back, raw: a }); /* a castle with thorns: a small wave goes back at once */ if (s >= 0 && k === 'wave' && h.thorn && !a.back && !this.g.done) this.post({ k: 'a', f: this.id, t: a.f, w: 'back', v: a.v * 0.45, n: 1, id: this.id * 1000 + this.no++ % 1000, back: 1 }); if (s >= 0 && k !== 'shells') { this.got++; this.last = a.f; this.lastT = this.g.t; } return s;
 	}
 }
 void CRAB;

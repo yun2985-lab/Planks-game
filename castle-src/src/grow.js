@@ -1,5 +1,5 @@
 // The castle that grows: what comes next, what it costs, how far everything is. A small panel where the tools lie, never a window over the castle: a finger on the beach puts it away and draws at once.
-import { HOUSE } from './city.js';
+import { HOUSE, tell } from './city.js';
 import { islandGrowth } from './outposts.js';
 /** c: { icon(i), pic(i): number of the picture of house i, game(), me(), order(m), sound, buzz, may(): it can be shown now, done(): something has been ordered } */
 export function makeGrow(c) {
@@ -15,7 +15,7 @@ export function makeGrow(c) {
 			if (box.hidden) return; const r = isle(); if (!c.may() || r === undefined) { P.close(); return; } const p = c.me(), v = r ? islandGrowth(r) : c.game().growth(p), t = v.next, now = performance.now(); if (look >= 0 && now - lookAt > 2600) look = -1; if (sent && (sent.rank !== v.rank || now - sent.at > 1600)) sent = null;
 			const k = [P.no, v.rank, p.shells, t?.i, t?.cost, t?.reason, t?.ruin, look, !!sent, ...v.rows.map(h => h.lv + (h.ruin ? 'x' : ''))].join('/'); if (k === key) return; key = k; plan = { r, v };
 			const see = look >= 0 && look !== v.rows.indexOf(v.rows.find(h => h.i === t?.i)) ? v.rows[look] : null, n = see ?? t, b = n ? r ? n.b : n.i : 8; set(name, r ? `${P.no}번 섬 모래성` : '본섬 모래성'); set(rank_, `Lv.${v.rank}`); set(have, String(p.shells)); tree.hidden = !!r; if (pic.dataset.b !== String(b)) { pic.dataset.b = b; pic.innerHTML = c.icon(c.pic(b)); }
-			if (see) { set(head, `${see.name} ${see.ruin ? '· 무너졌어요' : see.lv ? '★'.repeat(see.lv) : '· 아직 없어요'}`); set(text, r ? `15초마다 본섬에 ${see.effect} +${Math.max(1, see.lv)}${see.i === 2 ? '%' : ''}` : HOUSE[see.i].w); text.className = ''; }
+			if (see) { set(head, `${see.name} ${see.ruin ? '· 무너졌어요' : see.lv ? '★'.repeat(see.lv) : '· 아직 없어요'}`); set(text, r ? `15초마다 본섬에 ${see.effect} +${Math.max(1, see.lv)}${see.i === 2 ? '%' : ''}` : see.lv && !see.ruin ? tell(HOUSE[see.i].k, 0, HOUSE[see.i].k === 'wonder' ? see.lv : c.game().town(HOUSE[see.i].k)) : HOUSE[see.i].w); text.className = ''; }
 			else { set(head, !t ? '다 키웠어요' : `${t.name} ${t.ruin ? '복구' : t.lv ? `${t.lv + 1}단계` : '열기'}`); set(text, !t ? '모든 시설이 최고 단계예요' : t.reason || t.effect); text.className = t?.reason ? 'bad' : ''; }
 			const lack = t ? t.cost - p.shells : 0; go.hidden = !!see || !t; go.classList.toggle('no', !!t && (!!t.reason || lack > 0 || !!sent)); if (t) { const few = lack > 0 && !t.reason; go.children[0].hidden = few; set(go.children[0], t.ruin ? '복구' : '강화'); set(go.children[1], few ? `${lack}개 부족` : String(t.cost)); go.children[1].classList.toggle('bad', few); }
 			/* the row of everything there is: made once, so that no finger loses the button it is on */ const m = r ? 'r' : 'c'; if (path.dataset.m !== m) { path.dataset.m = m; path.style.setProperty('--n', v.rows.length); path.innerHTML = v.rows.map(h => `<button>${c.icon(c.pic(r ? h.b : h.i))}<small><s></s><s></s><s></s></small></button>`).join(''); [...path.children].forEach((e, i) => { e.onclick = () => { c.sound.tap(); look = i; lookAt = performance.now(); P.frame(); }; }); }

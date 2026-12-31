@@ -32,7 +32,7 @@ export const course = {
 	/** does something go on already that needs both hands? Then nothing is sent over yet. Only in the beginning: later on nobody waits */
 	busy(t) { if (t < this.lull) return true; const new_ = this.wave < 10; if (this.D.some(d => t > d.w - (new_ ? 20 : 2) && t < d.e + (new_ ? 1 : -2))) return true; return new_ && this.W.some(w => w.k === 'king' ? w.hit > t - 3 && w.hit < t + 28 : (w.a || w.k === 'cross' || w.k === 'three') && w.hit > t + 3 && w.hit < t + 14); },
 	/** how tough the castle is */
-	get tough_() { return (1 + 0.15 * this.era) * (this.any('glass') ? 0.8 : 1) * (this.bond(0) > 2 ? 1.25 : 1); },
+	get tough_() { return (1 + 0.15 * this.era) * (this.any('glass') ? 0.8 : 1) / (this.bond(3) > 2 ? 0.75 : 1); },
 	/** part q is hurt by v; why: a key of HARM */
 	bite(q, v, why) { q.pinch = (q.pinch ?? 0) + v; if (q.w && q.hp > 0) this.blame(why, q.w * Math.min(q.hp, v * (0.5 + 0.5 * this.age) / (q.hard * this.tough_))); },
 	blame(why, v) { if (!this.done && v > 0) this.toll[why] = (this.toll[why] ?? 0) + v; },
