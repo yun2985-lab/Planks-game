@@ -17,9 +17,9 @@
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define CL(x, a, b) MIN(MAX(x, a), b)
 #define A(n) static float n[N] __attribute__((aligned(16)));
-A(b0) A(b) A(o) A(h) A(u) A(v) A(s) A(m) A(k) A(r) A(f) A(Z) A(e) A(P) A(Q) A(un) A(vn) A(L) A(ds) A(hit) A(tmp) A(sp) A(dr) A(ar) A(go)
+A(b0) A(b) A(o) A(h) A(u) A(v) A(s) A(m) A(k) A(r) A(f) A(Z) A(e) A(P) A(Q) A(un) A(vn) A(L) A(ds) A(hit) A(tmp) A(sp) A(dr) A(ar) A(go) A(way)
 /* b0: the beach as it was, b: sand, o: top of stones, planks, the castle (-9: nothing there), h: depth of water, u, v: speed across the borders i|i+1 and j|j+1, s: sand in the water, m: wet, k: firm, r: rough, f: foam, hit: where water strikes, sp: speed squared, dr: what slows the water (corals, tetrapods), ar: what holds the sand (pebbles, nets, roots), go: how high land can be heaped up here */
-static float *const T[] = {b0, b, o, h, u, v, s, m, k, r, f, hit, sp, Z, e, P, Q, dr, ar, go};
+static float *const T[] = {b0, b, o, h, u, v, s, m, k, r, f, hit, sp, Z, e, P, Q, dr, ar, go, way};
 static unsigned short half[N * 8];
 X float *field(int i) { return T[i]; }
 X unsigned short *halves(void) { return half; }
@@ -100,6 +100,25 @@ X void cure(float x, float z, float R, float q, float to) { int i0 = MAX(1, (int
 X void rain(float dt, float K) { for (int j = 13; j <= NZ; j++) for (int i = 1; i <= NX; i++) { int n = j * W + i; m[n] += dt * K * 0.34f * MAX(0.f, 0.90f - m[n]); k[n] -= dt * K * 0.040f * MAX(0.f, k[n] - 0.22f) * (1.f - 0.8f * ar[n]) * 2.f; r[n] -= dt * K * 0.10f * r[n]; if (b[n] > b0[n] + 0.12f && o[n] < b[n]) b[n] -= dt * K * 0.011f * (1.f - 0.85f * ar[n]) * (1.f - 0.55f * k[n]); if (b[n] > tide + 0.02f && o[n] < b[n]) h[n] += dt * K * 0.0035f; } }
 /** Patting makes sand firm and smooth. */
 X float pat(float x, float z, float R, float q) { int i0 = MAX(1, (int)(x - R)), i1 = MIN(NX, (int)(x + R) + 1), j0 = MAX(13, (int)(z - R)), j1 = MIN(NZ, (int)(z + R) + 1); float U = 0.f; for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { int n = j * W + i; tmp[n] = 0.25f * (b[n - 1] + b[n + 1] + b[n - W] + b[n + W]); } for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { int n = j * W + i; float d = ((i - x) * (i - x) + (j - z) * (j - z)) / (R * R); if (d >= 1.f || o[n] > b[n]) continue; float w = (1.f - d) * q, a = w * (1.f - k[n]) * (h[n] > 0.03f ? 0.3f : 1.f); k[n] += a; U += a; b[n] += MIN(1.f, w * 1.5f) * 0.35f * (tmp[n] - b[n]) - a * 0.05f * MAX(0.f, b[n] - b0[n]); m[n] += w * (0.50f - m[n]) * 0.5f; r[n] -= r[n] * MIN(1.f, w * 1.6f); } return U; }
+
+/** The way of those who come out of the sea, on a grid twice as coarse (72 across, 96 down): way[0..] how far it is from every place to the castle, way[GN..] what each place costs to walk over. Whole numbers only.
+    What stands in the way (walls, things) can be broken through, but that costs as much as a long way round: so they go round as long as there is a gap somewhere. */
+#define GX 72
+#define GZ 96
+#define GN (GX * GZ)
+static int goal[1200]; X int *goals(void) { return goal; }
+static unsigned heap[GN * 9]; static int hn;
+static void put(unsigned v) { int i = hn++; while (i > 0) { int p = (i - 1) >> 1; if (heap[p] <= v) break; heap[i] = heap[p]; i = p; } heap[i] = v; }
+static unsigned get(void) { unsigned r = heap[0], v = heap[--hn]; int i = 0; for (;;) { int c = 2 * i + 1; if (c >= hn) break; if (c + 1 < hn && heap[c + 1] < heap[c]) c++; if (heap[c] >= v) break; heap[i] = heap[c]; i = c; } heap[i] = v; return r; }
+/** m: how many goals (pairs in goal: the place, what it costs to begin there), edge: so many places at either side are shut, steep: from this height on sand is a wall */
+X void ways(int m, int edge, float steep) {
+	static int K[GN], F[GN]; static const int DX[8] = {1, -1, 0, 0, 1, 1, -1, -1}, DZ[8] = {0, 0, 1, -1, 1, -1, 1, -1};
+	for (int z = 0; z < GZ; z++) for (int x = 0; x < GX; x++) { int c = z * GX + x, k = 10, things = 0; float hi = -9.f, lo = 0.f, wet = 0.f; for (int q = 0; q < 4; q++) { int n = (2 * z + 1 + (q >> 1)) * W + 2 * x + 1 + (q & 1); float y = b[n] - b0[n]; hi = MAX(hi, y); lo += 0.25f * y; wet += 0.25f * h[n]; if (o[n] > b[n] + 0.05f) things++; }
+		if (things) k = things > 1 ? 1500 : 800; else if (hi > steep) k = 120 + (int)(500.f * MIN(hi, 1.1f)); else if (lo < -0.10f) k = 10 + (int)(60.f * MIN(-lo, 0.45f)); if (wet > 0.08f) k += 3; if (x < edge || x >= GX - edge) k = 60000; K[c] = k; F[c] = 1 << 19; }
+	hn = 0; for (int i = 0; i < m; i++) { int c = goal[2 * i], f = goal[2 * i + 1]; if (c < 0 || c >= GN || f >= F[c]) continue; if (K[c] >= 100 && K[c] < 60000) K[c] = 20; F[c] = f; put((unsigned)f << 13 | c); }
+	while (hn > 0) { unsigned e = get(); int c = e & 8191, f = e >> 13; if (f > F[c]) continue; int x = c % GX, z = c / GX; for (int q = 0; q < 8; q++) { int u = x + DX[q], v = z + DZ[q], d = v * GX + u; if (u < 0 || v < 0 || u >= GX || v >= GZ || K[d] >= 60000) continue; if (q > 3 && K[c] < 100 && K[d] < 100 && (K[z * GX + u] >= 100 || K[v * GX + x] >= 100)) continue; int g = f + (K[c] + K[d]) * (q > 3 ? 7 : 5) / 10; if (g < F[d] && g < (1 << 19)) { F[d] = g; put((unsigned)g << 13 | d); } } }
+	for (int c = 0; c < GN; c++) { way[c] = (float)F[c]; way[GN + c] = (float)K[c]; }
+}
 
 static unsigned bits(float x) { union { float f; unsigned u; } a; a.f = x; return a.u; }
 static unsigned short hf(float x) { unsigned a = bits(x), sg = (a >> 16) & 0x8000u; int ex = (int)((a >> 23) & 255) - 112; unsigned mn = (a >> 13) & 0x3ffu; if (ex <= 0) return sg; if (ex > 30) return sg | 0x7bffu; return sg | (ex << 10) | mn; }

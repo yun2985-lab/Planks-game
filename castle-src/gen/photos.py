@@ -1,4 +1,4 @@
-# The pictures on the buttons: little photographs, taken in the game itself with a long lens. photos.py [numbers...]: only these are taken anew. -> /tmp/w4/ph/<number>.png, then assets/icons.webp (8 across, 12 down, 160 px each)
+# The pictures on the buttons: little photographs, taken in the game itself with a long lens. photos.py [numbers...]: only these are taken anew. -> /tmp/w4/ph/<number>.png, then assets/icons.webp (8 across, 14 down, 160 px each)
 import sys, os, base64, json
 import numpy as np, cv2
 from playwright.sync_api import sync_playwright
@@ -100,6 +100,19 @@ P[55]=F+"T.game.leave('lava',A[0],A[1]); T.run(.5); T.game.items.at(-1).n=T.game
 P[56]=D+"T.day_=.12; window.LIT=()=>{ const s=g.s; for(let z=-1;z<3.8;z+=.0625) for(let x=-4.3;x<-1.4;x+=.0625){ const n=g.at(x,z); s.h[n]=.11+.05*Math.sin(x*5+z*3)+.03*Math.sin(x*13-z*9); s.v[n]=-1.4; s.f[n]=.30*Math.max(0,Math.sin(x*7+z*2)); s.s[n]=.09; } }; LIT(); T.run(.1); window.EYE={p:[-3.0,1.0,-1.7],t:[-2.8,.10,1.4],f:42,fo:[1.6,6,2.6,1.4]};"
 P[93]=D+"g.beasts=[]; T.day_=.55; const j={id:991,k:'jelly',x:-1.0,z:-3.2,st:1,t:3,hp:9,max:9,hurt:-99,c:0,arms:[]}; g.beasts.push(j); T.draw(.05); for(let i=0;i<20;i++) T.draw(.05); window.EYE={p:[-2.2,1.6,-7.4],t:[-1,.7,-3.2],f:34};"
 P[95]=D+"g.beasts=[]; T.day_=.78; g.beasts.push({id:992,k:'ufo',x:-1.4,z:.8,st:1,t:3,hp:9,max:9,hurt:-99,c:0,arms:[],cd:9}); for(let i=0;i<20;i++) T.draw(.05); window.EYE={p:[-2.2,1.3,-4.6],t:[-1.4,2.5,.8],f:30};"
+# towers, those who come out of the sea
+TW="fresh(); clean(); const g=T.game,p=g.p[0]; const at=[-1.45,-1.75]; const ord=(k,i,x,z)=>{ p.shells=99; g.act({k,p:0,i,x:Math.round(x*100),z:Math.round(z*100),a:0}); }; const tow=(k,x,z,mix,lv=1,to=[-2.1,-3.2])=>{ ord('i',T.KIND_OF[k],x,z); if(mix) ord('i',T.KIND_OF[mix],x,z); for(let l=1;l<lv;l++) ord('h',8,x,z); const q=g.items.at(-1); q.tx=to[0]; q.tz=to[1]; return q; }; const foe=(k,x,z,a=.35)=>{ const c=g.arrive({k,x,h:9}); c.x=x; c.z=z; c.st=1; c.a=c.a0=a; return c; }; "
+def tower(k,mix='',w=.80,y=.30,lv=2,e=17,az=-18,extra='',**o): return TW+f"const q=tow('{k}',at[0],at[1],'{mix}',{lv}); T.run(2.4); q.tx=-2.1; q.tz=-3.2; {extra} aim({{w:{w},y:{y},e:{e},az:{az},at"+''.join(f',{a}:{b}' for a,b in o.items())+"});"
+ARC="window.LIT=()=>{ const m=T.S.arsenal.mouth(q); T.S.arsenal.arc([m,[m[0]-.42,m[1]-.42,m[2]-.10]],.09,.022,[.55,1.1,3.4],.3,1); T.S.arsenal.arc([m,[m[0]+.34,m[1]-.44,m[2]-.12]],.09,.018,[.55,1.1,3.4],.3,1); };"
+P[96]=tower('jet',w=.56,y=.215,az=-24); P[97]=tower('sling',w=.54,y=.17,az=-52,e=16); P[98]=tower('lens',w=.68,y=.28,az=-24); P[99]=tower('coil',w=.68,y=.27,extra=ARC,day=.55)
+P[100]=tower('jet','sling',w=.58,y=.21,az=-34); P[101]=tower('jet','lens',w=.70,y=.29); P[102]=tower('jet','coil',w=.80,y=.33,day=.40); P[103]=tower('sling','lens',w=.60,y=.21); P[104]=tower('sling','coil',w=.56,y=.20,az=-46); P[105]=tower('lens','coil',w=.76,y=.31)
+SEE="T.run(.05); "
+P[106]=TW+"foe(3,-1.45,-1.85,.2); foe(3,-1.70,-1.55,.5); foe(3,-1.18,-1.50,-.2); "+SEE+"aim({w:.60,y:.05,e:29,az:-12,at});"
+P[107]=TW+"foe(4,-1.45,-1.75,.4); "+SEE+"aim({w:.50,y:.11,e:20,az:-24,at});"
+P[108]=TW+"const a=foe(6,-1.45,-1.75), b=foe(6,-1.02,-1.30); "+SEE+"aim({w:.86,y:.76,e:4,az:-20,at});"
+P[109]=TW+"foe(5,-1.45,-1.75,.5); "+SEE+"aim({w:.72,y:.06,e:30,az:-34,at});"
+P[110]=TW+"foe(2,-1.45,-1.75,.3); "+SEE+"aim({w:.84,y:.13,e:20,az:-16,at});"
+P[111]=TW+"tow('jet',-1.78,-1.95,'',2,[-1.9,-4]); tow('coil',-1.42,-1.45,'',2,[-1.5,-4]); tow('sling',-1.02,-1.95,'',2,[-1.2,-4]); T.run(2.4); aim({w:1.16,y:.24,e:20,az:-12,at});"
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); pg=b.new_page(viewport={'width':SIZE,'height':SIZE}); bad=[]
     pg.on('pageerror',lambda e:print('!',str(e)[:300])); pg.goto('http://localhost:8794/castle.html?test=1'); pg.wait_for_function('window.T && !document.querySelector("#go").disabled',timeout=150000); pg.wait_for_timeout(400); pg.evaluate(SET)

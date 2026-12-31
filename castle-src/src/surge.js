@@ -2,6 +2,8 @@
 import { cl } from './grid.js';
 import { OPEN } from './war.js';
 import { bond } from './cards.js';
+import { FOE_OF } from './march.js';
+import { SHOP, KIND_OF } from './game.js';
 /** how much higher the waves are that p sends */
 export const force = p => 1 + 0.20 * (p?.has.power ?? 0) + 0.10 * (p?.has.gust ?? 0) + [0, 0.10, 0.10, 0.25][p ? bond(p, 1) : 0];
 /** how long a wave is on its way from this shore to the other one, seconds of the game */
@@ -11,7 +13,7 @@ export const might = t => 0.195 + 0.145 * Math.min(1.3, Math.max(0, t - 20) / 22
 /** how much of the castle over there a wave takes: at least, and for every metre of its height */
 const FORCE = { sea: [0.006, 0.10], back: [0.018, 0.16], spit: [0.008, 0.12], surf: [0.026, 0.20], trio: [0.012, 0.12] };
 /** what can be sent there when nobody else plays */
-const SOLO = ['surf', 'trio', 'gang', 'rain'];
+export const SOLO = ['surf', 'trio', 'gang', 'pack', 'armor', 'flock', 'claws', 'titan', 'rain'];
 export const surge = {
 	/** how high a wave from over there is by now */
 	might_(t) { return might(t); },
@@ -22,7 +24,7 @@ export const surge = {
 	/** whom those who are here have in mind: the one whom the first of them has chosen */
 	mark_() { const p = this.p.find(p => p.on); return this.isle(p?.aim ?? 0)?.no ?? 0; },
 	/** what p has bought goes over; to: to which island */
-	shoot(p, k, to = 0) { const m = might(this.t) * force(p), R = this.isle(to || (p.aim ?? 0)); if (!R) return; p.aim = R.no; if (k === 'surf') this.launch(k, m * 1.16, p.id, 0.6, R.no); else if (k === 'trio') for (let i = 0; i < 3; i++) this.launch(k, m * 0.74, p.id, 0.6 + 1.9 * i, R.no); else if (k === 'rain') { R.wet = 14; } else for (let i = 0, n = 4 + 2 * (p.has.tamer ?? 0); i < n; i++) R.C.push({ id: this.no++, p: p.id, x: (i - (n - 1) / 2) * 0.55 * 4 / n, z: -3.5 - 0.15 * (i % 2), hp: 3, st: 1, t: 0, c: 0, d: 1, cd: 0.3 * i }); this.say({ k: 'send', w: k, p: p.id, R }); },
+	shoot(p, k, to = 0) { const m = might(this.t) * force(p), R = this.isle(to || (p.aim ?? 0)); if (!R) return; p.aim = R.no; if (k === 'surf') this.launch(k, m * 1.16, p.id, 0.6, R.no); else if (k === 'trio') for (let i = 0; i < 3; i++) this.launch(k, m * 0.74, p.id, 0.6 + 1.9 * i, R.no); else if (k === 'rain') { R.wet = 14; } else { const [e, m0] = SHOP[KIND_OF[k]].send, n = m0 + (e === 'king' ? 0 : 2 * (p.has.tamer ?? 0)); for (let i = 0; i < n; i++) R.C.push({ id: this.no++, p: p.id, k: FOE_OF[e], x: (i - (n - 1) / 2) * 0.55 * 4 / Math.max(4, n), z: -3.5 - 0.15 * (i % 2), hp: 3, st: 1, t: 0, c: 0, d: 1, cd: 0.3 * i }); } this.say({ k: 'send', w: k, p: p.id, R }); },
 	/** the castle has kept a wave out altogether: it is thrown back over the strait, the higher the more there are in a row */
 	bounce(w) { if (this.vs || this.done || !this.isle(0)) return; this.row++; const p = this.p.find(p => p.on), all = this.any('tide'), H = w.H * (0.88 + 0.10 * Math.min(4, this.row - 1)) * (all ? 1.25 : 1) * force(p), n = 1 + this.any('double') + (this.bond(1) > 1 ? 1 : 0); for (const R of all ? this.rivals.filter(R => R.hp > 0).map(R => R.no) : [this.mark_()]) for (let i = 0; i < n; i++) this.launch('back', H * (i ? 0.75 : 1), -1, 0.4 + 1.7 * i, R); },
 	/** the whale spouts */

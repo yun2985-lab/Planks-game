@@ -29,7 +29,7 @@ export const ownLand = (x, z, r = ownRaw(x, z)) => { const q = Math.max(0, z - 4
 /** the island whose middle is nearest to x, z: its number, or 0 for the own one */
 export const nearest = (x, z) => { let b = len(x, z - CZ) * 0.92, k = 0; for (let s = 1; s <= ISLES; s++) { const o = SPOT[s], d = len(x - o.x, z - o.z); if (d < b) { b = d; k = s; } } return k; };
 /** how high the own island lies there, as it is on the average of all games */
-export const ownHigh = (x, z) => { const Z = Math.min(z, 4), b = Z < -1.5 ? -0.02 + (Z + 1.5) * 0.062 : Z < 1.4 ? -0.02 + (Z + 1.5) * 0.074 : Z < 2.6 ? 0.1946 + (Z - 1.4) * 0.052 : 0.257 + (Z - 2.6) * 0.125; return b + (inField(x, z) ? 0 : ownLand(x, z)); };
+export const ownHigh = (x, z) => { const Z = Math.min(z, 4), b = Z < -2.7 ? -0.02 + (Z + 2.7) * 0.062 : Z < 1.4 ? -0.02 + (Z + 2.7) * 0.05234 : Z < 2.6 ? 0.1946 + (Z - 1.4) * 0.052 : 0.257 + (Z - 2.6) * 0.125; return b + (inField(x, z) ? 0 : ownLand(x, z)); };
 /** to which island the ground at x, z belongs, and how far from its middle: [number, rim] */
 export const whose = (x, z) => { let s = 0, r = ownRim(x, z); for (let k = 1; k <= ISLES; k++) { const o = SPOT[k], a = x - o.x, b = z - o.z; if (a > 14 || a < -14 || b > 14 || b < -14) continue; const v = rimOf(k, x, z); if (v < r) { r = v; s = k; } } return [s, r]; };
 /** the field in which the sea is reckoned: nothing is written into the world's map there */

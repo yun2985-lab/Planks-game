@@ -51,7 +51,7 @@ const ACT = {
 			/* water carries it, and it swims for the castle as long as there is enough of it */ const dx = CX - b.x, dz = CZ - 1.9 - b.z, d = len(dx, dz), v = h > 0.09 ? 0.26 : 0; b.x = cl(b.x + (dx / d * v * (0.6 + 0.5 * Math.max(0, COS[Math.floor(b.age * 5) & 15])) + 0.42 * s.u[n]) * dt, -4.0, 4.0); b.z = cl(b.z + (dz / d * v + 0.42 * Math.max(-0.5, s.v[n])) * dt, -6.4, CZ - 1.5);
 			b.dry = h < 0.055 ? b.dry + dt : Math.max(0, b.dry - 2 * dt); if (b.dry > 0.9) { b.st = 2; b.t = 0; b.zap = 6; g.say({ k: 'stranded', b, x: b.x, z: b.z }); return; }
 			b.zap -= dt; if (b.zap < GLOW && !b.lit) { b.lit = 1; g.say({ k: 'glows', b, x: b.x, z: b.z }); } if (b.zap > 0) return; b.zap = 6.4; b.lit = 0; g.say({ k: 'zap', b, x: b.x, z: b.z }); const wet = (x, z) => s.h[at(x, z)] > 0.025, R = SHOCK * SHOCK;
-			for (const c of g.crabs) if (c.st < 3 && sq(c.x - b.x, c.z - b.z) < R && wet(c.x, c.z)) g.beat(c, 3, null);
+			for (const c of g.crabs) if (c.st < 3 && sq(c.x - b.x, c.z - b.z) < R && wet(c.x, c.z)) g.beat(c, 40, null);
 			/* walls that stand in the water lose their hold and slide */ for (const q of g.blocks) if (sq(q.x - b.x, q.z - b.z) < R && (wet(q.x + 0.2, q.z - 0.2) || wet(q.x - 0.2, q.z - 0.2) || wet(q.x, q.z - 0.3))) { q.firm = 0; g.s.x.dig(ci(q.x), cj(q.z), 3.6, 0.085, 0.2); s.k[at(q.x, q.z)] *= 0.4; } g.held = true;
 			for (const p of g.parts) { if (!(p.hp > 0) || sq(CX + p.x - b.x, CZ + p.z - b.z) > R * 1.3) continue; let w = 0; for (const c of p.ring) if (s.h[c] > 0.012) w++; if (w > 2) g.bite(p, (p.w ? 0.055 : 0.22) * g.soft, 'jelly'); } return;
 		}
@@ -61,7 +61,7 @@ const ACT = {
 	kraken(g, b, dt) {
 		if (b.st === 0) { if (b.t > 2.4) { b.st = 1; b.t = 0; } } const over = ends(g, b, dt, b.x * 0.5, 3.2); for (const a of b.arms) {
 			a.t += dt; if (over && a.st > 0 && a.st < 4) { a.st = 4; a.t = 0; } if (over) continue; if (a.st === 0) { a.ls -= dt; if (b.st < 1 || a.t < a.w0) continue; const o = g.prey_(b.x, b.z, ARM); if (!o || b.arms.some(q => q !== a && q.st > 0 && q.st < 4 && sq(q.x - o[0], q.z - o[1]) < 0.7)) { a.w0 = a.t + 0.6; continue; } a.st = 1; a.t = 0; a.x = o[0]; a.z = o[1]; a.hp = 3; g.say({ k: 'raised', b, a, x: a.x, z: a.z }); }
-			else if (a.st === 1) { if (a.t > AIM_) { a.st = 2; a.t = 0; } } else if (a.st === 2) { if (a.t > 0.24) { a.st = 3; a.t = 0; g.tear(a.x, a.z, 0.62, 0.55); g.maul(a.x, a.z, 0.30, 0.085, 0.42, 'kraken'); const R = 0.30; for (const c of g.crabs) if (c.st < 3 && sq(c.x - a.x, c.z - a.z) < R) g.beat(c, 6, null); g.say({ k: 'slam', b, a, x: a.x, z: a.z }); } }
+			else if (a.st === 1) { if (a.t > AIM_) { a.st = 2; a.t = 0; } } else if (a.st === 2) { if (a.t > 0.24) { a.st = 3; a.t = 0; g.tear(a.x, a.z, 0.62, 0.55); g.maul(a.x, a.z, 0.30, 0.085, 0.42, 'kraken'); const R = 0.30; for (const c of g.crabs) if (c.st < 3 && sq(c.x - a.x, c.z - a.z) < R) g.beat(c, 60, null); g.say({ k: 'slam', b, a, x: a.x, z: a.z }); } }
 			else if (a.st === 3) { if (a.st === 3 && a.t > LIES) { a.st = 4; a.t = 0; } } else if (a.t > 1.0) { a.w0 = a.hp <= 0 ? 7 + 3 * g.r() : 1.6 + 3.2 * g.r() / (1 + 0.1 * b.n); a.st = 0; a.t = 0; } }
 	}
 };

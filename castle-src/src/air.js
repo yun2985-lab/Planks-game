@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { NX, NZ, D, X0, Z0 } from './game.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), v = x => ({ value: x }), mix = (a, b, t) => a + (b - a) * t, cl = (x, a, b) => x < a ? a : x > b ? b : x;
 export const sst = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; export { mix, cl };
-export const VER = globalThis.location?.search.includes('test') ? '' : '?v=26';
+export const VER = globalThis.location?.search.includes('test') ? '' : '?v=28';
 /** the eight shovels */
 export const HUES = [[0.020, 0.20, 0.78], [0.90, 0.055, 0.035], [0.96, 0.52, 0.015], [0.035, 0.46, 0.10], [0.80, 0.07, 0.36], [0.015, 0.50, 0.58], [0.34, 0.09, 0.62], [0.95, 0.23, 0.02]], CSS = ['#5aa2ff', '#ff5a4d', '#ffcf3a', '#5fd97a', '#ff7ac0', '#3fd9e6', '#b58aff', '#ff9a4a'];
 export const U = { eye: v(V3()), sunDir: v(V3(0, 1, 0)), sunC: v(V3()), skyC: v(V3()), gndC: v(V3()), horC: v(V3()), zenC: v(V3()), glC: v(V3()), time: v(0), tide: v(0), eve: v(0), star: v(0), warm: v(0), night: v(0), litK: v(0), wind: v(0), fL: v(null), fG: v(null), fA: v(null), fB: v(null), fF: v(null), fW: v(null), fS: v(null), fI: v(null), inT: v(new THREE.Vector4()), gul: v([new THREE.Vector4(), new THREE.Vector4()]), fw: v([new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]), fz: v(new THREE.Vector4()), fx: v(0), fy: v(16) };
@@ -40,7 +40,6 @@ const K = [ // share of the way, height of the sun, where along the horizon (0: 
 	[2.86, 50, 10, [4.60, 4.00, 3.16], [0.36, 0.50, 0.71], [0.47, 0.36, 0.24], [0.70, 0.82, 0.94], [0.145, 0.305, 0.620], [0.30, 0.29, 0.22], 0.05],
 	[3.00, 34, 57, [4.62, 3.94, 3.02], [0.37, 0.49, 0.69], [0.46, 0.35, 0.23], [0.74, 0.82, 0.92], [0.150, 0.300, 0.600], [0.34, 0.30, 0.22], 0.00]];
 const set = (o, a, b, t) => o.value.set(mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t));
-/** which light belongs to second t of a game; last: when the first king wave strikes. After the night comes a morning, and another day */
-export const hourOf = (t, last) => { if (t < last + 18) return cl(t / last, 0, 1); const u = (t - last - 18) % 372; return u < 104 ? 2 + u / 104 : cl((u - 104) / 248, 0, 1); };
+export { hourOf } from './hour.js';
 /** p: 0 the afternoon, 0.83 the sun is gone, 1 the great wave under the moon, 2 to 3 the morning */
 export function setDay(p) { let i = 0; while (i < K.length - 2 && K[i + 1][0] <= p) i++; const a = K[i], b = K[i + 1], f = cl((p - a[0]) / (b[0] - a[0]), 0, 1), moon = p >= 0.865 && p < 2, pale = p > 2 && b[1] < 2, el = (moon && a[1] < 10 ? b[1] - 5 * (1 - f) : pale ? a[1] : mix(a[1], b[1], f)) * Math.PI / 180, az = (moon && a[1] < 10 ? b[2] : pale ? a[2] : mix(a[2], b[2], f)) * Math.PI / 180; U.sunDir.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); set(U.sunC, a[3], b[3], f); set(U.skyC, a[4], b[4], f); set(U.gndC, a[5], b[5], f); set(U.horC, a[6], b[6], f); set(U.zenC, a[7], b[7], f); set(U.glC, a[8], b[8], f); if (p > 2) p = mix(a[9], b[9], f); U.eve.value = sst(0.40, 0.78, p) * (1 - 0.6 * sst(0.84, 0.93, p)); U.night.value = U.star.value = sst(0.835, 0.93, p); U.warm.value = sst(0.74, 0.87, p); }

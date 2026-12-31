@@ -1,9 +1,11 @@
 // Disasters: what comes between the waves, what it does to the beach, how one meets it. The same sums as in game.js, so that every phone sees the same.
+import { ARMS } from './arms.js';
+import { hard } from './march.js';
 import { NX, NZ, D, W, STEP, CX, CZ, cl, ci, cj, at, smooth, COS, round } from './grid.js';
 import { away, DOME, KIND_OF } from './game.js';
 /** n: name, w: what helps against it, long: how many seconds it lasts */
 export const DOOM = {
-	quake: { n: '지진', w: '벽을 두드려 다져요', long: 7 }, storm: { n: '태풍', w: '벽을 다지고 그물을 쳐요', long: 13 }, tidal: { n: '해일', w: '벽을 높이 쌓아요', long: 14 }, bolt: { n: '벼락', w: '먼 곳에 높은 탑을 세워요', long: 10.5 },
+	quake: { n: '지진', w: '벽을 두드려 다져요', long: 7 }, storm: { n: '태풍', w: '젖은 적에게 번개가 두 배예요', long: 13 }, tidal: { n: '해일', w: '벽을 높이 쌓아요', long: 14 }, bolt: { n: '벼락', w: '번개 탑이 맞으면 더 빨라져요', long: 10.5 },
 	twist: { n: '회오리', w: '톡톡 눌러 밀어내요', long: 15 }, fire: { n: '화산', w: '불덩이를 눌러 식혀요', long: 12 }, flood: { n: '홍수', w: '성 뒤쪽을 막아요', long: 11 } };
 /** seconds between the warning and the thing itself; how much later the next wave comes when there is a disaster. Which ones come first, and when: course.js */
 export const OMEN = 11, REST = 14;
@@ -30,7 +32,7 @@ const covered = (g, x, z) => g.dome > 0 && (x - CX) * (x - CX) + (z - CZ) * (z -
 /** what stands there is hurt. v: a part of the castle, w: a building */
 const hurt = (g, x, z, R, v, w, why) => { let hit = 0; for (const p of g.parts) if (p.hp > 0 && away(p, x - CX, z - CZ) < R) { g.bite(p, (p.w ? v : w) * g.soft, why); hit = p.w ? 1 : 2; } return hit; };
 /** a hole is torn into the sand; blocks above it fly off. baked: its ground is hard like glass */
-function blast(g, x, z, R, deep, baked) { const s = g.s; deep *= 0.5 + 0.5 * g.soft; round(x, z, R, (n, d) => { if (s.o[n] > s.b[n]) return; const q = (1 - d * d) * (1 - d * d), y = Math.min(deep * q * 1.25, Math.max(0, s.b[n] - s.b0[n] + 0.20)); s.b[n] -= y; s.k[n] = baked ? Math.max(s.k[n], 0.9 * q) : s.k[n] * (1 - 0.6 * q); s.r[n] = 1; if (baked) s.m[n] *= 1 - 0.6 * q; }); for (let i = g.blocks.length; i--;) { const b = g.blocks[i]; if ((b.x - x) * (b.x - x) + (b.z - z) * (b.z - z) < R * R * 0.5) { g.blocks.splice(i, 1); g.gap(b); } } for (const c of g.crabs) if (c.st < 3 && (c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < R * R * 1.6) g.beat(c, 8, null); }
+function blast(g, x, z, R, deep, baked) { const s = g.s; deep *= 0.5 + 0.5 * g.soft; round(x, z, R, (n, d) => { if (s.o[n] > s.b[n]) return; const q = (1 - d * d) * (1 - d * d), y = Math.min(deep * q * 1.25, Math.max(0, s.b[n] - s.b0[n] + 0.20)); s.b[n] -= y; s.k[n] = baked ? Math.max(s.k[n], 0.9 * q) : s.k[n] * (1 - 0.6 * q); s.r[n] = 1; if (baked) s.m[n] *= 1 - 0.6 * q; }); for (let i = g.blocks.length; i--;) { const b = g.blocks[i]; if ((b.x - x) * (b.x - x) + (b.z - z) * (b.z - z) < R * R * 0.5) { g.blocks.splice(i, 1); g.gap(b); } } for (const c of g.crabs) if (c.st < 3 && (c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < R * R * 1.6) g.beat(c, 80, null); }
 /** shells that the thing leaves behind */
 const gift = (g, x, z, v) => { x = cl(x, -4.2, 4.2); z = cl(z, -2.4, 3.7); g.shells.push({ id: g.no++, x, z, v, a: g.r(), t: g.t }); };
 const ACT = {
@@ -45,7 +47,7 @@ const ACT = {
 	bolt: {
 		times: d => { const n = 3 + Math.round(d.p * 1.6); return Array.from({ length: n }, (_, i) => AIM + (DOOM.bolt.long - AIM - 1) * i / (n - 1)); },
 		run(g, d, dt, u) {
-			const L = ACT.bolt.times(d); d.i ??= 0; if (d.i < L.length && !d.at && u >= L[d.i] - AIM) { d.at = target(g); g.say({ k: 'aim', d, x: d.at.x, z: d.at.z }); } if (d.at && u >= L[d.i]) { const { x, z, rod } = d.at; d.i++; d.at = null; if (covered(g, x, z)) { g.say({ k: 'bolt', x, z, dome: true }); return; }
+			const L = ACT.bolt.times(d); d.i ??= 0; if (d.i < L.length && !d.at && u >= L[d.i] - AIM) { d.at = target(g); g.say({ k: 'aim', d, x: d.at.x, z: d.at.z }); } if (d.at && u >= L[d.i]) { const { x, z, rod, arm } = d.at; d.i++; d.at = null; if (arm) { /* it drinks the lightning: for a while it shoots twice as fast */ const q = g.items.find(q => q.id === arm && !q.gone); if (q) { q.zap = g.n + 1080; for (const e of g.crabs) if (e.st < 4 && (e.x - x) * (e.x - x) + (e.z - z) * (e.z - z) < 0.5) g.beat(e, 20 * hard(Math.max(0, g.wave)), g.p[q.p]?.on ? g.p[q.p] : null, 0, 'e'); g.say({ k: 'bolt', x, z, arm: true, it: q }); return; } } if (covered(g, x, z)) { g.say({ k: 'bolt', x, z, dome: true }); return; }
 				if (rod) { const p = g.parts[rod]; if (p?.hp > 0) { for (const q of g.p) if (q.on) g.pay(q, 1); g.say({ k: 'bolt', x, z, rod: true }); return; } } const hit = hurt(g, x, z, 0.10, 0.17 * d.p, 0.34 * d.p, 'bolt'); blast(g, x, z, 0.36, 0.42 * d.p, true); if (!hit) g.leave('glass', x, z); g.say({ k: 'bolt', x, z, hit }); }
 		} },
 	twist: {
@@ -61,7 +63,7 @@ const ACT = {
 		begin(g, d) { const r = g.r; d.xs = [(r() - 0.5) * 1.5, d.a * (1.9 + 0.8 * r())]; if (d.p > 1) d.xs.push(-d.a * (2.0 + 0.8 * r())); },
 		run(g, d, dt, u) { const s = g.s, e = smooth(cl(Math.min(u / 1.2, (DOOM.flood.long - 2 - u) / 1.2), 0, 1)); if (e <= 0) return; for (const x of d.xs) { const i0 = ci(x); for (let j = NZ - 6; j < NZ; j++) for (let i = Math.max(1, Math.floor(i0 - 6)); i <= Math.min(NX, i0 + 7); i++) { const n = j * W + i, q = 1 - (i - i0) * (i - i0) / 49; if (q <= 0) continue; const h = 0.125 * d.p * e * q; if (s.h[n] < h) { s.h[n] = h; s.s[n] = Math.max(s.s[n], h * 0.075); } s.v[n - W] = Math.min(s.v[n - W], -0.85 * e); } } }, end(g) { for (let i = 0; i < 2 + g.people; i++) gift(g, -3 + 6 * g.r(), 2.6 + g.r(), g.r() < 0.5 ? 2 : 1); } } };
 /** where lightning goes: into the lighthouse, else into the highest sand, else into a tower of the castle */
-function target(g) { const s = g.s, rod = g.parts.findIndex(p => p.hp > 0 && p.b === 3); if (rod >= 0) { const p = g.parts[rod]; return { x: CX + p.x, z: CZ + p.z, rod }; } let y = 0.34, b = -1; for (let j = 76; j <= NZ - 2; j++) for (let i = 3; i < NX - 2; i++) { const n = j * W + i, v = s.b[n] - s.b0[n]; if (v > y && s.o[n] < s.b[n]) { y = v; b = n; } } if (b >= 0) return { x: -4.5 + (b % W - 0.5) * D, z: -8 + (Math.floor(b / W) - 0.5) * D }; const L = g.parts.filter(p => p.hp > 0 && p.w && p.r), p = L[Math.floor(g.r() * L.length)] ?? g.parts[0]; return { x: CX + p.x, z: CZ + p.z - 0.05 }; }
+function target(g) { const s = g.s, rod = g.parts.findIndex(p => p.hp > 0 && p.b === 3); if (rod >= 0) { const p = g.parts[rod]; return { x: CX + p.x, z: CZ + p.z, rod }; } /* a tower of lightning draws it as well, now this one, now that */ { const L = g.items.filter(q => !q.gone && ARMS[q.k]?.el.includes('e')); if (L.length) { const q = L[Math.floor(g.r() * L.length)]; return { x: q.x, z: q.z, arm: q.id }; } } let y = 0.34, b = -1; for (let j = 76; j <= NZ - 2; j++) for (let i = 3; i < NX - 2; i++) { const n = j * W + i, v = s.b[n] - s.b0[n]; if (v > y && s.o[n] < s.b[n]) { y = v; b = n; } } if (b >= 0) return { x: -4.5 + (b % W - 0.5) * D, z: -8 + (Math.floor(b / W) - 0.5) * D }; const L = g.parts.filter(p => p.hp > 0 && p.w && p.r), p = L[Math.floor(g.r() * L.length)] ?? g.parts[0]; return { x: CX + p.x, z: CZ + p.z - 0.05 }; }
 /** With every third step: what rages, rages. */
 export function rage(g, dt, t) {
 	const y = 0.92 * Math.min(1, tremor(g, t)) * (0.45 + 0.55 * g.soft); if (y !== g.shake) { g.shake = y; g.s.x.set(11, y); } if (g.done) { g.fire.length = 0; return; }

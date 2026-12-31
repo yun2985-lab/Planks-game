@@ -1,7 +1,7 @@
 // All that stands on the islands of the world, seen from farther away: castles, houses, walls, palms, treasures, flags; and the palms and the grass everywhere. The island that is looked at from near by is drawn by over.js; it is left out here.
 import * as THREE from 'three';
 import { U } from './air.js';
-import { flock } from './things.js';
+import { lite, flock } from './things.js';
 import { PARTS, CX, CZ } from './game.js';
 import { HOUSE } from './city.js';
 import { HOMES } from './war.js';
@@ -21,7 +21,7 @@ const wood = Array.from({ length: DUEL + 1 }, (_, s) => { const R = seeded(91 + 
 	for (let i = 0; i < 900 && G.length < 70; i++) { const x = o.x + (R() - 0.5) * 2 * o.rx, z = o.z + (R() - 0.3) * 1.7 * o.rz, r = rimOf(s, x, z); if (r > 0.74 || !wild && Math.hypot(x - o.x, z - o.z) < 2.3 || R() > 0.30 + 0.7 * vn(x * 0.6, z * 0.6 + s)) continue; G.push([x, z, 0.7 + 0.8 * R(), R() * 6.3]); }
 	if (wild) for (let i = 0; i < 500 && T.length < 9; i++) { const a = R() * 6.283, d = i < 40 ? 0.25 + 0.5 * R() : 1.0 + 2.6 * R(), x = o.x + Math.sin(a) * d, z = o.z - Math.abs(Math.cos(a)) * d * (i % 3 ? 1 : -0.6), r = rimOf(s, x, z); if (r > 0.84 || T.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.62) || P.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.5)) continue; T.push([x, z, T.length ? 0.6 + 0.5 * R() : 1.25, R() * 6.3]); } return { P, G, T }; });
 export function makeAround(scene, maps, tex, C, LOD, things, town, over) {
-	const lite = (g, ix) => { const q = new THREE.BufferGeometry(); for (const k of ['position', 'nor', 'ak']) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(ix, 1)); q.userData.s = g.userData.s; return q; }, F = {};
+	const F = {};
 	for (const [k, n] of [['keep', 40], ['tower', 150], ['wall', 112], ['gate', 40]]) F[k] = flock(scene, maps, lite(C[k], LOD[k]), n, { tex, shadow: false, flat: true, bend: MELT, look: SAND });
 	F.block = things.f.block.light(LOD.block, 700); for (const h of HOUSE) F[h.k] = town.f[h.k].light(LOD[h.k], 90); F.palm = things.f.palm.light(LOD.palm, 420); /* a third of the blades is enough from far away: thirty numbers for each */ F.grass = things.f.grass.light(things.f.grass.m.geometry.index.array.filter((_, i) => Math.floor(i / 30) % 3 === 0), 900); for (const [k, n] of [['scallop', 90], ['snail', 60], ['star', 60]]) F[k] = things.f[k].light(null, n); for (const k of ['coral', 'pearl']) F[k] = things.f[k].light(null, 60); F.pole = over.f.pole.light(null, 60); F.bann = over.f.bann.light(null, 60);
 	const near = [things.f.palm, things.f.grass], seen = new THREE.Frustum(), M4 = new THREE.Matrix4(), ball = new THREE.Sphere(); let key = '';
