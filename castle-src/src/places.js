@@ -1,9 +1,9 @@
 // Where the thing that has been chosen can be set down: painted green on sand and water before the finger comes, golden where the same thing stands already and may grow. The ground draws it (ground.js), here it is reckoned.
 import * as THREE from 'three';
 import { SHOP, brew } from './game.js';
-import { cl } from './grid.js';
+import { cl, NX, NZ } from './grid.js';
 /** so many places across the beach and from the sea to the dunes: one every 12.5 cm */
-export const PW = 72, PH = 96;
+export const PW = NX / 2, PH = NZ / 2;
 const S_ = 0.125, X_ = -4.5, Z_ = -8;
 /** Friends that walk, traps and towers are of use where the waves run out, not in the open sea: it is not a law, only what is offered */
 const dry = q => !q.sea && (q.tab === 2 || q.tab === 3 || q.tab === 7);

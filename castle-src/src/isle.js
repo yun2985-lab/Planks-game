@@ -1,13 +1,14 @@
 // The ground of the whole world outside of the field, written down once on a net of 12.5 cm: how high it lies above the middle of the sea, and the rim (0 in the middle of an island, 1 where the water begins). Land that somebody pours into the sea is added to it. This is for looking at: the laws only count places (world.js).
 import { SPOT, ISLES, DUEL, AWAY, BACK, rimOf, landOf, ownRim, ownLand, inField, sst, vn } from './world.js';
+import { Z0, Z1, LONG } from './grid.js';
 export { BACK };
 /** The island that is looked at from near by, with all that goes on there: its number, where its castle stands, half its width, half its depth. It is always the one that is nearest to the eye (see aim) */
 export const ISLE = { s: 1, x: SPOT[1].x, z: SPOT[1].z, rx: SPOT[1].rx, rz: SPOT[1].rz, k: 1 };
 export const LW = 1024, LH = 1024, LX = -64, LZ = -62, LD = 0.125, SEA = -2.1, HEIGHT = new Float32Array(LW * LH).fill(SEA), RIM = new Float32Array(LW * LH).fill(13);
 const col = x => Math.max(0, Math.min(LW - 1, Math.floor((x - LX) / LD))), row = z => Math.max(0, Math.min(LH - 1, Math.floor((z - LZ) / LD))), cl = (x, a, b) => x < a ? a : x > b ? b : x;
 /** how high the edge of the field lies (the beach in it is another one in every game): along its left, its right and its back side */
-const WEST = new Float32Array(100).fill(0.3), EAST = new Float32Array(100).fill(0.3), REAR = new Float32Array(76).fill(0.42), line = (A, u) => { u = cl(u, 0, A.length - 1.001); const i = Math.floor(u); return A[i] * (1 - u + i) + A[i + 1] * (u - i); };
-const FRONT = new Float32Array(76).fill(-0.4), edge = (x, z) => z > 4 ? line(REAR, (x + 4.5) / LD) : z < -8 && x > -4.5 && x < 4.5 ? line(FRONT, (x + 4.5) / LD) : line(x < 0 ? WEST : EAST, (z + 8) / LD);
+const SIDE_ = Math.round((Z1 - Z0) / LD) + 4, WEST = new Float32Array(SIDE_).fill(0.3), EAST = new Float32Array(SIDE_).fill(0.3), REAR = new Float32Array(76).fill(0.42), line = (A, u) => { u = cl(u, 0, A.length - 1.001); const i = Math.floor(u); return A[i] * (1 - u + i) + A[i + 1] * (u - i); };
+const FRONT = new Float32Array(76).fill(-0.4), edge = (x, z) => z > Z1 ? line(REAR, (x + 4.5) / LD) : z < -8 && x > -4.5 && x < 4.5 ? line(FRONT, (x + 4.5) / LD) : line(x < 0 ? WEST : EAST, (z + 8) / LD);
 let duel_ = false; /** islands that are not there just now */
 export const hidden = s => duel_ ? AWAY.includes(s) : s === DUEL;
 /** what nature has made of the point x, z: [height, rim]. Where two islands come near each other the higher ground counts */
@@ -21,17 +22,17 @@ export function form(s) {
 }
 /** the own island is written anew round about the beach of a new game. e(x, z): how high the beach lies there by nature */
 export function own(e) {
-	for (let j = 0; j < 100; j++) { WEST[j] = e(-4.47, cl(-8 + j * LD, -7.97, 3.97)); EAST[j] = e(4.47, cl(-8 + j * LD, -7.97, 3.97)); } for (let i = 0; i < 76; i++) { REAR[i] = e(cl(-4.5 + i * LD, -4.47, 4.47), 3.97); FRONT[i] = e(cl(-4.5 + i * LD, -4.47, 4.47), -7.97); }
-	if (!REL.h || REL.d !== duel_) { REL.d = duel_; const h = [], r = [], o = [], q = []; box(-15.2, 15.2, -20, 14, (n, x, z) => { /* towards the sea in front the rim comes nearer little by little: a step would be seen in the water */ const v = inField(x, z) ? 0 : Math.max(ownRim(x, z), 1.01 * sst(1.6, -1.3, z)); r.push(v); h.push(v > 1.9 ? 0 : ownLand(x, z)); const [H0, R0] = others(x, z); o.push(H0); q.push(R0); }); REL.h = Float32Array.from(h); REL.r = Float32Array.from(r); REL.o = Float32Array.from(o); REL.q = Float32Array.from(q); }
-	let k = 0; news.push(box(-15.2, 15.2, -20, 14, (n, x, z) => { const i = k++, r = REL.r[i]; if (r > 1.9) return; HEIGHT[n] = inField(x, z) ? e(x, z) : Math.max(REL.o[i], REL.h[i] + edge(x, z)); RIM[n] = Math.min(REL.q[i], r); }));
+	for (let j = 0; j < SIDE_; j++) { WEST[j] = e(-4.47, cl(-8 + j * LD, -7.97, Z1 - 0.03)); EAST[j] = e(4.47, cl(-8 + j * LD, -7.97, Z1 - 0.03)); } for (let i = 0; i < 76; i++) { REAR[i] = e(cl(-4.5 + i * LD, -4.47, 4.47), Z1 - 0.03); FRONT[i] = e(cl(-4.5 + i * LD, -4.47, 4.47), -7.97); }
+	if (!REL.h || REL.d !== duel_) { REL.d = duel_; const h = [], r = [], o = [], q = []; box(-15.2, 15.2, -20, 14 + LONG, (n, x, z) => { /* towards the sea in front the rim comes nearer little by little: a step would be seen in the water */ const v = inField(x, z) ? 0 : Math.max(ownRim(x, z), 1.01 * sst(1.6, -1.3, z)); r.push(v); h.push(v > 1.9 ? 0 : ownLand(x, z)); const [H0, R0] = others(x, z); o.push(H0); q.push(R0); }); REL.h = Float32Array.from(h); REL.r = Float32Array.from(r); REL.o = Float32Array.from(o); REL.q = Float32Array.from(q); }
+	let k = 0; news.push(box(-15.2, 15.2, -20, 14 + LONG, (n, x, z) => { const i = k++, r = REL.r[i]; if (r > 1.9) return; HEIGHT[n] = inField(x, z) ? e(x, z) : Math.max(REL.o[i], REL.h[i] + edge(x, z)); RIM[n] = Math.min(REL.q[i], r); }));
 }
-for (let s = 1; s < 7; s++) form(s); own((x, z) => z > 3 ? 0.42 : 0.3);
+for (let s = 1; s < 7; s++) form(s); own((x, z) => z > 3 + LONG ? 0.46 : 0.3);
 /** the islands that are farther away, one with every call; false: all are there */
 export const more = () => { for (let s = 7; s <= ISLES; s++) if (!done.has(s)) { form(s); return true; } return false; }, /** how many are there */ formed = () => done.size;
 /** the height there: between the points of the net */
 export const heights = (x, z) => { const u = cl((x - LX) / LD - 0.5, 0, LW - 1.001), v = cl((z - LZ) / LD - 0.5, 0, LH - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * LW + i, H = HEIGHT; return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + LW] * (1 - a) + H[k + LW + 1] * a) * b; }, rims = (x, z) => RIM[row(z) * LW + col(x)];
 /** in a duel the sea behind the own beach looks different */
-export function arena(on) { if (duel_ === on) return; duel_ = on; done.add(DUEL); news.push(box(-22, 22, 4, 31, (n, x, z) => { if (!inField(x, z)) [HEIGHT[n], RIM[n]] = natural(x, z); })); }
+export function arena(on) { if (duel_ === on) return; duel_ = on; done.add(DUEL); news.push(box(-22, 22, Z1, 31 + LONG, (n, x, z) => { if (!inField(x, z)) [HEIGHT[n], RIM[n]] = natural(x, z); })); }
 /** where the eye looks: this island is the one with all its life from now on. true: it is another one */
 export const aim = s => { if (ISLE.s === s || !SPOT[s]) return false; const o = SPOT[s]; Object.assign(ISLE, { s, x: o.x, z: o.z, rx: o.rx, rz: o.rz }); return true; };
 
@@ -50,4 +51,4 @@ export function pour(x0, z0, L) {
 let up_ = false; /** in a duel: land that has been won on the island over there. f(x, z), seen from the middle of its castle: how high it lies, below -5: none */
 export function raise(f) { if (!f && !up_) return; up_ = !!f; const o = ISLE; news.push(box(o.x - 4.8, o.x + 4.8, o.z - 7.5, o.z + 1.5, (n, x, z) => { if (inField(x, z)) return; [HEIGHT[n], RIM[n]] = natural(x, z); const y = f ? f(x - o.x, z - o.z) : -9; if (y > HEIGHT[n]) { HEIGHT[n] = y; RIM[n] = Math.min(RIM[n], 0.9); } })); }
 /** how high the sea stands at x, z when it stands at t before the castle (see ground.js) */
-export const seaAt = (x, z, t) => { const a = Math.max(0, Math.abs(x) - 4.5), b = Math.max(0, z - 4, -8 - z); return t + (-0.04 + (t + 0.04) * 0.4 - t) * sst(5, 15, Math.sqrt(a * a + b * b)); };
+export const seaAt = (x, z, t) => { const a = Math.max(0, Math.abs(x) - 4.5), b = Math.max(0, z - Z1, -8 - z); return t + (-0.04 + (t + 0.04) * 0.4 - t) * sst(5, 15, Math.sqrt(a * a + b * b)); };

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { U, AIR } from './air.js';
 import { flock } from './things.js';
-import { STEP, CX, CZ, cl } from './grid.js';
+import { STEP, CX, CZ, Z1, cl } from './grid.js';
 import { BEAM, SHOCK, GLOW, AIM_ } from './beast.js';
 import { heights } from './isle.js';
 const V = x => ({ value: x }), R = Math.random, E = new THREE.Euler(), Q = new THREE.Quaternion(), eul = (x, y, z) => Q.setFromEuler(E.set(x, y, z, 'YXZ')), sm = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, back = t => { t = cl(t, 0, 1) - 1; return 1 + t * t * (2.7 * t + 1.7); };
@@ -55,7 +55,7 @@ export function makeBrood(scene, maps, tex, spray, glow, town, wild) {
 		zap(x, y, z) { rings.push({ x, y, z, t: 0 }); wild.arcs(x, y, z, SHOCK); },
 		fresh() { caught.length = rings.length = 0; for (const m of [...beams, ...bells, threads]) m.visible = false; },
 		pose(game, dt, clock, guest) {
-			for (const k in f) f[k].begin(); const age = v => (game.n - v) / 90, top = (x, z) => { const n = game.at(cl(x, -4.4, 4.4), cl(z, -7.9, 3.9)); return x > -4.4 && x < 4.4 && z < 3.9 ? game.s.b[n] + game.s.h[n] : Math.max(game.tide, heights(x, z)); }, live = dt > 0 && !guest; let nb = 0, jelly = null; const ease = (b, k, v, q) => b[k] = b[k] === undefined ? v : b[k] + (v - b[k]) * Math.min(1, dt * q);
+			for (const k in f) f[k].begin(); const age = v => (game.n - v) / 90, top = (x, z) => { const n = game.at(cl(x, -4.4, 4.4), cl(z, -7.9, Z1 - 0.1)); return x > -4.4 && x < 4.4 && z < Z1 - 0.1 ? game.s.b[n] + game.s.h[n] : Math.max(game.tide, heights(x, z)); }, live = dt > 0 && !guest; let nb = 0, jelly = null; const ease = (b, k, v, q) => b[k] = b[k] === undefined ? v : b[k] + (v - b[k]) * Math.min(1, dt * q);
 			for (const b of game.beasts ?? []) {
 				const hit = Math.max(0, 1 - age(b.hurt) * 7);
 				if (b.k === 'ufo') {

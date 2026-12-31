@@ -1,7 +1,7 @@
 // Disasters: what comes between the waves, what it does to the beach, how one meets it. The same sums as in game.js, so that every phone sees the same.
 import { ARMS } from './arms.js';
 import { hard } from './march.js';
-import { NX, NZ, D, W, STEP, CX, CZ, cl, ci, cj, at, smooth, COS, round } from './grid.js';
+import { NX, NZ, D, W, Z1, LONG, STEP, CX, CZ, cl, ci, cj, at, smooth, COS, round } from './grid.js';
 import { away, DOME, KIND_OF } from './game.js';
 /** n: name, w: what helps against it, long: how many seconds it lasts */
 export const DOOM = {
@@ -34,13 +34,13 @@ const hurt = (g, x, z, R, v, w, why) => { let hit = 0; for (const p of g.parts) 
 /** a hole is torn into the sand; blocks above it fly off. baked: its ground is hard like glass */
 function blast(g, x, z, R, deep, baked) { const s = g.s; deep *= 0.5 + 0.5 * g.soft; round(x, z, R, (n, d) => { if (s.o[n] > s.b[n]) return; const q = (1 - d * d) * (1 - d * d), y = Math.min(deep * q * 1.25, Math.max(0, s.b[n] - s.b0[n] + 0.20)); s.b[n] -= y; s.k[n] = baked ? Math.max(s.k[n], 0.9 * q) : s.k[n] * (1 - 0.6 * q); s.r[n] = 1; if (baked) s.m[n] *= 1 - 0.6 * q; }); for (let i = g.blocks.length; i--;) { const b = g.blocks[i]; if ((b.x - x) * (b.x - x) + (b.z - z) * (b.z - z) < R * R * 0.5) { g.blocks.splice(i, 1); g.gap(b); } } for (const c of g.crabs) if (c.st < 3 && (c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < R * R * 1.6) g.beat(c, 80, null); }
 /** shells that the thing leaves behind */
-const gift = (g, x, z, v) => { x = cl(x, -4.2, 4.2); z = cl(z, -2.4, 3.7); g.shells.push({ id: g.no++, x, z, v, a: g.r(), t: g.t }); };
+const gift = (g, x, z, v) => { x = cl(x, -4.2, 4.2); z = cl(z, -2.4, Z1 - 0.3); g.shells.push({ id: g.no++, x, z, v, a: g.r(), t: g.t }); };
 const ACT = {
 	quake: {
 		begin(g, d) { d.c = []; for (let i = 0; i < (d.p > 1 ? 3 : 2); i++) { const a = Math.floor(g.r() * 16); d.c.push({ x: CX + COS[a] * 1.55, z: CZ - 0.2 + COS[(a + 12) % 16] * 1.45, a, m: 1.5 + 1.1 * g.r(), w: 0, y: 0.4 + 0.5 * g.r() }); } },
 		run(g, d, dt, u) {
 			for (const j of [0, 2.2, 4.4]) if (u >= j && u - dt < j) { g.say({ k: 'jolt', d, i: j / 2.2 }); for (const p of g.parts) if (p.hp > 0) g.bite(p, (p.w ? 0.014 : 0.055) * (0.6 + 0.8 * g.r()) * d.p * g.soft, 'quake'); }
-			for (const c of d.c) { if (c.m <= 0) continue; const v = Math.min(c.m, 0.62 * dt); c.m -= v; c.w += v; c.x += COS[c.a] * v; c.z += COS[(c.a + 12) % 16] * v; if (c.w > 0.17) { c.w = 0; const q = g.r(); c.a = (c.a + (q < 0.36 ? 1 : q < 0.72 ? 15 : 0)) % 16; } if (c.x < -4.2 || c.x > 4.2 || c.z < -2.6 || c.z > 3.8) { c.m = 0; continue; } if (g.parts.some(p => p.hp > 0 && away(p, c.x - CX, c.z - CZ) < 0.14)) continue; g.s.x.dig(ci(c.x), cj(c.z), 1.75, 0.022 * dt, 0.36); if (c.m < c.y) { c.y = -1; gift(g, c.x + 0.2, c.z, g.r() < 0.4 ? 4 : 2); } }
+			for (const c of d.c) { if (c.m <= 0) continue; const v = Math.min(c.m, 0.62 * dt); c.m -= v; c.w += v; c.x += COS[c.a] * v; c.z += COS[(c.a + 12) % 16] * v; if (c.w > 0.17) { c.w = 0; const q = g.r(); c.a = (c.a + (q < 0.36 ? 1 : q < 0.72 ? 15 : 0)) % 16; } if (c.x < -4.2 || c.x > 4.2 || c.z < -2.6 || c.z > Z1 - 0.2) { c.m = 0; continue; } if (g.parts.some(p => p.hp > 0 && away(p, c.x - CX, c.z - CZ) < 0.14)) continue; g.s.x.dig(ci(c.x), cj(c.z), 1.75, 0.022 * dt, 0.36); if (c.m < c.y) { c.y = -1; gift(g, c.x + 0.2, c.z, g.r() < 0.4 ? 4 : 2); } }
 		} },
 	storm: { begin(g, d) { g.rain = Math.max(g.rain, d.e - d.t - 1.5); }, run(g, d, dt) { for (const c of g.crabs) if (c.st < 2) c.x = cl(c.x + d.a * 0.10 * dt, -4.2, 4.2); if (!g.dome) for (const p of g.parts) if (p.hp > 0) g.bite(p, (p.w ? 0.0036 : 0.010) * d.p * g.soft * dt, 'storm'); }, end(g) { for (let i = 0; i < 2 + g.people; i++) gift(g, -3 + 6 * g.r(), -1.2 + 2 * g.r(), g.r() < 0.5 ? 2 : 1); } },
 	tidal: { early(g, d, t) { if (!d.sh && t > d.t - 7) { d.sh = 1; for (let i = 0; i < 6 + Math.round(g.people * 1.2); i++) { const v = g.r(); gift(g, -3.4 + 6.8 * g.r(), -3.9 + 1.7 * g.r(), v < 0.5 ? 1 : v < 0.84 ? 2 : 4); g.shells.at(-1).z = -3.9 + 1.8 * g.r(); } } } },
@@ -58,7 +58,7 @@ const ACT = {
 			if (d.hp < 0.2 || d.x < -4.35 || d.x > 4.35 || d.z < -3.6) { d.gone = g.n; d.e = Math.min(d.e, t + 1.6); const won = d.hp < 0.2 || !away_; for (let i = 0; i < (won ? 4 : 2); i++) gift(g, d.x + (g.r() - 0.5) * 0.9, d.z + (g.r() - 0.5) * 0.9, won ? 2 : 1); g.say({ k: 'calmed', d, x: d.x, z: d.z, won }); }
 		} },
 	fire: {
-		run(g, d, dt, u, t) { const n = 6 + Math.round(3.4 * d.p + g.people * 0.5), gap = (DOOM.fire.long - FALL - 0.8) / n; d.i ??= 0; if (d.i < n && u >= d.i * gap) { d.i++; const r = g.r, q = r(), B = g.blocks; let x, z; if (q < 0.52 && B.length) { const b = B[Math.floor(r() * B.length)]; x = b.x; z = b.z; } else if (q < 0.80) { const L = g.parts.filter(p => p.hp > 0), p = L[Math.floor(r() * L.length)] ?? g.parts[0]; x = CX + p.x; z = CZ + p.z; } else { x = -3.2 + 6.4 * r(); z = -1 + 4 * r(); } g.fire.push({ id: g.no++, x: cl(x + (r() - 0.5) * 0.3, -4.1, 4.1), z: cl(z + (r() - 0.5) * 0.3, -2.2, 3.6), t, c: 0, p: d.p, a: r() }); g.say({ k: 'spit', d }); } } },
+		run(g, d, dt, u, t) { const n = 6 + Math.round(3.4 * d.p + g.people * 0.5), gap = (DOOM.fire.long - FALL - 0.8) / n; d.i ??= 0; if (d.i < n && u >= d.i * gap) { d.i++; const r = g.r, q = r(), B = g.blocks; let x, z; if (q < 0.52 && B.length) { const b = B[Math.floor(r() * B.length)]; x = b.x; z = b.z; } else if (q < 0.80) { const L = g.parts.filter(p => p.hp > 0), p = L[Math.floor(r() * L.length)] ?? g.parts[0]; x = CX + p.x; z = CZ + p.z; } else { x = -3.2 + 6.4 * r(); z = -1 + (4 + LONG) * r(); } g.fire.push({ id: g.no++, x: cl(x + (r() - 0.5) * 0.3, -4.1, 4.1), z: cl(z + (r() - 0.5) * 0.3, -2.2, Z1 - 0.4), t, c: 0, p: d.p, a: r() }); g.say({ k: 'spit', d }); } } },
 	flood: {
 		begin(g, d) { const r = g.r; d.xs = [(r() - 0.5) * 1.5, d.a * (1.9 + 0.8 * r())]; if (d.p > 1) d.xs.push(-d.a * (2.0 + 0.8 * r())); },
 		run(g, d, dt, u) { const s = g.s, e = smooth(cl(Math.min(u / 1.2, (DOOM.flood.long - 2 - u) / 1.2), 0, 1)); if (e <= 0) return; for (const x of d.xs) { const i0 = ci(x); for (let j = NZ - 6; j < NZ; j++) for (let i = Math.max(1, Math.floor(i0 - 6)); i <= Math.min(NX, i0 + 7); i++) { const n = j * W + i, q = 1 - (i - i0) * (i - i0) / 49; if (q <= 0) continue; const h = 0.125 * d.p * e * q; if (s.h[n] < h) { s.h[n] = h; s.s[n] = Math.max(s.s[n], h * 0.075); } s.v[n - W] = Math.min(s.v[n - W], -0.85 * e); } } }, end(g) { for (let i = 0; i < 2 + g.people; i++) gift(g, -3 + 6 * g.r(), 2.6 + g.r(), g.r() < 0.5 ? 2 : 1); } } };

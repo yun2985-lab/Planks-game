@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { U, AIR, HUES } from './air.js';
 import { flock, makeCastle } from './things.js';
-import { CX, CZ, COS, at } from './grid.js';
+import { CX, CZ, Z1, COS, at } from './grid.js';
 import { OUTPOSTS, outpostLevel } from './outposts.js';
 import { FIRST, HOUSE } from './city.js';
 import { PARTS, ARMS } from './game.js';
@@ -32,7 +32,7 @@ export function makeOver(scene, maps, tex, A, C, K, things, town, spray, glow) {
 	const heal = (x, y, z, s) => { const i = np; np = (np + 1) % PM; pA.array.set([x, y, z, U.time.value], i * 4); pB.array[i] = s; pA.needsUpdate = pB.needsUpdate = true; };
 	const far = makeCastle(scene, maps, tex, C, K, { x: ISLE.x, z: ISLE.z, k: ISLE.k });
 	/** the ground outside of the field */
-	const base = (g, x, z) => { const s = g.s, X = cl(x, -4.4, 4.4), Z = cl(z, -7.9, 3.9); return x === X && z === Z ? s.b[at(x, z)] : heights(x, z); }, /** what lies far before the gate over there is drawn closer together: the strait stays open */ near_ = z => z > -2.6 ? z : -2.6 + (z + 2.6) * 0.52, wide_ = z => z > -2.6 ? z : -2.6 + (z + 2.6) / 0.52;
+	const base = (g, x, z) => { const s = g.s, X = cl(x, -4.4, 4.4), Z = cl(z, -7.9, Z1 - 0.1); return x === X && z === Z ? s.b[at(x, z)] : heights(x, z); }, /** what lies far before the gate over there is drawn closer together: the strait stays open */ near_ = z => z > -2.6 ? z : -2.6 + (z + 2.6) * 0.52, wide_ = z => z > -2.6 ? z : -2.6 + (z + 2.6) / 0.52;
 	let grown = '';
 	/** where the water ends on a line of constant x, from z0 towards z1 */
 	const coasts = new Map(), coast = (g, x, z0, z1) => { const k = Math.round(x * 8) + ':' + z0; let v = coasts.get(k); if (v === undefined) { v = z1; for (let i = 0; i <= 80; i++) { const z = z0 + (z1 - z0) * i / 80; if (base(g, x, z) > 0.02) { v = z; break; } } coasts.set(k, v); } return v; };

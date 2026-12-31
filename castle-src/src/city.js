@@ -25,7 +25,7 @@ export const city = {
 	/** what a building asks for now; it: the one that is to grow */
 	rent(p, i, it) { const q = HOUSE[i], c = it ? Math.ceil(q.c * (0.55 + 0.45 * it.lv)) : q.c + this.houses().length; return Math.max(2, c - (p.has.plan ? 2 : 0) - (bond(p, 2) > 1 ? 1 : 0)); },
 	/** May p build i on plot n? */
-	site(i, n) { const q = this.parts[FIRST + n], S = HOUSE[i]; if (!q || !S) return false; if (q.hp > 0) return q.b === i && q.lv < 3; return (q.b===i || this.tech(i)) && !(S.sea && PLOTS[n][1] > -0.9 && PLOTS[n][1] < 1.4) && (n < OLD || !!this.open?.[n]) && !(S.late > this.era) && !(S.max && this.houses().filter(h => h.b === i).length >= S.max); },
+	site(i, n) { const q = this.parts[FIRST + n], S = HOUSE[i]; if (!q || !S) return false; if (q.hp > 0) return q.b === i && q.lv < 3; /* before the gate is the way of those who come: houses stand beside the castle and behind it */ if (PLOTS[n][1] < -0.5) return false; return (q.b===i || this.tech(i)) && !(S.sea && PLOTS[n][1] > -0.9 && PLOTS[n][1] < 1.4) && (n < OLD || !!this.open?.[n]) && !(S.late > this.era) && !(S.max && this.houses().filter(h => h.b === i).length >= S.max); },
 	/** does everything stand that i needs? */
 	tech(i) { const L = NEED[HOUSE[i].k]; return !L || L.every(k => this.town(k) > 0); },
 	/** how many neighbours a plot has that stand */
