@@ -9,6 +9,7 @@ import { makeMarks } from './marks.js';
 import { OURS, rivalView } from './over.js';
 import { U, cl } from './air.js';
 import { CZ } from './grid.js';
+import { SIDE } from './game.js';
 const NEAREST = 0.42, FARTHEST = 11, /** from here on it is the world and not the own beach any more */ OUT_ = 1.30, REST = 13, GREY = [0.62, 0.70, 0.78], MINE = [0.36, 0.86, 1.0], GO = [1.0, 0.82, 0.30], YES = [0.50, 1.0, 0.55], SAND_ = [1.0, 0.86, 0.56], SEA_ = [0.72, 0.94, 1.0];
 export function makeRoam(c) {
 	const { S, bub, sound, buzz, icon } = c, marks = makeMarks(S.scene), box = document.querySelector('#play'), $ = s => box.querySelector(s), set = (e, t) => { if (e.textContent !== t) e.textContent = t; }, G = () => c.game(), W = () => innerWidth, H = () => innerHeight;
@@ -69,7 +70,7 @@ export function makeRoam(c) {
 	/** the point `at` of the ground is to lie under X, Y of the glass */
 	const hold_ = (at, X, Y) => { if (!at) return; c.set(); const p = ground(X, Y); if (!p) return; R.x += at[0] - p[0]; R.z += at[1] - p[1]; fence(); };
 	/** what a place in the bay needs: sand */
-	const bay = (q, r) => { const [x, z] = place(q, r); return inField(x, z) && Math.abs(x) <= 3.76 && z < 0.2 && z > -4.6 && !dry(q, r) ? [x, z] : null; }, dry = (q, r) => { const g = G(), [x, z] = place(q, r); return g.s.b0[g.at(x, z)] > Math.max(0.03, g.dry ?? 0.1) - 0.02; };
+	const bay = (q, r) => { const [x, z] = place(q, r); return inField(x, z) && Math.abs(x) <= SIDE + 0.01 && z < 0.2 && z > -4.6 && !dry(q, r) ? [x, z] : null; }, dry = (q, r) => { const g = G(), [x, z] = place(q, r); return g.s.b0[g.at(x, z)] > Math.max(0.03, g.dry ?? 0.1) - 0.02; };
 	const ours = (q, r) => { const [x, z] = place(q, r); return inField(x, z) ? dry(q, r) || z > 0.2 : G().owns(q, r); }, /** the beach before the castle, though it is wet at high tide */ beach_ = (q, r) => { const [x, z] = place(q, r); return inField(x, z) && z > -1.4; }, islet_ = (q, r) => { const n = nature(q, r); return n.l === 2 && n.s > 0 && !n.m; };
 	/** what q, r costs when the places of P come before it; 0: it cannot be had */
 	const price = (q, r, P) => { const g = G(); if (P.some(o => o.q === q && o.r === r)) return 0; if (bay(q, r)) return NEAR6.some(([u, v]) => { const a = q + u, b = r + v, [x, z] = place(a, b); return inField(x, z) && g.s.b0[g.at(x, z)] > -0.055 || P.some(o => o.q === a && o.r === b); }) && g.worth([place(q, r)]) ? -1 : 0; return g.fills(q, r, new Set(P.map(o => key(o.q, o.r)))); };
@@ -77,7 +78,7 @@ export function makeRoam(c) {
 	/** the finger goes on: every place on its way; back again: it is taken away */
 	const draw = t => { for (const [q, r] of between(was, t).slice(1)) { const P = R.plan, l = P.length; if (l > 1 && P[l - 2].q === q && P[l - 2].r === r || l === 1 && ours(q, r)) { P.pop(); was = [q, r]; continue; } was = [q, r]; if (!ours(q, r) && !add(q, r) && channel(q, r) && !(performance.now() - (R.told ?? -9e9) < 4000)) { R.told = performance.now(); c.nope('파도가 들어오는 길은 비워 둬야 해요\n옆으로 돌아서 이어 주세요', 2); } } };
 	/** the sea right before the castle, where the waves come in */
-	const channel = (q, r) => { const [x, z] = place(q, r); return surf(x, z) || inField(x, z) && z < -4 || inField(x, z) && z < -1.4 && Math.abs(x) > 3.7; };
+	const channel = (q, r) => { const [x, z] = place(q, r); return surf(x, z) || inField(x, z) && z < -4 || inField(x, z) && z < -1.4 && Math.abs(x) > SIDE - 0.05; };
 	const send = P => { const g = G(), far = P.filter(o => !o.f), near = P.filter(o => o.f).map(o => place(o.q, o.r)); if (far.length) c.order(far.map(o => ({ k: 'dig', p: g.me, x: o.q, z: o.r }))); if (near.length) { const M = near.map(([x, z], i) => ({ k: 'l', p: g.me, t: 4, f: i ? i === near.length - 1 ? 2 : 1 : 0, x: Math.round(x * 100), z: Math.round(z * 100) })); if (near.length === 1) M.push({ ...M[0], f: 2 }); c.order(M); } sound.tap(); buzz(14); c.did('land'); R.did = R.mode === 'land'; R.sentAt = R.did ? performance.now() : 0; };
 	/** all that is missing up to island s, as much of it as the shells are enough for */
 	const link = s => { const g = G(), L = g.bridge(s); if (!L) return c.nope('이 섬까지는 길을 낼 수 없어요'); let n = 0, m = c.me().shells; const P = []; for (const [q, r] of L) { if (g.digs.some(d => d.q === q && d.r === r)) continue; const v = PRICE[nature(q, r).l]; if (n + v > m) break; n += v; P.push({ q, r, c: v }); } if (!P.length) return c.nope(L.length && g.digs.length ? '이미 이어 가는 중이에요' : `조개가 ${PRICE[0]}개는 있어야 해요`); send(P); const [x, z] = place(P[0].q, P[0].r), o = SPOT[s]; R.go((x + o.x) / 2, (z + o.z) / 2 - 0.5, Math.max(1.5, Math.hypot(x - o.x, z - o.z) / 7)); if (P.length < L.length) c.say(`땅 ${P.length}칸을 먼저 이어요\n조개가 모이면 더 이을 수 있어요`, 2.2); else c.say('바다에 땅이 이어지고 있어요', 1.8); };

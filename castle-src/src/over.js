@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { U, AIR, HUES } from './air.js';
 import { flock, makeCastle } from './things.js';
-import { CX, CZ, Z1, COS, at } from './grid.js';
+import { CX, CZ, Z1, W, HALF, COS, at } from './grid.js';
 import { OUTPOSTS, outpostLevel } from './outposts.js';
 import { FIRST, HOUSE } from './city.js';
 import { PARTS, ARMS } from './game.js';
@@ -32,7 +32,7 @@ export function makeOver(scene, maps, tex, A, C, K, things, town, spray, glow) {
 	const heal = (x, y, z, s) => { const i = np; np = (np + 1) % PM; pA.array.set([x, y, z, U.time.value], i * 4); pB.array[i] = s; pA.needsUpdate = pB.needsUpdate = true; };
 	const far = makeCastle(scene, maps, tex, C, K, { x: ISLE.x, z: ISLE.z, k: ISLE.k });
 	/** the ground outside of the field */
-	const base = (g, x, z) => { const s = g.s, X = cl(x, -4.4, 4.4), Z = cl(z, -7.9, Z1 - 0.1); return x === X && z === Z ? s.b[at(x, z)] : heights(x, z); }, /** what lies far before the gate over there is drawn closer together: the strait stays open */ near_ = z => z > -2.6 ? z : -2.6 + (z + 2.6) * 0.52, wide_ = z => z > -2.6 ? z : -2.6 + (z + 2.6) / 0.52;
+	const base = (g, x, z) => { const s = g.s, X = cl(x, 0.1 - HALF, HALF - 0.1), Z = cl(z, -7.9, Z1 - 0.1); return x === X && z === Z ? s.b[at(x, z)] : heights(x, z); }, /** what lies far before the gate over there is drawn closer together: the strait stays open */ near_ = z => z > -2.6 ? z : -2.6 + (z + 2.6) * 0.52, wide_ = z => z > -2.6 ? z : -2.6 + (z + 2.6) / 0.52;
 	let grown = '';
 	/** where the water ends on a line of constant x, from z0 towards z1 */
 	const coasts = new Map(), coast = (g, x, z0, z1) => { const k = Math.round(x * 8) + ':' + z0; let v = coasts.get(k); if (v === undefined) { v = z1; for (let i = 0; i <= 80; i++) { const z = z0 + (z1 - z0) * i / 80; if (base(g, x, z) > 0.02) { v = z; break; } } coasts.set(k, v); } return v; };
@@ -42,7 +42,7 @@ export function makeOver(scene, maps, tex, A, C, K, things, town, spray, glow) {
 		begin() { for (const k in f) f[k].begin(); nb = 0; },
 		/** on this beach: the heap of sand that has come out of the ditches */
 		pose(game, dt, clock, guest) {
-			const s = game.s, W1 = 146, crest = (x, z) => { const n = at(x, z), b = s.b; return b[n] * 0.5 + 0.125 * (b[n + 1] + b[n - 1] + b[n + W1] + b[n - W1]); }; if (!guest && game.sand > 0.5) { const q = ease(game, '_sand', Math.sqrt(game.sand / HOARD), dt || 1, 4); f.heap.add(HEAP[0], crest(HEAP[0], HEAP[1]) - 0.01, HEAP[1], 0.085 + 0.20 * q, eul(0, 0.7, 0), 0, 0, 0, 0); } void clock;
+			const s = game.s, W1 = W, crest = (x, z) => { const n = at(x, z), b = s.b; return b[n] * 0.5 + 0.125 * (b[n + 1] + b[n - 1] + b[n + W1] + b[n - W1]); }; if (!guest && game.sand > 0.5) { const q = ease(game, '_sand', Math.sqrt(game.sand / HOARD), dt || 1, 4); f.heap.add(HEAP[0], crest(HEAP[0], HEAP[1]) - 0.01, HEAP[1], 0.085 + 0.20 * q, eul(0, 0.7, 0), 0, 0, 0, 0); } void clock;
 		},
 		/** what stands over there in flocks that others draw: walls, houses. Called while these are filled */
 		walls(fl) { const o = T.src; if (!o) return; const k = ISLE.k; for (const c of o.crabs ?? []) { const x = ISLE.x + c.x * k, z = ISLE.z + near_(c.z) * k, y = base(o.g, x, z), a = face(c, c.c || 0.001, c.d, 0.016), col = HATS[c.hue] ?? HATS[0]; c._w = (c._w ?? c.id) + 0.16; const s = c.k === 2 ? 2.4 : 1.25, e = c.k ?? 0; if (e === 6) fl.gull.add(x, y + 0.7 * k, z, 0.6 * k, eul(0.1, a + Math.PI, 0), 1, 1, 1, c._w * 3); else if (e === 7) fl.medusa.add(x, y + 0.35 * k, z, 1.2 * k, eul(0.1, 0, 0), 0, 0, 1, c._w); else if (e === 5) fl.lobster.add(x, y + 0.01, z, 1.4 * k, eul(0, a, 0), 0, 0, 1, c._w); else { fl.crab.add(x, y + 0.01, z, s * k, eul(0, a, 0), e, 0, 1, c._w); if (e === 4) fl.shellh.add(x, y + 0.01, z, s * 1.15 * k, eul(0, a, 0), 0.25, 0, 1, 0); } }
@@ -85,5 +85,5 @@ export function rivalView(g, old, no, R_ = null) {
 }
 /** ... and when it is somebody's castle in a duel: from what his phone tells */
 export function ghostView(q, home, old) {
-	const g = q.g, o = old?.kind === 'ghost' && old.id === q.id ? old : { kind: 'ghost', id: q.id, g: home, fake: undefined }; o.g = home; o.m ??= new Map(); o.parts = g.parts.slice(0, FIRST); o.era = g.era; o.houses = g.parts.slice(FIRST).filter(p => p.hp > 0); o.blocks = g.blocks.map(b => { const c = o.m.get(b.id) ?? {}; Object.assign(c, { x: b.x - CX, z: b.z - CZ, dx: b.dx, dz: b.dz, /* not higher: else nothing would be seen of the castle */ top: Math.min(0.42, b.top) }); o.m.set(b.id, c); return c; }); o.hue = q.id; o.hp = g.hp; o.won = g.parts[0].hp <= 0; o.crabs = g.crabs.filter(c => c.st < 5).map(c => Object.assign(c._v ??= { id: c.id }, { x: c.x - CX, z: c.z - CZ, c: c.c, d: c.d, k: c.k, hue: c.foe })); o.forts = g.items.filter(q => ARMS[q.k] && !q.gone); o.rain = g.rain > 0; o.land = q.land ?? 0; o.soil = o.land ? o.soil_ ??= (x, z) => { const X = CX + x, Z = CZ + z; if (X < -4.4 || X > 4.4 || Z < -5.3 || Z > 0.8) return -9; const n = at(X, Z), a = g.s.b0[n]; return a - g.b00[n] > 0.03 ? a : -9; } : null; return o;
+	const g = q.g, o = old?.kind === 'ghost' && old.id === q.id ? old : { kind: 'ghost', id: q.id, g: home, fake: undefined }; o.g = home; o.m ??= new Map(); o.parts = g.parts.slice(0, FIRST); o.era = g.era; o.houses = g.parts.slice(FIRST).filter(p => p.hp > 0); o.blocks = g.blocks.map(b => { const c = o.m.get(b.id) ?? {}; Object.assign(c, { x: b.x - CX, z: b.z - CZ, dx: b.dx, dz: b.dz, /* not higher: else nothing would be seen of the castle */ top: Math.min(0.42, b.top) }); o.m.set(b.id, c); return c; }); o.hue = q.id; o.hp = g.hp; o.won = g.parts[0].hp <= 0; o.crabs = g.crabs.filter(c => c.st < 5).map(c => Object.assign(c._v ??= { id: c.id }, { x: c.x - CX, z: c.z - CZ, c: c.c, d: c.d, k: c.k, hue: c.foe })); o.forts = g.items.filter(q => ARMS[q.k] && !q.gone); o.rain = g.rain > 0; o.land = q.land ?? 0; o.soil = o.land ? o.soil_ ??= (x, z) => { const X = CX + x, Z = CZ + z; if (X < 0.1 - HALF || X > HALF - 0.1 || Z < -5.3 || Z > 0.8) return -9; const n = at(X, Z), a = g.s.b0[n]; return a - g.b00[n] > 0.03 ? a : -9; } : null; return o;
 }

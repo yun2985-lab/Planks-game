@@ -1,11 +1,13 @@
 // Small lights: specks that float over the island (pollen in the sun, fireflies and glowing plankton at night), sparkles, fireworks after a win.
 import * as THREE from 'three';
 import { U, AIR } from './air.js';
+import { CZ, HALF } from './grid.js';
+const WS = (HALF / 4.5).toFixed(3);
 const R = Math.random, quad = () => { const q = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); return g; }, ADD = { transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 export function makeGlow(scene, maps, max = 1500) {
 	// ---------- specks: their way is written down in the shader
 	const n = 150, g = quad(), s = new Float32Array(n * 4); for (let i = 0; i < n; i++) s.set([R(), R(), R(), i / n], i * 4); g.setAttribute('a', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = n;
-	const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U }, ...ADD, vertexShader: `${AIR} attribute vec4 a; varying vec2 u; varying vec3 k; void main(){ u=position.xy; float w=a.w, t=time*(.05+.07*a.y); bool sea=w>.62; vec3 p; if(sea) p=vec3(-5.5+11.*fract(a.x+t*.12),.03+tide+.05*sin(time*.7+a.z*40.)+.55*a.z*a.z,-6.6+5.2*a.y); else p=vec3(-4.6+9.2*fract(a.x+.05*sin(t*3.+a.y*9.)),.18+1.9*a.z*a.z+.12*sin(time*.6+a.x*30.),-1.8+7.6*fract(a.y+.03*sin(t*4.+a.x*7.)));
+	const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U }, ...ADD, vertexShader: `${AIR} attribute vec4 a; varying vec2 u; varying vec3 k; void main(){ u=position.xy; float w=a.w, t=time*(.05+.07*a.y); bool sea=w>.62; vec3 p; if(sea) p=vec3((-5.5+11.*fract(a.x+t*.12))*${WS},.03+tide+.05*sin(time*.7+a.z*40.)+.55*a.z*a.z,-6.6+5.2*a.y); else p=vec3((-4.6+9.2*fract(a.x+.05*sin(t*3.+a.y*9.)))*${WS},.18+1.9*a.z*a.z+.12*sin(time*.6+a.x*30.),-1.8+${(CZ + 2.7).toFixed(1)}*fract(a.y+.03*sin(t*4.+a.x*7.)));
 			p.x+=.30*sin(time*.31+a.y*50.)+.10*sin(time*.9+a.z*20.); p.z+=.30*cos(time*.27+a.x*50.); float bl=.5+.5*sin(time*(1.1+1.6*a.y)+a.x*60.); bl*=bl; float day=(1.-night)*(.35+.65*eve); vec3 v=normalize(p-eye); float sc=pow(max(dot(v,sunDir),0.),3.); k=sea?vec3(.10,.62,1.)*night*1.7*bl+sunC*.02*day*bl:vec3(1.,.72,.20)*(night+.45*warm)*2.1*bl*step(w,.40)+(sunC*.055*(.35+2.2*sc)+vec3(1.,.75,.45)*eve*.05)*day; float R=(sea?.016:.018)*(.6+.8*a.x)*(1.+1.2*max(night,warm*.7)); vec4 q=viewMatrix*vec4(p,1.); R=max(R,-q.z*.0016); q.xy+=position.xy*R*2.4; gl_Position=dot(k,k)>.0001?projectionMatrix*q:vec4(2.,2.,2.,1.); }`,
 		fragmentShader: 'precision highp float; varying vec2 u; varying vec3 k; void main(){ float r=length(u); gl_FragColor=vec4(k*(smoothstep(.38,.0,r)*1.2+.30*pow(max(0.,1.-r),2.5)),1.); }' })); m.frustumCulled = false; m.renderOrder = 22; scene.add(m);
 	// ---------- sparks: thrown once, fly by themselves

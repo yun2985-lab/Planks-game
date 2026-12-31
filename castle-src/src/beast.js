@@ -1,5 +1,5 @@
 // What comes out of the sky and out of the sea when a castle has stood for a quarter of an hour: a saucer, a giant jellyfish, a giant octopus. Each does harm in its own way, each is beaten in its own way. The same sums as in game.js: every phone sees the same.
-import { CX, CZ, Z1, LONG, W, X0, Z0, D, NX, NZ, at, ci, cj, cl, COS, round, smooth } from './grid.js';
+import { CX, CZ, Z1, HALF, WIDE, LONG, W, X0, Z0, D, NX, NZ, at, ci, cj, cl, COS, round, smooth } from './grid.js';
 import { away } from './game.js';
 /** from when on they come, seconds of the game: a quarter of an hour of the clock */
 export const LATE = 630;
@@ -15,10 +15,10 @@ export const beast = {
 		for (let i = this.beasts.length; i--;) { const b = this.beasts[i]; b.t += dt; b.age += dt; ACT[b.k](this, b, dt); if (b.gone) this.beasts.splice(i, 1); }
 	},
 	/** one of them comes; n: how many there have been before */
-	hatch(k, n = 0) { const r = this.r, hp = Math.round(BEAST[k].hp * (0.55 + 0.45 * this.people) * (0.85 + 0.15 * this.level) * (1 + 0.16 * n)), b = { id: this.no++, k, hp, max: hp, st: 0, t: 0, age: 0, n, hurt: -999, x: 0, z: 0, tx: 0, tz: 0 }; if (k === 'ufo') { b.x = r() < 0.5 ? -6 : 6; b.z = 5.5 + LONG; this.aim_(b); } else if (k === 'jelly') { b.x = (r() - 0.5) * 3.4; b.z = -6.2; b.zap = 5; b.dry = 0; } else { /* it rises from the strait behind the castle and reaches over it */ b.x = (r() < 0.5 ? -1 : 1) * (0.5 + 0.8 * r()); b.z = 7.9 + LONG; b.arms = Array.from({ length: Math.min(6, 4 + (n >> 1)) }, (_, i) => ({ i, st: 0, t: 1.2 + 1.3 * i, x: 0, z: 0, hp: 3, ls: 0 })); } this.beasts.push(b); this.say({ k: 'beast', b }); return b; },
+	hatch(k, n = 0) { const r = this.r, hp = Math.round(BEAST[k].hp * (0.55 + 0.45 * this.people) * (0.85 + 0.15 * this.level) * (1 + 0.16 * n)), b = { id: this.no++, k, hp, max: hp, st: 0, t: 0, age: 0, n, hurt: -999, x: 0, z: 0, tx: 0, tz: 0 }; if (k === 'ufo') { b.x = (r() < 0.5 ? -1 : 1) * (6 + WIDE); b.z = 5.5 + LONG; this.aim_(b); } else if (k === 'jelly') { b.x = (r() - 0.5) * 3.4; b.z = -6.2; b.zap = 5; b.dry = 0; } else { /* it rises from the strait behind the castle and reaches over it */ b.x = (r() < 0.5 ? -1 : 1) * (0.5 + 0.8 * r()); b.z = 7.9 + LONG; b.arms = Array.from({ length: Math.min(6, 4 + (n >> 1)) }, (_, i) => ({ i, st: 0, t: 1.2 + 1.3 * i, x: 0, z: 0, hp: 3, ls: 0 })); } this.beasts.push(b); this.say({ k: 'beast', b }); return b; },
 	/** a place worth harming: a building, a part of the castle, or the highest wall. from: within reach of there */
 	prey_(x, z, R) { const r = this.r, L = [], ok = (X, Z) => sq(X - x, Z - z) < R * R; for (const p of this.parts) if (p.hp > 0 && ok(CX + p.x, CZ + p.z)) L.push([CX + p.x, CZ + p.z, p.w ? 1.0 : 1.3]); for (let i = 0; i < 3 && this.blocks.length; i++) { const b = this.blocks[Math.floor(r() * this.blocks.length)]; if (ok(b.x, b.z)) L.push([b.x, b.z, 0.9]); } let b = -1, o = null; for (const q of L) { const v = q[2] * r(); if (v > b) { b = v; o = q; } } return o; },
-	aim_(b) { const o = this.prey_(CX, CZ, 5) ?? [CX, CZ - 1.4]; b.tx = cl(o[0], -3.8, 3.8); b.tz = cl(o[1], -2.6, Z1 - 0.6); },
+	aim_(b) { const o = this.prey_(CX, CZ, 5) ?? [CX, CZ - 1.4]; b.tx = cl(o[0], 0.7 - HALF, HALF - 0.7); b.tz = cl(o[1], -2.6, Z1 - 0.6); },
 	/** a hole is torn where something heavy strikes or sucks: walls go, blocks fly off */
 	tear(x, z, R, deep) { const s = this.s; round(x, z, R, (n, d) => { if (s.o[n] > s.b[n]) return; const q = (1 - d * d) * (1 - d * d), y = Math.min(deep * q * 1.2, Math.max(0, s.b[n] - s.b0[n] + 0.12)); s.b[n] -= y; s.k[n] *= 1 - 0.5 * q; s.r[n] = 1; }); for (let i = this.blocks.length; i--;) { const b = this.blocks[i]; if (sq(b.x - x, b.z - z) < R * R * 0.45) { this.blocks.splice(i, 1); this.gap(b); } } },
 	/** what stands there is hurt: v parts of the castle, w buildings; true: something was */
@@ -34,7 +34,7 @@ export const beast = {
 	foul(q, R) { for (const b of this.beasts) { if (b.st > 7) continue; if (b.k === 'ufo' && b.st > 0 && sq(b.x - q.x, b.z - q.z) < (R + 1.0) * (R + 1.0)) return { b, a: null, x: b.x, z: b.z }; if (b.k === 'kraken') for (const a of b.arms) if (a.st === 3 && sq(a.x - q.x, a.z - q.z) < R * R) return { b, a, x: a.x, z: a.z }; } return null; }
 };
 /** how it is over: it flees, or it has been beaten */
-const ends = (g, b, dt, x, z) => { void dt; if (b.st === 9) { if (b.t > 3.2) b.gone = 1; return true; } if (b.st === 8) { if (b.t > 3.0 && !b.paid) { b.paid = 1; for (let i = 0; i < 5; i++) g.shells.push({ id: g.no++, x: cl(x + (g.r() - 0.5) * 1.8, -4.1, 4.1), z: cl(z + (g.r() - 0.5) * 1.4, -2.4, Z1 - 0.4), v: g.r() < 0.4 ? 4 : 2, a: g.r(), t: g.t }); } if (b.t > 4.2) b.gone = 1; return true; } if (b.age > BEAST[b.k].stay) { b.st = 9; b.t = 0; g.say({ k: 'flees', b }); return true; } return false; };
+const ends = (g, b, dt, x, z) => { void dt; if (b.st === 9) { if (b.t > 3.2) b.gone = 1; return true; } if (b.st === 8) { if (b.t > 3.0 && !b.paid) { b.paid = 1; for (let i = 0; i < 5; i++) g.shells.push({ id: g.no++, x: cl(x + (g.r() - 0.5) * 1.8, 0.4 - HALF, HALF - 0.4), z: cl(z + (g.r() - 0.5) * 1.4, -2.4, Z1 - 0.4), v: g.r() < 0.4 ? 4 : 2, a: g.r(), t: g.t }); } if (b.t > 4.2) b.gone = 1; return true; } if (b.age > BEAST[b.k].stay) { b.st = 9; b.t = 0; g.say({ k: 'flees', b }); return true; } return false; };
 const ACT = {
 	/** st 0 it comes, 1 it flies to its goal, 2 its light sucks everything up, 8 it falls, 9 it flies away */
 	ufo(g, b, dt) {
@@ -46,9 +46,9 @@ const ACT = {
 	},
 	/** st 1 it swims, 2 it lies on the dry sand; zap: seconds until its next shock */
 	jelly(g, b, dt) {
-		const s = g.s, n = at(cl(b.x, -4.3, 4.3), cl(b.z, -7.8, 3.6)), h = s.h[n]; if (ends(g, b, dt, b.x, b.z)) { if (b.st === 9) b.z -= 0.9 * dt; return; } if (b.st === 0) { b.z += 0.75 * dt; if (b.t > 2.6) { b.st = 1; b.t = 0; } return; }
+		const s = g.s, n = at(cl(b.x, 0.2 - HALF, HALF - 0.2), cl(b.z, -7.8, CZ - 1.3)), h = s.h[n]; if (ends(g, b, dt, b.x, b.z)) { if (b.st === 9) b.z -= 0.9 * dt; return; } if (b.st === 0) { b.z += 0.75 * dt; if (b.t > 2.6) { b.st = 1; b.t = 0; } return; }
 		if (b.st === 1) {
-			/* water carries it, and it swims for the castle as long as there is enough of it */ const dx = CX - b.x, dz = CZ - 1.9 - b.z, d = len(dx, dz), v = h > 0.09 ? 0.26 : 0; b.x = cl(b.x + (dx / d * v * (0.6 + 0.5 * Math.max(0, COS[Math.floor(b.age * 5) & 15])) + 0.42 * s.u[n]) * dt, -4.0, 4.0); b.z = cl(b.z + (dz / d * v + 0.42 * Math.max(-0.5, s.v[n])) * dt, -6.4, CZ - 1.5);
+			/* water carries it, and it swims for the castle as long as there is enough of it */ const dx = CX - b.x, dz = CZ - 1.9 - b.z, d = len(dx, dz), v = h > 0.09 ? 0.26 : 0; b.x = cl(b.x + (dx / d * v * (0.6 + 0.5 * Math.max(0, COS[Math.floor(b.age * 5) & 15])) + 0.42 * s.u[n]) * dt, 0.5 - HALF, HALF - 0.5); b.z = cl(b.z + (dz / d * v + 0.42 * Math.max(-0.5, s.v[n])) * dt, -6.4, CZ - 1.5);
 			b.dry = h < 0.055 ? b.dry + dt : Math.max(0, b.dry - 2 * dt); if (b.dry > 0.9) { b.st = 2; b.t = 0; b.zap = 6; g.say({ k: 'stranded', b, x: b.x, z: b.z }); return; }
 			b.zap -= dt; if (b.zap < GLOW && !b.lit) { b.lit = 1; g.say({ k: 'glows', b, x: b.x, z: b.z }); } if (b.zap > 0) return; b.zap = 6.4; b.lit = 0; g.say({ k: 'zap', b, x: b.x, z: b.z }); const wet = (x, z) => s.h[at(x, z)] > 0.025, R = SHOCK * SHOCK;
 			for (const c of g.crabs) if (c.st < 3 && sq(c.x - b.x, c.z - b.z) < R && wet(c.x, c.z)) g.beat(c, 40, null);

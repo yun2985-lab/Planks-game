@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import { NX, NZ, D, X0, Z0 } from './game.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), v = x => ({ value: x }), mix = (a, b, t) => a + (b - a) * t, cl = (x, a, b) => x < a ? a : x > b ? b : x;
 export const sst = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; export { mix, cl };
-export const VER = globalThis.location?.search.includes('test') ? '' : '?v=30'; /* the sea is a file that changes more often */ export const SEA = VER && '?v=31';
+export const VER = globalThis.location?.search.includes('test') ? '' : '?v=30'; /* the sea is a file that changes more often */ export const SEA = VER && '?v=32';
 /** the eight shovels */
 export const HUES = [[0.020, 0.20, 0.78], [0.90, 0.055, 0.035], [0.96, 0.52, 0.015], [0.035, 0.46, 0.10], [0.80, 0.07, 0.36], [0.015, 0.50, 0.58], [0.34, 0.09, 0.62], [0.95, 0.23, 0.02]], CSS = ['#5aa2ff', '#ff5a4d', '#ffcf3a', '#5fd97a', '#ff7ac0', '#3fd9e6', '#b58aff', '#ff9a4a'];
 export const U = { eye: v(V3()), sunDir: v(V3(0, 1, 0)), sunC: v(V3()), skyC: v(V3()), gndC: v(V3()), horC: v(V3()), zenC: v(V3()), glC: v(V3()), time: v(0), tide: v(0), eve: v(0), star: v(0), warm: v(0), night: v(0), litK: v(0), wind: v(0), fL: v(null), fG: v(null), fA: v(null), fB: v(null), fF: v(null), fW: v(null), fS: v(null), fI: v(null), inT: v(new THREE.Vector4()), gul: v([new THREE.Vector4(), new THREE.Vector4()]), fw: v([new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]), fz: v(new THREE.Vector4()), fx: v(0), fy: v(16), /** clouds before the sun, as a pattern; */ clo: v(null), /** scratches; from which distance on the air counts, how thick it is, how fast it thins out upwards; what the wet ground mirrors: the picture, where a place lies in it, how much of it */ wear: v(null), haz: v(V3(24, 0.0042, 0.030)), fR: v(null), mR: v(new THREE.Matrix4()), kR: v(0), mL: v(0) };
 /* fF: smooth sand (height, slopes, height with dents), fW: water (depth, slopes of its face, foam), fA: sand, wet (above 1: sand in the water, eight times as much), firm, rough, fB: water, speeds, foam, fS: shadows, fI: what will come in from the sea */
 export const AIR = `precision highp float; precision highp sampler2D;
 uniform vec3 eye,sunDir,sunC,skyC,gndC,horC,zenC,glC; uniform float time,tide,eve,star,warm,night,wind; uniform vec3 haz;
-const vec2 F0=vec2(${X0.toFixed(1)},${Z0.toFixed(1)}), FS=vec2(${(NX * D).toFixed(1)},${(NZ * D).toFixed(1)});
+const vec2 F0=vec2(${X0.toFixed(4)},${Z0.toFixed(4)}), FS=vec2(${(NX * D).toFixed(4)},${(NZ * D).toFixed(4)});
 vec2 fuv(vec2 p){ return clamp((p-F0)/FS,.0035,.9965); }
 float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h12(i),h12(i+vec2(1.,0.)),f.x),mix(h12(i+vec2(0.,1.)),h12(i+vec2(1.,1.)),f.x),f.y); }
